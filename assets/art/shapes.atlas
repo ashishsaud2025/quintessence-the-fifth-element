@@ -1,0 +1,16 @@
+images {
+  image: "/assets/art/floor.png"
+}
+images {
+  image: "/assets/art/actors/tc_wisp.png"
+}
+images {
+  image: "/assets/art/actors/td_player.png"
+}
+images {
+  image: "/assets/art/circle.png"
+}
+images {
+  image: "/assets/art/glow.png"
+}
+extrude_borders: 2

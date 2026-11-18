@@ -1,0 +1,10 @@
+name: "main"
+instances {
+  id: "game"
+  prototype: "/main/game.go"
+  position {
+    x: -0.9129252
+    y: -0.25909865
+  }
+}
+scale_along_z: 0
