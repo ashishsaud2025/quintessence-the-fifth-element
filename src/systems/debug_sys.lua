@@ -4,6 +4,7 @@ local hash = require "src.core.hash"
 local rng = require "src.core.rng"
 local skills = require "src.core.skills"
 local skillgen = require "src.core.skillgen"
+local spells = require "src.game.spells"
 
 local M = {}
 
@@ -70,6 +71,49 @@ local function check_skillgen()
 	for _, id in ipairs(data.QUIRK_ROLL_IDS) do print("  " .. id .. ": " .. counts[id]) end
 end
 
+local function check_spells()
+	local function enemy(x, y) return { x = x, y = y, radius = 12, alive = true, hp = 20 } end
+
+	-- slots
+	local nova_skill = skillgen.make("fire", "fire", "burst", "")
+	local slot = spells.new_slot(nova_skill)
+	expect("slot starts ready", spells.slot_ready(slot), true)
+	spells.start_cooldown(slot)
+	spells.tick_slot(slot, 2.0)
+	expect("slot not ready after 2.0 s", spells.slot_ready(slot), false)
+	spells.tick_slot(slot, 0.5)
+	expect("slot ready after 2.5 s", spells.slot_ready(slot), true)
+
+	-- range clamp and unsupported shape
+	local cx, cy = spells.clamp_to_range(100, 100, 900, 100, 300)
+	expect("range clamp", cx == 400 and cy == 100, true)
+	local bolt_skill = skillgen.make("fire", "fire", "projectile", "")
+	expect("unsupported shape gives nil", spells.build_effect(bolt_skill, 0, 0, 0, 0), nil)
+
+	-- nova: near enemy hit once, far enemy not, late arrival hit once
+	local fx = spells.build_effect(nova_skill, 480, 320, 0, 0)
+	local a, b = enemy(530, 320), enemy(580, 320)          -- 50 px and 100 px away
+	expect("nova hits only the near enemy", #spells.update_effect(fx, 1 / 60, { a, b }), 1)
+	expect("nova never hits twice", #spells.update_effect(fx, 1 / 60, { a, b }), 0)
+	local c = enemy(540, 320)
+	expect("enemy walking in is hit once", #spells.update_effect(fx, 1 / 60, { a, b, c }), 1)
+
+	-- pool: exact ticks with a dt that is exact in binary
+	local pool_skill = skillgen.make("earth", "fire", "puddle", "")
+	local pool = spells.build_effect(pool_skill, 100, 100, 900, 100)
+	expect("pool placed at the range limit", pool.x, 400)
+	local inside = enemy(400, 160)
+	local ticks, dmg = 0, 0
+	while pool.alive do
+		for _, h in ipairs(spells.update_effect(pool, 0.25, { inside })) do
+			ticks = ticks + 1
+			dmg = dmg + h.damage
+		end
+	end
+	expect("pool ticks 10 times in 5 s", ticks, 10)
+	expect("pool total damage = 5 x power", dmg, 5 * pool_skill.power)
+end
+
 function M.check_skill_data()
 	local problems = skills.validate()
 	if #problems == 0 then
@@ -78,6 +122,7 @@ function M.check_skill_data()
 		for _, p in ipairs(problems) do print("SKILL DATA PROBLEM: " .. p) end
 	end
 	check_skillgen()
+	check_spells()
 end
 
 return M

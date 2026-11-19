@@ -1,5 +1,6 @@
 -- src/systems/input_sys.lua
 local run = require "src.systems.run"
+local spell_sys = require "src.systems.spell_sys"
 
 local M = {}
 
@@ -20,6 +21,11 @@ function M.handle(self, action_id, action)
 	if action_id == hash("basic") then
 		if action.pressed then self.keys.fire = true
 		elseif action.released then self.keys.fire = false end
+	end
+
+	if action.pressed then
+		if action_id == hash("skill_1") then spell_sys.request(self, 1)
+		elseif action_id == hash("skill_2") then spell_sys.request(self, 2) end
 	end
 
 	if action_id == hash("restart") and action.pressed and self.state == "dead" then

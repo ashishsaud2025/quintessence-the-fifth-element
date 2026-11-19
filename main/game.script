@@ -6,9 +6,9 @@ local player_sys = require "src.systems.player_sys"
 local bolt_sys = require "src.systems.bolt_sys"
 local spawner = require "src.systems.spawner"
 local enemy_sys = require "src.systems.enemy_sys"
+local spell_sys = require "src.systems.spell_sys"
 local contact_sys = require "src.systems.contact_sys"
 local debug_sys = require "src.systems.debug_sys"
-
 local T, L, R = data.TUNING, data.LAYERS, data.RENDER
 
 function init(self)
@@ -16,16 +16,17 @@ function init(self)
 	math.randomseed(os.time())
 	math.random(); math.random()
 	debug_sys.check_skill_data()
-	
+
 	self.keys = { up = false, down = false, left = false, right = false, fire = false }
 	self.aim = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }
 	self.enemies = {}
 	self.bolts = {}
+	self.effects = {}
 
 	visuals.build_floor()
 	run.new_run(self)
 	self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
-	self.reticle_id = visuals.make("glow", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
+	self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
 		{ r = 1, g = 1, b = 0.4 })
 end
 
@@ -37,10 +38,11 @@ function update(self, dt)
 	if self.state == "dead" then return end
 	player_sys.update(self, dt)                      -- 1. player timers + move
 	visuals.draw_reticle(self.reticle_id, self.aim)  -- 2. reticle
-	bolt_sys.fire(self, dt)                          -- 3. fire
+	bolt_sys.fire(self, dt)                          -- 3. fire the basic attack
 	spawner.update(self, dt)                         -- 4. spawn
 	enemy_sys.update(self, dt)                       -- 5. enemies
 	bolt_sys.update(self, dt)                        -- 6. bolts
-	contact_sys.update(self)                         -- 7. contact
-	visuals.draw_player(self.player, self.player_id) -- 8. draw the player
+	spell_sys.update(self, dt)                       -- 7. spells: cooldowns, casts, effects
+	contact_sys.update(self)                         -- 8. contact
+	visuals.draw_player(self.player, self.player_id) -- 9. draw the player
 end

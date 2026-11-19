@@ -58,4 +58,33 @@ function M.draw_player(pl, id)
 	go.set(msg.url(nil, id, "sprite"), "tint", tint)
 end
 
+local function set_tint(id, c, alpha)
+	go.set(msg.url(nil, id, "sprite"), "tint", vmath.vector4(c.r, c.g, c.b, alpha))
+end
+
+local function clamp01(v)
+	return math.min(1, math.max(0, v))
+end
+
+-- Redraw an area effect: its size and transparency come from its timers.
+function M.sync_effect(fx)
+	local full = 2 * fx.radius / R.CIRCLE_PX      -- scale that makes the circle art 2 * radius wide
+	local scale, alpha
+	if fx.kind == "burst" then
+		local t = clamp01(1 - fx.life / fx.life_max)   -- 0 at the cast, 1 at the end
+		scale = full * (0.3 + 0.7 * t)
+		alpha = 0.7 * (1 - t)
+	else
+		scale = full
+		alpha = 0.35 * clamp01(fx.duration)             -- fades over the last second
+	end
+	go.set_scale(vmath.vector3(scale, scale, 1), fx.id)
+	set_tint(fx.id, fx.color, alpha)
+end
+
+function M.make_effect(fx)
+	fx.id = M.make("circle", fx.x, fx.y, L.EFFECT, 1, fx.color)
+	M.sync_effect(fx)
+end
+
 return M

@@ -15,10 +15,13 @@ M.TUNING = {
 	PLAYER_HP = 100,
 	PLAYER_RADIUS = 12,
 	INVULN_TIME = 0.8,
+	NOVA_LIFE = 0.3,
+	POOL_TICK = 0.5,
+	POOL_RANGE = 300,
 }
 
-M.LAYERS = { FLOOR = -0.5, ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, RETICLE = 0.2 }
-M.RENDER = { TILE = 64, PLAYER_SCALE = 2, BOLT_SCALE = 0.25, RETICLE_SCALE = 0.2 }
+M.LAYERS = { FLOOR = -0.5, EFFECT = -0.3, ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, RETICLE = 0.2 }
+M.RENDER = { TILE = 64, PLAYER_SCALE = 2, BOLT_SCALE = 0.25, RETICLE_SCALE = 0.2, CIRCLE_PX = 64 }
 
 -- Identity rule: every table below is keyed by a stable id (a lowercase name).
 -- Ids never change once hashes depend on them. Labels (name, desc) may change freely.
@@ -73,5 +76,11 @@ M.QUIRKS = {
 
 -- FROZEN: the quirks a skill can roll. Order and length must never change.
 M.QUIRK_ROLL_IDS = { "split_in_two", "leaves_trail", "repeat_once", "bigger_slower", "health_cost" }
+
+-- Starting skills: { element, element, shape id }. Slot 1 = key Q, slot 2 = key R.
+M.LOADOUT = {
+	{ "fire", "fire", "burst" },     -- Inferno Nova
+	{ "earth", "fire", "puddle" },   -- Magma Pool
+}
 
 return M
