@@ -60,7 +60,7 @@ M.SHAPES = {
 	projectile = { name = "Bolt",  cooldown = 0.6, radius = 10, duration = 0,   blurb = "Fast single target" },
 	puddle     = { name = "Pool",  cooldown = 4.0, radius = 60, duration = 5,   blurb = "Area denial over time" },
 	orbit      = { name = "Orbit", cooldown = 5.0, radius = 14, duration = 6,   blurb = "Orbs circle you" },
-	cone       = { name = "Spray", cooldown = 1.5, radius = 90, duration = 0.3, blurb = "Cone in a line" },
+	cone       = { name = "Spray", cooldown = 1.5, radius = 90, duration = 0.3, arc = 70, blurb = "Cone in a line" },   -- arc is in DEGREES
 	burst      = { name = "Nova",  cooldown = 2.5, radius = 70, duration = 0,   blurb = "Explosion all around" },
 }
 
@@ -79,7 +79,7 @@ M.QUIRK_ROLL_IDS = { "split_in_two", "leaves_trail", "repeat_once", "bigger_slow
 
 -- Starting skills: { element, element, shape id }. Slot 1 = key Q, slot 2 = key R.
 M.LOADOUT = {
-	{ "fire", "fire", "burst" },     -- Inferno Nova
+	{ "fire", "wind", "cone" },       -- Ember Spray  (put { "fire", "fire", "burst" } back for the Inferno Nova)
 	{ "earth", "fire", "puddle" },   -- Magma Pool
 }
 

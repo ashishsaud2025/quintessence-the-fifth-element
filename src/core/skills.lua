@@ -65,6 +65,7 @@ function M.describe(a, b, shape_id)
 		cooldown = shape.cooldown,
 		radius = shape.radius,
 		duration = shape.duration,
+		arc = shape.arc,                 -- only the cone has one; nil for the other shapes
 		color = mix_color(sa, sb),
 	}
 end
@@ -115,6 +116,7 @@ function M.validate()
 	for _, id in ipairs(SHAPE_IDS) do
 		local s = data.SHAPES[id]
 		if type(s.name) ~= "string" then bad("shape " .. id .. ": missing name") end
+		if id == "cone" and type(s.arc) ~= "number" then bad("shape cone: missing number 'arc'") end
 		for _, field in ipairs({ "cooldown", "radius", "duration" }) do
 			if type(s[field]) ~= "number" then
 				bad("shape " .. id .. ": missing number '" .. field .. "'")

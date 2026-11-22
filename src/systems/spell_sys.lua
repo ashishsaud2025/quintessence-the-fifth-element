@@ -56,7 +56,7 @@ function M.update(self, dt)
 		if fx.alive then
 			visuals.sync_effect(fx)
 		else
-			visuals.remove(fx.id)
+			visuals.remove_effect(fx)
 			table.remove(self.effects, i)
 		end
 	end

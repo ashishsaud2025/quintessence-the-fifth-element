@@ -12,7 +12,7 @@ local M = {}
 function M.new_run(self)
 	for _, e in ipairs(self.enemies) do visuals.remove(e.id) end
 	for _, b in ipairs(self.bolts) do visuals.remove(b.id) end
-	for _, fx in ipairs(self.effects) do visuals.remove(fx.id) end
+	for _, fx in ipairs(self.effects) do visuals.remove_effect(fx) end
 	self.enemies = {}
 	self.bolts = {}
 	self.effects = {}

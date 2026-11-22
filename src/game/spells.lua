@@ -5,6 +5,7 @@
 -- Effect fields (all):  kind, x, y, radius, power, statuses, color, alive, id (set by the system)
 --   burst  (Nova):      hit (set of enemies already hit), life, life_max
 --   puddle (Pool):      duration, duration_max, tick_timer, tick_interval
+--   cone   (Spray):     angle, arc, hit, life, life_max
 -- Hit event fields:     enemy, damage, statuses
 local data = require "src.core.data"
 local T = data.TUNING
@@ -50,6 +51,29 @@ function M.clamp_to_range(px, py, ax, ay, range)
 	return px + dx / d * range, py + dy / d * range
 end
 
+-- ===== angles (needed by the Spray) =====
+
+-- math.atan2 exists in LuaJIT (Defold); newer Lua calls it math.atan(y, x). This works on both.
+local atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+
+-- Angles wrap around (179 degrees and -179 degrees are only 2 apart), so put a
+-- difference back into the range -pi .. pi before comparing it.
+local function wrap_angle(a)
+	while a > math.pi do a = a - 2 * math.pi end
+	while a < -math.pi do a = a + 2 * math.pi end
+	return a
+end
+
+-- Is enemy e inside cone fx?  1) close enough   2) inside the arc around the aim angle.
+local function in_cone(fx, e)
+	local dx, dy = e.x - fx.x, e.y - fx.y
+	local dist = math.sqrt(dx * dx + dy * dy)
+	if dist >= fx.radius then return false end            -- too far (uses the enemy's centre)
+	if dist < 1 then return true end                      -- on top of the caster: no direction
+	local diff = wrap_angle(atan2(dy, dx) - fx.angle)
+	return math.abs(diff) < fx.arc / 2
+end
+
 -- ===== building effects: a SNAPSHOT of the moment of the cast =====
 -- One builder per shape id. Adding a shape means adding an entry here and in UPDATERS.
 
@@ -84,6 +108,23 @@ function BUILDERS.puddle(skill, px, py, aim_x, aim_y)
 	}
 end
 
+-- Spray: a cone aimed at the mouse at the moment of the cast (a snapshot, like Nova and Pool).
+function BUILDERS.cone(skill, px, py, aim_x, aim_y)
+	return {
+		kind = "cone",
+		x = px, y = py,
+		angle = atan2(aim_y - py, aim_x - px),     -- the aim direction, in radians
+		arc = math.rad(skill.arc),                 -- 70 degrees -> radians
+		radius = skill.radius,
+		power = skill.power,
+		statuses = copy_list(skill.statuses),
+		color = skill.color,
+		hit = {},
+		life = skill.duration, life_max = skill.duration,
+		alive = true,
+	}
+end
+
 -- Returns nil for a shape that has no builder yet.
 function M.build_effect(skill, px, py, aim_x, aim_y)
 	local build = BUILDERS[skill.shape_id]
@@ -100,6 +141,20 @@ function UPDATERS.burst(fx, dt, enemies)
 	local events = {}
 	for _, e in ipairs(enemies) do
 		if e.alive and not fx.hit[e] and distance(fx.x, fx.y, e.x, e.y) < fx.radius + e.radius then
+			fx.hit[e] = true
+			events[#events + 1] = { enemy = e, damage = fx.power, statuses = fx.statuses }
+		end
+	end
+	fx.life = fx.life - dt
+	if fx.life <= 0 then fx.alive = false end
+	return events
+end
+
+-- Instant, like the Nova: everyone inside the cone is hit ONCE.
+function UPDATERS.cone(fx, dt, enemies)
+	local events = {}
+	for _, e in ipairs(enemies) do
+		if e.alive and not fx.hit[e] and in_cone(fx, e) then
 			fx.hit[e] = true
 			events[#events + 1] = { enemy = e, damage = fx.power, statuses = fx.statuses }
 		end

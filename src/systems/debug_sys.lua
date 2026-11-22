@@ -98,6 +98,25 @@ local function check_spells()
 	local c = enemy(540, 320)
 	expect("enemy walking in is hit once", #spells.update_effect(fx, 1 / 60, { a, b, c }), 1)
 
+	-- spray: the cone test (aiming right from (480, 320); enemy positions are relative to the caster)
+	local spray = skillgen.make("fire", "wind", "cone", "")
+	local function sprayed(fx, ex, ey)
+		return #spells.update_effect(fx, 0.01, { { x = fx.x + ex, y = fx.y + ey, radius = 12, alive = true } })
+	end
+	expect("spray hits (60, 30)", sprayed(spells.build_effect(spray, 480, 320, 580, 320), 60, 30), 1)
+	expect("spray misses (60, 50): angle 39.8 > 35", sprayed(spells.build_effect(spray, 480, 320, 580, 320), 60, 50), 0)
+	expect("spray misses (-60, 0): behind", sprayed(spells.build_effect(spray, 480, 320, 580, 320), -60, 0), 0)
+	expect("spray misses (100, 0): out of range", sprayed(spells.build_effect(spray, 480, 320, 580, 320), 100, 0), 0)
+	expect("spray aimed LEFT hits (-60, -3): the angle wraps", sprayed(spells.build_effect(spray, 480, 320, 380, 320), -60, -3), 1)
+	expect("spray hits an enemy on top of the caster", sprayed(spells.build_effect(spray, 480, 320, 580, 320), 0, 0), 1)
+	local cone = spells.build_effect(spray, 480, 320, 580, 320)
+	local victim = { x = 540, y = 330, radius = 12, alive = true }
+	expect("spray hits an enemy once",
+		#spells.update_effect(cone, 0.125, { victim }) + #spells.update_effect(cone, 0.125, { victim }), 1)
+	expect("spray still alive after 0.25 s", cone.alive, true)
+	spells.update_effect(cone, 0.125, {})
+	expect("spray over after 0.375 s", cone.alive, false)
+
 	-- pool: exact ticks with a dt that is exact in binary
 	local pool_skill = skillgen.make("earth", "fire", "puddle", "")
 	local pool = spells.build_effect(pool_skill, 100, 100, 900, 100)
