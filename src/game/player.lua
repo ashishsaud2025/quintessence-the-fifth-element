@@ -1,7 +1,5 @@
--- src/game/player.lua
--- Player rules. Pure logic: no go.* or factory.* here.
--- Player fields (contract): x, y, radius, hp, max_hp, alive, invuln, flash_timer
 local combat = require "src.game.combat"
+local status = require "src.game.status"
 local data = require "src.core.data"
 local util = require "src.core.util"
 local T = data.TUNING
@@ -16,10 +14,11 @@ function M.new(x, y)
 		alive = true,
 		invuln = 0,
 		flash_timer = 0,
+		statuses = {},
 	}
 end
 
--- Returns applied (did the damage land?), died.
+-- returns whether the damage landed, and whether it killed the player
 function M.take_damage(pl, amount)
 	if not pl.alive or pl.invuln > 0 then return false, false end
 	local died = combat.apply_damage(pl, amount)
@@ -27,13 +26,12 @@ function M.take_damage(pl, amount)
 	return true, died
 end
 
--- Count the timers down.
 function M.update(pl, dt)
 	pl.invuln = math.max(0, pl.invuln - dt)
 	pl.flash_timer = math.max(0, pl.flash_timer - dt)
+	status.update(pl, dt)
 end
 
--- Move from the held keys, inside the arena.
 function M.move(pl, keys, dt)
 	local dx = (keys.right and 1 or 0) - (keys.left and 1 or 0)
 	local dy = (keys.up and 1 or 0) - (keys.down and 1 or 0)

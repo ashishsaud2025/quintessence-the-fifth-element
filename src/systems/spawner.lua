@@ -1,4 +1,3 @@
--- src/systems/spawner.lua
 local data = require "src.core.data"
 local enemies = require "src.game.enemies"
 local visuals = require "src.view.visuals"

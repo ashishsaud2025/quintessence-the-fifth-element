@@ -1,18 +1,7 @@
--- src/game/spells.lua
--- Spell rules. Pure logic: no go.*, factory.*, msg.* in here.
---
--- Slot fields:          skill, cd
--- Effect fields (all):  kind, x, y, radius, power, statuses, color, alive, id (set by the system)
---   burst  (Nova):      hit (set of enemies already hit), life, life_max
---   puddle (Pool):      duration, duration_max, tick_timer, tick_interval
---   cone   (Spray):     angle, arc, hit, life, life_max
--- Hit event fields:     enemy, damage, statuses
 local data = require "src.core.data"
 local T = data.TUNING
 
 local M = {}
-
--- ===== slots =====
 
 function M.new_slot(skill)
 	return { skill = skill, cd = 0 }
@@ -30,52 +19,49 @@ function M.tick_slot(slot, dt)
 	slot.cd = math.max(0, slot.cd - dt)
 end
 
--- ===== small helpers =====
-
-local function copy_list(list)
-	local out = {}
-	for i, v in ipairs(list) do out[i] = v end
-	return out
-end
-
 local function distance(ax, ay, bx, by)
 	local dx, dy = ax - bx, ay - by
 	return math.sqrt(dx * dx + dy * dy)
 end
 
--- Keep the aim point within `range` of the caster.
-function M.clamp_to_range(px, py, ax, ay, range)
-	local dx, dy = ax - px, ay - py
+-- statuses that go on the enemies, or (on_player = true) on the caster
+local function statuses_for(skill, on_player)
+	local out = {}
+	for _, name in ipairs(skill.statuses) do
+		if (data.STATUSES[name].on_player == true) == on_player then
+			out[#out + 1] = name
+		end
+	end
+	return out
+end
+
+function M.player_statuses(skill)
+	return statuses_for(skill, true)
+end
+
+function M.clamp_to_range(px, py, aim_x, aim_y, range)
+	local dx, dy = aim_x - px, aim_y - py
 	local d = math.sqrt(dx * dx + dy * dy)
-	if d <= range or d == 0 then return ax, ay end
+	if d <= range or d == 0 then return aim_x, aim_y end
 	return px + dx / d * range, py + dy / d * range
 end
 
--- ===== angles (needed by the Spray) =====
-
--- math.atan2 exists in LuaJIT (Defold); newer Lua calls it math.atan(y, x). This works on both.
+-- LuaJIT has math.atan2, newer Lua only math.atan(y, x)
 local atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 
--- Angles wrap around (179 degrees and -179 degrees are only 2 apart), so put a
--- difference back into the range -pi .. pi before comparing it.
 local function wrap_angle(a)
 	while a > math.pi do a = a - 2 * math.pi end
 	while a < -math.pi do a = a + 2 * math.pi end
 	return a
 end
 
--- Is enemy e inside cone fx?  1) close enough   2) inside the arc around the aim angle.
 local function in_cone(fx, e)
 	local dx, dy = e.x - fx.x, e.y - fx.y
 	local dist = math.sqrt(dx * dx + dy * dy)
-	if dist >= fx.radius then return false end            -- too far (uses the enemy's centre)
-	if dist < 1 then return true end                      -- on top of the caster: no direction
-	local diff = wrap_angle(atan2(dy, dx) - fx.angle)
-	return math.abs(diff) < fx.arc / 2
+	if dist >= fx.radius then return false end
+	if dist < 1 then return true end
+	return math.abs(wrap_angle(atan2(dy, dx) - fx.angle)) < fx.arc / 2
 end
-
--- ===== building effects: a SNAPSHOT of the moment of the cast =====
--- One builder per shape id. Adding a shape means adding an entry here and in UPDATERS.
 
 local BUILDERS = {}
 
@@ -85,7 +71,7 @@ function BUILDERS.burst(skill, px, py)
 		x = px, y = py,
 		radius = skill.radius,
 		power = skill.power,
-		statuses = copy_list(skill.statuses),
+		statuses = statuses_for(skill, false),
 		color = skill.color,
 		hit = {},
 		life = T.NOVA_LIFE, life_max = T.NOVA_LIFE,
@@ -100,24 +86,23 @@ function BUILDERS.puddle(skill, px, py, aim_x, aim_y)
 		x = x, y = y,
 		radius = skill.radius,
 		power = skill.power,
-		statuses = copy_list(skill.statuses),
+		statuses = statuses_for(skill, false),
 		color = skill.color,
-		duration = skill.duration, duration_max = skill.duration,
+		duration = skill.duration,
 		tick_timer = 0, tick_interval = T.POOL_TICK,
 		alive = true,
 	}
 end
 
--- Spray: a cone aimed at the mouse at the moment of the cast (a snapshot, like Nova and Pool).
 function BUILDERS.cone(skill, px, py, aim_x, aim_y)
 	return {
 		kind = "cone",
 		x = px, y = py,
-		angle = atan2(aim_y - py, aim_x - px),     -- the aim direction, in radians
-		arc = math.rad(skill.arc),                 -- 70 degrees -> radians
+		angle = atan2(aim_y - py, aim_x - px),
+		arc = math.rad(data.SHAPES.cone.arc),
 		radius = skill.radius,
 		power = skill.power,
-		statuses = copy_list(skill.statuses),
+		statuses = statuses_for(skill, false),
 		color = skill.color,
 		hit = {},
 		life = skill.duration, life_max = skill.duration,
@@ -125,24 +110,48 @@ function BUILDERS.cone(skill, px, py, aim_x, aim_y)
 	}
 end
 
--- Returns nil for a shape that has no builder yet.
+function BUILDERS.orbit(skill, px, py)
+	local shape = data.SHAPES.orbit
+	local orbs = {}
+	for i = 1, shape.orbs do
+		local angle = (i - 1) * 2 * math.pi / shape.orbs
+		orbs[i] = { angle = angle, x = px + math.cos(angle) * shape.ring, y = py + math.sin(angle) * shape.ring }
+	end
+	return {
+		kind = "orbit",
+		x = px, y = py,
+		orbs = orbs,
+		ring = shape.ring,
+		spin = shape.spin,
+		radius = skill.radius,
+		power = skill.power,
+		statuses = statuses_for(skill, false),
+		color = skill.color,
+		gaps = {},
+		duration = skill.duration,
+		alive = true,
+	}
+end
+
+-- nil for shapes without a builder yet
 function M.build_effect(skill, px, py, aim_x, aim_y)
 	local build = BUILDERS[skill.shape_id]
 	if not build then return nil end
 	return build(skill, px, py, aim_x, aim_y)
 end
 
--- ===== updating effects: each returns a list of hit events =====
+local function event(fx, enemy, damage)
+	return { enemy = enemy, damage = damage, statuses = fx.statuses, sx = fx.x, sy = fx.y }
+end
 
 local UPDATERS = {}
 
--- Instant: everyone inside is hit ONCE.
-function UPDATERS.burst(fx, dt, enemies)
+function UPDATERS.burst(fx, dt, world)
 	local events = {}
-	for _, e in ipairs(enemies) do
+	for _, e in ipairs(world.enemies) do
 		if e.alive and not fx.hit[e] and distance(fx.x, fx.y, e.x, e.y) < fx.radius + e.radius then
 			fx.hit[e] = true
-			events[#events + 1] = { enemy = e, damage = fx.power, statuses = fx.statuses }
+			events[#events + 1] = event(fx, e, fx.power)
 		end
 	end
 	fx.life = fx.life - dt
@@ -150,13 +159,12 @@ function UPDATERS.burst(fx, dt, enemies)
 	return events
 end
 
--- Instant, like the Nova: everyone inside the cone is hit ONCE.
-function UPDATERS.cone(fx, dt, enemies)
+function UPDATERS.cone(fx, dt, world)
 	local events = {}
-	for _, e in ipairs(enemies) do
+	for _, e in ipairs(world.enemies) do
 		if e.alive and not fx.hit[e] and in_cone(fx, e) then
 			fx.hit[e] = true
-			events[#events + 1] = { enemy = e, damage = fx.power, statuses = fx.statuses }
+			events[#events + 1] = event(fx, e, fx.power)
 		end
 	end
 	fx.life = fx.life - dt
@@ -164,17 +172,16 @@ function UPDATERS.cone(fx, dt, enemies)
 	return events
 end
 
--- Lingering: every tick_interval, everyone inside is hit for power / 2.
--- The timer subtracts the interval (it does not reset to 0), so the long-run rate stays exact.
-function UPDATERS.puddle(fx, dt, enemies)
+-- the timer keeps its remainder (minus the interval) so ticks stay on schedule
+function UPDATERS.puddle(fx, dt, world)
 	local events = {}
 	fx.duration = fx.duration - dt
 	fx.tick_timer = fx.tick_timer + dt
 	if fx.tick_timer >= fx.tick_interval then
 		fx.tick_timer = fx.tick_timer - fx.tick_interval
-		for _, e in ipairs(enemies) do
+		for _, e in ipairs(world.enemies) do
 			if e.alive and distance(fx.x, fx.y, e.x, e.y) < fx.radius + e.radius then
-				events[#events + 1] = { enemy = e, damage = fx.power / 2, statuses = fx.statuses }
+				events[#events + 1] = event(fx, e, fx.power / 2)
 			end
 		end
 	end
@@ -182,8 +189,37 @@ function UPDATERS.puddle(fx, dt, enemies)
 	return events
 end
 
-function M.update_effect(fx, dt, enemies)
-	return UPDATERS[fx.kind](fx, dt, enemies)
+-- follows the player, so it reads world.player every frame
+function UPDATERS.orbit(fx, dt, world)
+	local events = {}
+	fx.x, fx.y = world.player.x, world.player.y
+	fx.duration = fx.duration - dt
+
+	for e, left in pairs(fx.gaps) do
+		left = left - dt
+		fx.gaps[e] = left > 0 and left or nil
+	end
+
+	local turn = dt * fx.spin * 2 * math.pi
+	for _, orb in ipairs(fx.orbs) do
+		orb.angle = orb.angle + turn
+		orb.x = fx.x + math.cos(orb.angle) * fx.ring
+		orb.y = fx.y + math.sin(orb.angle) * fx.ring
+		for _, e in ipairs(world.enemies) do
+			if e.alive and not fx.gaps[e] and distance(orb.x, orb.y, e.x, e.y) < fx.radius + e.radius then
+				fx.gaps[e] = T.ORBIT_HIT_GAP
+				events[#events + 1] = event(fx, e, fx.power)
+			end
+		end
+	end
+
+	if fx.duration <= 0 then fx.alive = false end
+	return events
+end
+
+-- world is { enemies = {...}, player = {...} }
+function M.update_effect(fx, dt, world)
+	return UPDATERS[fx.kind](fx, dt, world)
 end
 
 return M

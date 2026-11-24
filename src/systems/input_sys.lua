@@ -1,11 +1,9 @@
--- src/systems/input_sys.lua
 local run = require "src.systems.run"
 local spell_sys = require "src.systems.spell_sys"
 
 local M = {}
 
 function M.handle(self, action_id, action)
-	-- mouse movement arrives with no action name
 	if action_id == nil and action.x then
 		self.aim.x, self.aim.y = action.x, action.y
 		return

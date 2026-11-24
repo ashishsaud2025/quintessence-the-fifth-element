@@ -1,11 +1,10 @@
--- src/systems/spell_sys.lua
 local combat = require "src.game.combat"
 local spells = require "src.game.spells"
+local status = require "src.game.status"
 local visuals = require "src.view.visuals"
 
 local M = {}
 
--- Called from input: only RECORDS the request. update decides what happens.
 function M.request(self, slot_index)
 	self.cast_request = slot_index
 end
@@ -22,12 +21,12 @@ local function try_cast(self, index)
 	local pl = self.player
 	local fx = spells.build_effect(slot.skill, pl.x, pl.y, self.aim.x, self.aim.y)
 	if not fx then
-		-- no cooldown is started for a shape that isn't implemented yet
 		print("Slot " .. index .. ": shape '" .. slot.skill.shape_id .. "' is not implemented yet")
 		return
 	end
 
 	spells.start_cooldown(slot)
+	status.apply(pl, spells.player_statuses(slot.skill))
 	visuals.make_effect(fx)
 	table.insert(self.effects, fx)
 	print(string.format("Cast slot %d: %s %s (power %d)",
@@ -45,12 +44,11 @@ function M.update(self, dt)
 		try_cast(self, index)
 	end
 
-	-- Loop BACKWARDS because of table.remove.
+	local world = { enemies = self.enemies, player = self.player }
 	for i = #self.effects, 1, -1 do
 		local fx = self.effects[i]
-		local events = spells.update_effect(fx, dt, self.enemies)
-		for _, ev in ipairs(events) do
-			local died = combat.apply_damage(ev.enemy, ev.damage)
+		for _, ev in ipairs(spells.update_effect(fx, dt, world)) do
+			local died = combat.hit(ev.enemy, ev.damage, ev.statuses, ev.sx, ev.sy)
 			print(died and "Enemy died" or ("Enemy HP: " .. ev.enemy.hp))
 		end
 		if fx.alive then

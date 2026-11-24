@@ -1,4 +1,3 @@
--- src/systems/run.lua
 local data = require "src.core.data"
 local player = require "src.game.player"
 local skillgen = require "src.core.skillgen"
@@ -8,7 +7,6 @@ local T = data.TUNING
 
 local M = {}
 
--- Reset everything dynamic. Deletes every picture so nothing is left behind.
 function M.new_run(self)
 	for _, e in ipairs(self.enemies) do visuals.remove(e.id) end
 	for _, b in ipairs(self.bolts) do visuals.remove(b.id) end

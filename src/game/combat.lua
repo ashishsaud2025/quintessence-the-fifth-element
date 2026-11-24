@@ -1,5 +1,5 @@
--- src/game/combat.lua
--- Pure logic: no go.* or factory.* in here. The game script moves the pictures.
+local status = require "src.game.status"
+
 local M = {}
 
 function M.new_bolt(source_x, source_y, target_x, target_y, power, speed)
@@ -22,7 +22,6 @@ function M.new_bolt(source_x, source_y, target_x, target_y, power, speed)
 	}
 end
 
--- Move the bolt one step. Returns true while it should stay alive.
 function M.update_bolt(p, dt)
 	p.x = p.x + p.vx * dt
 	p.y = p.y + p.vy * dt
@@ -30,9 +29,7 @@ function M.update_bolt(p, dt)
 	return p.ttl > 0 and not p.hit
 end
 
--- Works on ANYTHING with hp and alive (enemies and the player).
--- The only place HP changes and the only place something is marked dead.
--- Returns true if this hit killed it.
+-- the only place hp changes; returns true if this hit killed the target
 function M.apply_damage(target, amount)
 	if not target or not target.alive then return false end
 	target.hp = target.hp - amount
@@ -45,7 +42,15 @@ function M.apply_damage(target, amount)
 	return false
 end
 
--- Touching when the centres are closer than the two radii added together.
+-- damage, then statuses and knockback away from (from_x, from_y)
+function M.hit(target, amount, names, from_x, from_y)
+	local died = M.apply_damage(target, amount)
+	if not died then
+		status.on_hit(target, names, from_x, from_y)
+	end
+	return died
+end
+
 function M.bolt_hits(p, enemy)
 	local dx = p.x - enemy.x
 	local dy = p.y - enemy.y

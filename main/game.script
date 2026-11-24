@@ -5,6 +5,7 @@ local input_sys = require "src.systems.input_sys"
 local player_sys = require "src.systems.player_sys"
 local bolt_sys = require "src.systems.bolt_sys"
 local spawner = require "src.systems.spawner"
+local status_sys = require "src.systems.status_sys"
 local enemy_sys = require "src.systems.enemy_sys"
 local spell_sys = require "src.systems.spell_sys"
 local contact_sys = require "src.systems.contact_sys"
@@ -36,13 +37,14 @@ end
 
 function update(self, dt)
 	if self.state == "dead" then return end
-	player_sys.update(self, dt)                      -- 1. player timers + move
-	visuals.draw_reticle(self.reticle_id, self.aim)  -- 2. reticle
-	bolt_sys.fire(self, dt)                          -- 3. fire the basic attack
-	spawner.update(self, dt)                         -- 4. spawn
-	enemy_sys.update(self, dt)                       -- 5. enemies
-	bolt_sys.update(self, dt)                        -- 6. bolts
-	spell_sys.update(self, dt)                       -- 7. spells: cooldowns, casts, effects
-	contact_sys.update(self)                         -- 8. contact
-	visuals.draw_player(self.player, self.player_id) -- 9. draw the player
+	player_sys.update(self, dt)
+	visuals.draw_reticle(self.reticle_id, self.aim)
+	bolt_sys.fire(self, dt)
+	spawner.update(self, dt)
+	status_sys.update(self, dt)
+	enemy_sys.update(self, dt)
+	bolt_sys.update(self, dt)
+	spell_sys.update(self, dt)
+	contact_sys.update(self)
+	visuals.draw_player(self.player, self.player_id)
 end

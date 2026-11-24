@@ -1,10 +1,8 @@
--- src/core/data.lua
-
 local M = {}
 
 M.TUNING = {
 	PLAYER_SPEED = 220,
-	ARENA_W = 960, 
+	ARENA_W = 960,
 	ARENA_H = 640,
 	ARENA_MARGIN = 20,
 	BOLT_SPEED = 450,
@@ -18,13 +16,14 @@ M.TUNING = {
 	NOVA_LIFE = 0.3,
 	POOL_TICK = 0.5,
 	POOL_RANGE = 300,
+	ORBIT_HIT_GAP = 0.5,
+	BURN_TICK = 1.0,
+	SPREAD_RANGE = 60,
+	KNOCKBACK_DECAY = 4,
 }
 
 M.LAYERS = { FLOOR = -0.5, EFFECT = -0.3, ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, RETICLE = 0.2 }
 M.RENDER = { TILE = 64, PLAYER_SCALE = 2, BOLT_SCALE = 0.25, RETICLE_SCALE = 0.2, CIRCLE_PX = 64 }
-
--- Identity rule: every table below is keyed by a stable id (a lowercase name).
--- Ids never change once hashes depend on them. Labels (name, desc) may change freely.
 
 M.ELEMENTS = {
 	fire  = { color = { r = 1.0, g = 0.3, b = 0.4 }, desc = "Fire burns" },
@@ -33,16 +32,20 @@ M.ELEMENTS = {
 	earth = { color = { r = 1.0, g = 0.7, b = 0.5 }, desc = "Earth stuns" },
 }
 
--- Closed list of status ids. Behaviour is defined in Stage 9; descriptions here
--- are placeholders. Compounds may only name ids that exist here.
 M.STATUSES = {
-	burn = "damage over time", slow = "reduced speed", pull = "drags toward the spell",
-	push = "knocks away", stun = "cannot act", root = "cannot move",
-	blind = "cannot see", confuse = "moves randomly", spread = "passes to nearby enemies",
-	hide_self = "hides the caster",
+	burn      = { duration = 3.0,  dps = 3,           color = { r = 1.0, g = 0.4, b = 0.0 } },
+	slow      = { duration = 2.0,  speed_mul = 0.5,   color = { r = 0.2, g = 0.4, b = 1.0 } },
+	stun      = { duration = 1.2,                     color = { r = 1.0, g = 1.0, b = 0.0 } },
+	root      = { duration = 2.0,                     color = { r = 0.6, g = 0.2, b = 0.8 } },
+	blind     = { duration = 2.0,                     color = { r = 0.5, g = 0.5, b = 0.5 } },
+	confuse   = { duration = 3.0,  miss_chance = 0.5, color = { r = 0.8, g = 0.2, b = 0.8 } },
+	push      = { duration = 0.25, knockback = 260,   color = { r = 0.9, g = 0.9, b = 0.2 } },
+	pull      = { duration = 0.25, knockback = 260,   color = { r = 0.2, g = 0.9, b = 0.9 } },
+	hide_self = { duration = 2.0,  on_player = true },
+	spread    = { duration = 3.0 },
 }
 
--- Key = the two element ids sorted alphabetically, joined by "+".
+-- key is the two element ids in alphabetical order, joined by "+"
 M.COMPOUNDS = {
 	["fire+fire"]   = { name = "Inferno", power = 14, statuses = { "burn" } },
 	["water+water"] = { name = "Tide",    power = 6,  statuses = { "pull", "slow" } },
@@ -56,16 +59,15 @@ M.COMPOUNDS = {
 	["earth+wind"]  = { name = "Dust",    power = 5,  statuses = { "confuse" } },
 }
 
+-- arc is in degrees; ring is the orbit radius in pixels, spin is revolutions per second
 M.SHAPES = {
 	projectile = { name = "Bolt",  cooldown = 0.6, radius = 10, duration = 0,   blurb = "Fast single target" },
 	puddle     = { name = "Pool",  cooldown = 4.0, radius = 60, duration = 5,   blurb = "Area denial over time" },
-	orbit      = { name = "Orbit", cooldown = 5.0, radius = 14, duration = 6,   blurb = "Orbs circle you" },
-	cone       = { name = "Spray", cooldown = 1.5, radius = 90, duration = 0.3, arc = 70, blurb = "Cone in a line" },   -- arc is in DEGREES
+	orbit      = { name = "Orbit", cooldown = 5.0, radius = 14, duration = 6,   orbs = 3, ring = 70, spin = 1.5, blurb = "Orbs circle you" },
+	cone       = { name = "Spray", cooldown = 1.5, radius = 90, duration = 0.3, arc = 70, blurb = "Cone in a line" },
 	burst      = { name = "Nova",  cooldown = 2.5, radius = 70, duration = 0,   blurb = "Explosion all around" },
 }
 
--- Quirk definitions. Behaviour comes in a later stage; for now only identity and label.
--- New quirks may be added here freely, but NEVER to QUIRK_ROLL_IDS (see skillgen).
 M.QUIRKS = {
 	split_in_two  = { label = "Splits in two" },
 	leaves_trail  = { label = "Leaves a trail" },
@@ -74,13 +76,13 @@ M.QUIRKS = {
 	health_cost   = { label = "Costs 5% health" },
 }
 
--- FROZEN: the quirks a skill can roll. Order and length must never change.
+-- changing the order or length of this list changes every existing skill
 M.QUIRK_ROLL_IDS = { "split_in_two", "leaves_trail", "repeat_once", "bigger_slower", "health_cost" }
 
--- Starting skills: { element, element, shape id }. Slot 1 = key Q, slot 2 = key R.
+-- { element, element, shape }: slot 1 is Q, slot 2 is R
 M.LOADOUT = {
-	{ "fire", "wind", "cone" },       -- Ember Spray  (put { "fire", "fire", "burst" } back for the Inferno Nova)
-	{ "earth", "fire", "puddle" },   -- Magma Pool
+	{ "fire", "wind", "cone" },
+	{ "water", "water", "orbit" },
 }
 
 return M

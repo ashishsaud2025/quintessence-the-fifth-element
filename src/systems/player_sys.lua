@@ -1,4 +1,3 @@
--- src/systems/player_sys.lua
 local player = require "src.game.player"
 
 local M = {}

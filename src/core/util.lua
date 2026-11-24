@@ -1,4 +1,3 @@
--- src/core/util.lua
 local M = {}
 
 function M.clamp(v, lo, hi)

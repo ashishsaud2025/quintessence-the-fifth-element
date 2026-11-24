@@ -1,4 +1,3 @@
--- src/systems/bolt_sys.lua
 local data = require "src.core.data"
 local combat = require "src.game.combat"
 local visuals = require "src.view.visuals"
@@ -6,7 +5,6 @@ local T, L, R = data.TUNING, data.LAYERS, data.RENDER
 
 local M = {}
 
--- Fire while the button is held and the cooldown is over.
 function M.fire(self, dt)
 	self.cooldown = math.max(0, self.cooldown - dt)
 	if self.keys.fire and self.cooldown == 0 then
@@ -18,7 +16,7 @@ function M.fire(self, dt)
 	end
 end
 
--- Move every bolt, test hits, clean up. Loops BACKWARDS because of table.remove.
+-- backwards, because table.remove shifts the later entries down
 function M.update(self, dt)
 	for i = #self.bolts, 1, -1 do
 		local b = self.bolts[i]
