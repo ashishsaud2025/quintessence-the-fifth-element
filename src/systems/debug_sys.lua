@@ -101,8 +101,7 @@ local function check_spells()
 
 	local cx, cy = spells.clamp_to_range(100, 100, 900, 100, 300)
 	expect("aim point is held to the range", cx == 400 and cy == 100, true)
-	local bolt_skill = skillgen.make("fire", "fire", "projectile", "")
-	expect("a shape without a builder gives nil", spells.build_effect(bolt_skill, 0, 0, 0, 0), nil)
+	expect("an unknown shape gives nil", spells.build_effect({ shape_id = "none" }, 0, 0, 0, 0), nil)
 
 	local nova = spells.build_effect(nova_skill, 480, 320, 0, 0)
 	local near_wisp, far_wisp = enemy_at(530, 320), enemy_at(580, 320)
@@ -143,6 +142,21 @@ local function check_spells()
 	end
 	expect("pool ticks 10 times in 5 s", ticks, 10)
 	expect("pool total damage is 5 x power", total, 5 * pool_skill.power)
+
+	local steam = skillgen.make("fire", "water", "projectile", "")
+	local shot = spells.build_effect(steam, 480, 320, 580, 320)
+	expect("bolt flies toward the aim point", shot.vx > 0 and shot.vy == 0, true)
+	spells.update_effect(shot, 0.1, world({}))
+	expect("bolt moves at the bolt speed", near(shot.x, 480 + T.BOLT_SPEED * 0.1), true)
+	local ahead = enemy_at(shot.x + 15, 320)
+	local hits = spells.update_effect(shot, 0.01, world({ ahead }))
+	expect("bolt hits the enemy ahead", #hits, 1)
+	expect("bolt stops on a hit", shot.alive, false)
+	expect("bolt hit carries its statuses", hits[1].statuses[1], "push")
+	local escaping = spells.build_effect(steam, 950, 320, 1000, 320)
+	spells.update_effect(escaping, 0.1, world({}))
+	expect("bolt dies outside the arena", escaping.alive, false)
+	expect("bolt aimed at the caster goes right", spells.build_effect(steam, 480, 320, 480, 320).vx > 0, true)
 
 	local tide = skillgen.make("water", "water", "orbit", "")
 	local player = { x = 480, y = 320 }

@@ -1,0 +1,75 @@
+local HP_W, HP_H = 220, 16
+local HP_X, HP_Y = 20, 612
+local ICON, GAP = 56, 12
+local SLOT_Y = 20
+local KEYS = { "Q", "R" }
+local WHITE = vmath.vector4(1, 1, 1, 1)
+
+local function box(x, y, w, h, color, pivot)
+	local node = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(w, h, 0))
+	gui.set_color(node, color)
+	gui.set_pivot(node, pivot or gui.PIVOT_CENTER)
+	return node
+end
+
+local function label(x, y, text, pivot, scale)
+	local node = gui.new_text_node(vmath.vector3(x, y, 0), text)
+	gui.set_font(node, "default")
+	gui.set_pivot(node, pivot or gui.PIVOT_CENTER)
+	gui.set_scale(node, vmath.vector3(scale, scale, 1))
+	return node
+end
+
+local function set_text(self, key, node, text)
+	if self.shown[key] ~= text then
+		self.shown[key] = text
+		gui.set_text(node, text)
+	end
+end
+
+function init(self)
+	self.shown = {}
+
+	box(HP_X, HP_Y, HP_W + 4, HP_H + 4, vmath.vector4(0, 0, 0, 0.6), gui.PIVOT_W)
+	self.hp_fill = box(HP_X + 2, HP_Y, HP_W, HP_H, vmath.vector4(0.8, 0.15, 0.15, 1), gui.PIVOT_W)
+	self.hp_text = label(HP_X + 8, HP_Y, "", gui.PIVOT_W, 0.8)
+
+	self.slots = {}
+	for i = 1, #KEYS do
+		local left = HP_X + (i - 1) * (ICON + GAP)
+		local cx, cy = left + ICON / 2, SLOT_Y + ICON / 2
+		box(cx, cy, ICON, ICON, vmath.vector4(0.05, 0.05, 0.08, 0.75))
+		self.slots[i] = {
+			icon = box(cx, cy, ICON - 10, ICON - 10, WHITE),
+			cover = box(cx, SLOT_Y + 5, ICON - 10, 0, vmath.vector4(0, 0, 0, 0.65), gui.PIVOT_S),
+			time = label(cx, cy, "", gui.PIVOT_CENTER, 1),
+			name = label(left, SLOT_Y + ICON + 12, "", gui.PIVOT_W, 0.6),
+		}
+		label(left + 6, SLOT_Y + ICON - 8, KEYS[i], gui.PIVOT_W, 0.8)
+	end
+
+	self.died = label(480, 350, "YOU DIED", gui.PIVOT_CENTER, 2)
+	self.restart = label(480, 310, "Press Space to restart", gui.PIVOT_CENTER, 0.9)
+	gui.set_enabled(self.died, false)
+	gui.set_enabled(self.restart, false)
+end
+
+function on_message(self, message_id, m)
+	if message_id ~= hash("state") then return end
+
+	local ratio = math.max(0, math.min(1, m.hp / m.max_hp))
+	gui.set_size(self.hp_fill, vmath.vector3(HP_W * ratio, HP_H, 0))
+	set_text(self, "hp", self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
+
+	for i, s in ipairs(self.slots) do
+		local cd, cdmax = m["cd" .. i], m["cdmax" .. i]
+		local left = math.max(0, math.min(1, cd / cdmax))
+		gui.set_size(s.cover, vmath.vector3(ICON - 10, (ICON - 10) * left, 0))
+		gui.set_color(s.icon, vmath.vector4(m["r" .. i], m["g" .. i], m["b" .. i], cd > 0 and 0.5 or 1))
+		set_text(self, "time" .. i, s.time, cd > 0 and string.format("%.1f", cd) or "")
+		set_text(self, "name" .. i, s.name, m["name" .. i])
+	end
+
+	gui.set_enabled(self.died, m.dead)
+	gui.set_enabled(self.restart, m.dead)
+end

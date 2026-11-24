@@ -1,4 +1,6 @@
+local data = require "src.core.data"
 local status = require "src.game.status"
+local T = data.TUNING
 
 local M = {}
 
@@ -16,8 +18,8 @@ function M.new_bolt(source_x, source_y, target_x, target_y, power, speed)
 		x = source_x, y = source_y,
 		vx = vx, vy = vy,
 		power = power,
-		radius = 8,
-		ttl = 5.0,
+		radius = T.BOLT_RADIUS,
+		ttl = T.BOLT_TTL,
 		hit = false,
 	}
 end

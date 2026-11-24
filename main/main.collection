@@ -7,4 +7,8 @@ instances {
     y: -0.25909865
   }
 }
+instances {
+  id: "hud"
+  prototype: "/main/hud.go"
+}
 scale_along_z: 0

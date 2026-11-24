@@ -6,6 +6,8 @@ M.TUNING = {
 	ARENA_H = 640,
 	ARENA_MARGIN = 20,
 	BOLT_SPEED = 450,
+	BOLT_RADIUS = 8,
+	BOLT_TTL = 5,
 	BASIC_COOLDOWN = 0.35,
 	BASIC_POWER = 10,
 	MAX_ENEMIES = 8,
@@ -81,8 +83,8 @@ M.QUIRK_ROLL_IDS = { "split_in_two", "leaves_trail", "repeat_once", "bigger_slow
 
 -- { element, element, shape }: slot 1 is Q, slot 2 is R
 M.LOADOUT = {
+	{ "fire", "water", "projectile" },
 	{ "fire", "wind", "cone" },
-	{ "water", "water", "orbit" },
 }
 
 return M

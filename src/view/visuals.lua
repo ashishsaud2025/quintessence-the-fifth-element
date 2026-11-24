@@ -93,6 +93,13 @@ function M.remove_effect(fx)
 end
 
 function M.sync_effect(fx)
+	if fx.kind == "bolt" then
+		local s = R.BOLT_SCALE * fx.radius / T.BOLT_RADIUS
+		go.set_position(vmath.vector3(fx.x, fx.y, L.BOLT), fx.id)
+		go.set_scale(vmath.vector3(s, s, 1), fx.id)
+		return
+	end
+
 	if fx.kind == "cone" then
 		local t = clamp01(1 - fx.life / fx.life_max)
 		for i, d in ipairs(DROPLETS) do
@@ -139,6 +146,8 @@ function M.make_effect(fx)
 		for _ in ipairs(DROPLETS) do
 			fx.ids[#fx.ids + 1] = M.make("circle", fx.x, fx.y, L.EFFECT, 0.2, fx.color)
 		end
+	elseif fx.kind == "bolt" then
+		fx.id = M.make("glow", fx.x, fx.y, L.BOLT, 1, fx.color)
 	elseif fx.kind == "orbit" then
 		fx.ids = {}
 		for _, orb in ipairs(fx.orbs) do

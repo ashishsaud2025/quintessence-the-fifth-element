@@ -133,6 +133,23 @@ function BUILDERS.orbit(skill, px, py)
 	}
 end
 
+function BUILDERS.projectile(skill, px, py, aim_x, aim_y)
+	local dx, dy = aim_x - px, aim_y - py
+	local dist = math.sqrt(dx * dx + dy * dy)
+	if dist == 0 then dx, dy, dist = 1, 0, 1 end
+	return {
+		kind = "bolt",
+		x = px, y = py,
+		vx = dx / dist * T.BOLT_SPEED, vy = dy / dist * T.BOLT_SPEED,
+		radius = skill.radius,
+		power = skill.power,
+		statuses = statuses_for(skill, false),
+		color = skill.color,
+		ttl = T.BOLT_TTL,
+		alive = true,
+	}
+end
+
 -- nil for shapes without a builder yet
 function M.build_effect(skill, px, py, aim_x, aim_y)
 	local build = BUILDERS[skill.shape_id]
@@ -186,6 +203,24 @@ function UPDATERS.puddle(fx, dt, world)
 		end
 	end
 	if fx.duration <= 0 then fx.alive = false end
+	return events
+end
+
+-- stops at the first enemy it touches
+function UPDATERS.bolt(fx, dt, world)
+	local events = {}
+	fx.x = fx.x + fx.vx * dt
+	fx.y = fx.y + fx.vy * dt
+	fx.ttl = fx.ttl - dt
+	for _, e in ipairs(world.enemies) do
+		if e.alive and distance(fx.x, fx.y, e.x, e.y) < fx.radius + e.radius then
+			events[1] = event(fx, e, fx.power)
+			fx.alive = false
+			break
+		end
+	end
+	local inside = fx.x > 0 and fx.x < T.ARENA_W and fx.y > 0 and fx.y < T.ARENA_H
+	if fx.ttl <= 0 or not inside then fx.alive = false end
 	return events
 end
 

@@ -9,6 +9,7 @@ local status_sys = require "src.systems.status_sys"
 local enemy_sys = require "src.systems.enemy_sys"
 local spell_sys = require "src.systems.spell_sys"
 local contact_sys = require "src.systems.contact_sys"
+local hud_sys = require "src.systems.hud_sys"
 local debug_sys = require "src.systems.debug_sys"
 local T, L, R = data.TUNING, data.LAYERS, data.RENDER
 
@@ -47,4 +48,5 @@ function update(self, dt)
 	spell_sys.update(self, dt)
 	contact_sys.update(self)
 	visuals.draw_player(self.player, self.player_id)
+	hud_sys.update(self)
 end
