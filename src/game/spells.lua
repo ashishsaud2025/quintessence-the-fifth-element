@@ -1,5 +1,9 @@
 local data = require "src.core.data"
+local quirks = require "src.game.quirks"
+local util = require "src.core.util"
 local T = data.TUNING
+local SPLIT = data.QUIRK_DATA.split_in_two
+local TRAIL = data.QUIRK_DATA.leaves_trail
 
 local M = {}
 
@@ -63,102 +67,217 @@ local function in_cone(fx, e)
 	return math.abs(wrap_angle(atan2(dy, dx) - fx.angle)) < fx.arc / 2
 end
 
-local BUILDERS = {}
-
-function BUILDERS.burst(skill, px, py)
+-- a small short-lived pool left behind by the trail quirk
+function M.patch(x, y, power, color)
 	return {
-		kind = "burst",
-		x = px, y = py,
-		radius = skill.radius,
-		power = skill.power,
-		statuses = statuses_for(skill, false),
-		color = skill.color,
-		hit = {},
-		life = T.NOVA_LIFE, life_max = T.NOVA_LIFE,
-		alive = true,
-	}
-end
-
-function BUILDERS.puddle(skill, px, py, aim_x, aim_y)
-	local x, y = M.clamp_to_range(px, py, aim_x, aim_y, T.POOL_RANGE)
-	return {
-		kind = "puddle",
+		kind = "puddle", patch = true,
 		x = x, y = y,
-		radius = skill.radius,
-		power = skill.power,
-		statuses = statuses_for(skill, false),
-		color = skill.color,
-		duration = skill.duration,
+		radius = TRAIL.patch_radius,
+		power = power * TRAIL.patch_power,
+		statuses = {},
+		color = color,
+		duration = TRAIL.patch_life,
 		tick_timer = 0, tick_interval = T.POOL_TICK,
 		alive = true,
 	}
 end
 
-function BUILDERS.cone(skill, px, py, aim_x, aim_y)
-	return {
-		kind = "cone",
-		x = px, y = py,
-		angle = atan2(aim_y - py, aim_x - px),
-		arc = math.rad(data.SHAPES.cone.arc),
-		radius = skill.radius,
-		power = skill.power,
-		statuses = statuses_for(skill, false),
-		color = skill.color,
-		hit = {},
-		life = skill.duration, life_max = skill.duration,
-		alive = true,
-	}
-end
+-- every builder returns a list of effects and, optionally, a list of
+-- { delay, opts } casts that should follow later
+local BUILDERS = {}
 
-function BUILDERS.orbit(skill, px, py)
-	local shape = data.SHAPES.orbit
-	local orbs = {}
-	for i = 1, shape.orbs do
-		local angle = (i - 1) * 2 * math.pi / shape.orbs
-		orbs[i] = { angle = angle, x = px + math.cos(angle) * shape.ring, y = py + math.sin(angle) * shape.ring }
+function BUILDERS.burst(skill, px, py, aim_x, aim_y, opts)
+	local life = T.NOVA_LIFE / opts.speed_mul
+	local function nova(size)
+		return {
+			kind = "burst",
+			x = px, y = py,
+			radius = skill.radius * size,
+			power = skill.power * opts.power_mul,
+			statuses = statuses_for(skill, false),
+			color = skill.color,
+			hit = {},
+			life = life, life_max = life,
+			alive = true,
+		}
 	end
-	return {
-		kind = "orbit",
-		x = px, y = py,
-		orbs = orbs,
-		ring = shape.ring,
-		spin = shape.spin,
-		radius = skill.radius,
-		power = skill.power,
-		statuses = statuses_for(skill, false),
-		color = skill.color,
-		gaps = {},
-		duration = skill.duration,
-		alive = true,
-	}
+
+	local list = { nova(opts.size_mul) }
+	if opts.trail then
+		list[2] = M.patch(px, py, list[1].power, skill.color)
+	end
+	local later
+	if opts.split then
+		later = { {
+			delay = SPLIT.burst_delay,
+			opts = util.merge(opts, {
+				split = false, trail = false,
+				size_mul = opts.size_mul * SPLIT.pool_scale,
+				power_mul = opts.power_mul * SPLIT.strength,
+			}),
+		} }
+	end
+	return list, later
 end
 
-function BUILDERS.projectile(skill, px, py, aim_x, aim_y)
-	local dx, dy = aim_x - px, aim_y - py
-	local dist = math.sqrt(dx * dx + dy * dy)
-	if dist == 0 then dx, dy, dist = 1, 0, 1 end
-	return {
-		kind = "bolt",
-		x = px, y = py,
-		vx = dx / dist * T.BOLT_SPEED, vy = dy / dist * T.BOLT_SPEED,
-		radius = skill.radius,
-		power = skill.power,
-		statuses = statuses_for(skill, false),
-		color = skill.color,
-		ttl = T.BOLT_TTL,
-		alive = true,
-	}
+function BUILDERS.puddle(skill, px, py, aim_x, aim_y, opts)
+	local x, y = M.clamp_to_range(px, py, aim_x, aim_y, T.POOL_RANGE)
+	local radius = skill.radius * opts.size_mul
+	local function pool(cx, cy, r, share)
+		return {
+			kind = "puddle",
+			x = cx, y = cy,
+			radius = r,
+			power = skill.power * opts.power_mul * share,
+			statuses = statuses_for(skill, false),
+			color = skill.color,
+			duration = skill.duration,
+			tick_timer = 0, tick_interval = T.POOL_TICK * opts.tick_mul,
+			alive = true,
+		}
+	end
+
+	local list = {}
+	if opts.split then
+		local offset = radius * SPLIT.pool_offset
+		list[1] = pool(x - offset, y, radius * SPLIT.pool_scale, SPLIT.strength)
+		list[2] = pool(x + offset, y, radius * SPLIT.pool_scale, SPLIT.strength)
+	else
+		list[1] = pool(x, y, radius, 1)
+	end
+	if opts.trail then
+		local pools = #list
+		for p = 1, pools do
+			local src = list[p]
+			for k = 1, TRAIL.pool_patches do
+				local a = k / TRAIL.pool_patches * 2 * math.pi
+				list[#list + 1] = M.patch(src.x + math.cos(a) * src.radius * 1.25,
+					src.y + math.sin(a) * src.radius * 1.25, src.power, skill.color)
+			end
+		end
+	end
+	return list
 end
 
--- nil for shapes without a builder yet
-function M.build_effect(skill, px, py, aim_x, aim_y)
+function BUILDERS.cone(skill, px, py, aim_x, aim_y, opts)
+	local aim = atan2(aim_y - py, aim_x - px)
+	local life = skill.duration / opts.speed_mul
+	local function cone(angle, share)
+		return {
+			kind = "cone",
+			x = px, y = py,
+			angle = angle,
+			arc = math.rad(data.SHAPES.cone.arc),
+			radius = skill.radius * opts.size_mul,
+			power = skill.power * opts.power_mul * share,
+			statuses = statuses_for(skill, false),
+			color = skill.color,
+			hit = {},
+			life = life, life_max = life,
+			alive = true,
+		}
+	end
+
+	if opts.split then
+		local offset = math.rad(SPLIT.cone_angle_deg)
+		return { cone(aim - offset, SPLIT.strength), cone(aim + offset, SPLIT.strength) }
+	end
+	return { cone(aim, 1) }
+end
+
+function BUILDERS.orbit(skill, px, py, aim_x, aim_y, opts)
+	local shape = data.SHAPES.orbit
+	local function ring(count, ring_radius, share)
+		local orbs = {}
+		for i = 1, count do
+			local angle = (i - 1) * 2 * math.pi / count
+			orbs[i] = {
+				angle = angle,
+				x = px + math.cos(angle) * ring_radius,
+				y = py + math.sin(angle) * ring_radius,
+			}
+		end
+		return {
+			kind = "orbit",
+			x = px, y = py,
+			orbs = orbs,
+			ring = ring_radius,
+			spin = shape.spin * opts.speed_mul,
+			radius = skill.radius,
+			power = skill.power * opts.power_mul * share,
+			statuses = statuses_for(skill, false),
+			color = skill.color,
+			gaps = {},
+			duration = skill.duration,
+			trail = opts.trail and { timer = 0, power = skill.power * opts.power_mul } or nil,
+			drops = opts.trail and {} or nil,
+			alive = true,
+		}
+	end
+
+	local size = opts.size_mul
+	if opts.split then
+		local inner = math.max(1, math.floor(shape.orbs / 2))
+		return {
+			ring(inner, shape.ring * size * SPLIT.orbit_inner, SPLIT.strength),
+			ring(shape.orbs - inner, shape.ring * size * SPLIT.orbit_outer, SPLIT.strength),
+		}
+	end
+	return { ring(shape.orbs, shape.ring * size, 1) }
+end
+
+function BUILDERS.projectile(skill, px, py, aim_x, aim_y, opts)
+	local aim = atan2(aim_y - py, aim_x - px)
+	local speed = T.BOLT_SPEED * opts.speed_mul
+	local function bolt(angle, share)
+		local power = skill.power * opts.power_mul * share
+		return {
+			kind = "bolt",
+			x = px, y = py,
+			vx = math.cos(angle) * speed, vy = math.sin(angle) * speed,
+			radius = skill.radius * opts.size_mul,
+			power = power,
+			statuses = statuses_for(skill, false),
+			color = skill.color,
+			ttl = T.BOLT_TTL,
+			trail = opts.trail and { timer = 0, power = power } or nil,
+			drops = opts.trail and {} or nil,
+			alive = true,
+		}
+	end
+
+	if opts.split then
+		local offset = math.rad(SPLIT.angle_deg)
+		return { bolt(aim - offset, SPLIT.strength), bolt(aim + offset, SPLIT.strength) }
+	end
+	return { bolt(aim, 1) }
+end
+
+function M.supports(skill)
+	return BUILDERS[skill.shape_id] ~= nil
+end
+
+function M.build_effects(skill, px, py, aim_x, aim_y, opts)
 	local build = BUILDERS[skill.shape_id]
 	if not build then return nil end
-	return build(skill, px, py, aim_x, aim_y)
+	return build(skill, px, py, aim_x, aim_y, opts or quirks.plain())
 end
 
 local function event(fx, enemy, damage)
 	return { enemy = enemy, damage = damage, statuses = fx.statuses, sx = fx.x, sy = fx.y }
+end
+
+-- effects with a trail drop a marker every interval; the system turns markers into patches
+local function emit_trail(fx, dt, interval, points)
+	local trail = fx.trail
+	if not trail then return end
+	trail.timer = trail.timer + dt
+	if trail.timer >= interval then
+		trail.timer = trail.timer - interval
+		for _, p in ipairs(points) do
+			fx.drops[#fx.drops + 1] = { x = p.x, y = p.y, power = trail.power }
+		end
+	end
 end
 
 local UPDATERS = {}
@@ -212,6 +331,7 @@ function UPDATERS.bolt(fx, dt, world)
 	fx.x = fx.x + fx.vx * dt
 	fx.y = fx.y + fx.vy * dt
 	fx.ttl = fx.ttl - dt
+	emit_trail(fx, dt, TRAIL.bolt_interval, { fx })
 	for _, e in ipairs(world.enemies) do
 		if e.alive and distance(fx.x, fx.y, e.x, e.y) < fx.radius + e.radius then
 			events[1] = event(fx, e, fx.power)
@@ -247,6 +367,7 @@ function UPDATERS.orbit(fx, dt, world)
 			end
 		end
 	end
+	emit_trail(fx, dt, TRAIL.orbit_interval, fx.orbs)
 
 	if fx.duration <= 0 then fx.alive = false end
 	return events

@@ -15,10 +15,12 @@ function M.new_run(self)
 	self.bolts = {}
 	self.effects = {}
 	self.cast_request = nil
+	self.dash_request = nil
+	self.pending = {}
 
 	self.slots = {}
 	for i, recipe in ipairs(data.LOADOUT) do
-		self.slots[i] = spells.new_slot(skillgen.make(recipe[1], recipe[2], recipe[3], ""))
+		self.slots[i] = spells.new_slot(skillgen.make(recipe[1], recipe[2], recipe[3], "", recipe[4]))
 	end
 
 	self.player = player.new(T.ARENA_W / 2, T.ARENA_H / 2)

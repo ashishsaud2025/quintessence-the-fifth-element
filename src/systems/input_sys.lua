@@ -21,6 +21,10 @@ function M.handle(self, action_id, action)
 		elseif action.released then self.keys.fire = false end
 	end
 
+	if action_id == hash("dash") and action.pressed then
+		self.dash_request = true
+	end
+
 	if action.pressed then
 		if action_id == hash("skill_1") then spell_sys.request(self, 1)
 		elseif action_id == hash("skill_2") then spell_sys.request(self, 2) end

@@ -3,8 +3,11 @@ local hash = require "src.core.hash"
 local rng = require "src.core.rng"
 local skills = require "src.core.skills"
 local skillgen = require "src.core.skillgen"
+local util = require "src.core.util"
 local combat = require "src.game.combat"
 local enemies = require "src.game.enemies"
+local player = require "src.game.player"
+local quirks = require "src.game.quirks"
 local spells = require "src.game.spells"
 local status = require "src.game.status"
 local status_sys = require "src.systems.status_sys"
@@ -35,8 +38,18 @@ local function enemy_at(x, y)
 	return e
 end
 
-local function world(list, player)
-	return { enemies = list, player = player or { x = 0, y = 0 } }
+local function world(list, pl)
+	return { enemies = list, player = pl or { x = 0, y = 0 } }
+end
+
+-- the first effect a cast builds
+local function build(skill, px, py, aim_x, aim_y, opts)
+	local list = spells.build_effects(skill, px, py, aim_x or 0, aim_y or 0, opts)
+	return list[1]
+end
+
+local function plan_opts(quirk_id)
+	return quirks.plan({ quirk_id = quirk_id }).opts
 end
 
 local function check_skillgen()
@@ -50,7 +63,7 @@ local function check_skillgen()
 
 	expect("quirk roll list length", #data.QUIRK_ROLL_IDS, 5)
 	for _, id in ipairs(data.QUIRK_ROLL_IDS) do
-		expect("quirk defined: " .. id, data.QUIRKS[id] ~= nil, true)
+		expect("quirk defined: " .. id, data.QUIRKS[id] ~= nil and data.QUIRK_DATA[id] ~= nil, true)
 	end
 
 	local a = skillgen.make("water", "fire", "projectile", "")
@@ -101,9 +114,10 @@ local function check_spells()
 
 	local cx, cy = spells.clamp_to_range(100, 100, 900, 100, 300)
 	expect("aim point is held to the range", cx == 400 and cy == 100, true)
-	expect("an unknown shape gives nil", spells.build_effect({ shape_id = "none" }, 0, 0, 0, 0), nil)
+	expect("an unknown shape is not supported", spells.supports({ shape_id = "none" }), false)
+	expect("a known shape is supported", spells.supports(nova_skill), true)
 
-	local nova = spells.build_effect(nova_skill, 480, 320, 0, 0)
+	local nova = build(nova_skill, 480, 320)
 	local near_wisp, far_wisp = enemy_at(530, 320), enemy_at(580, 320)
 	expect("nova hits only the near enemy", #spells.update_effect(nova, 1 / 60, world({ near_wisp, far_wisp })), 1)
 	expect("nova never hits twice", #spells.update_effect(nova, 1 / 60, world({ near_wisp, far_wisp })), 0)
@@ -114,12 +128,12 @@ local function check_spells()
 	local function sprayed(fx, ex, ey)
 		return #spells.update_effect(fx, 0.01, world({ enemy_at(fx.x + ex, fx.y + ey) }))
 	end
-	local function right() return spells.build_effect(spray, 480, 320, 580, 320) end
+	local function right() return build(spray, 480, 320, 580, 320) end
 	expect("spray hits (60, 30)", sprayed(right(), 60, 30), 1)
 	expect("spray misses (60, 50)", sprayed(right(), 60, 50), 0)
 	expect("spray misses (-60, 0)", sprayed(right(), -60, 0), 0)
 	expect("spray misses (100, 0)", sprayed(right(), 100, 0), 0)
-	expect("spray aimed left hits (-60, -3)", sprayed(spells.build_effect(spray, 480, 320, 380, 320), -60, -3), 1)
+	expect("spray aimed left hits (-60, -3)", sprayed(build(spray, 480, 320, 380, 320), -60, -3), 1)
 	expect("spray hits an enemy on top of the caster", sprayed(right(), 0, 0), 1)
 	local cone = right()
 	local victim = enemy_at(540, 330)
@@ -130,7 +144,7 @@ local function check_spells()
 	expect("spray over after 0.375 s", cone.alive, false)
 
 	local pool_skill = skillgen.make("earth", "fire", "puddle", "")
-	local pool = spells.build_effect(pool_skill, 100, 100, 900, 100)
+	local pool = build(pool_skill, 100, 100, 900, 100)
 	expect("pool is placed at the range limit", pool.x, 400)
 	local inside = enemy_at(400, 160)
 	local ticks, total = 0, 0
@@ -144,8 +158,8 @@ local function check_spells()
 	expect("pool total damage is 5 x power", total, 5 * pool_skill.power)
 
 	local steam = skillgen.make("fire", "water", "projectile", "")
-	local shot = spells.build_effect(steam, 480, 320, 580, 320)
-	expect("bolt flies toward the aim point", shot.vx > 0 and shot.vy == 0, true)
+	local shot = build(steam, 480, 320, 580, 320)
+	expect("bolt flies toward the aim point", shot.vx > 0 and near(shot.vy, 0), true)
 	spells.update_effect(shot, 0.1, world({}))
 	expect("bolt moves at the bolt speed", near(shot.x, 480 + T.BOLT_SPEED * 0.1), true)
 	local ahead = enemy_at(shot.x + 15, 320)
@@ -153,46 +167,152 @@ local function check_spells()
 	expect("bolt hits the enemy ahead", #hits, 1)
 	expect("bolt stops on a hit", shot.alive, false)
 	expect("bolt hit carries its statuses", hits[1].statuses[1], "push")
-	local escaping = spells.build_effect(steam, 950, 320, 1000, 320)
+	local escaping = build(steam, 950, 320, 1000, 320)
 	spells.update_effect(escaping, 0.1, world({}))
 	expect("bolt dies outside the arena", escaping.alive, false)
-	expect("bolt aimed at the caster goes right", spells.build_effect(steam, 480, 320, 480, 320).vx > 0, true)
+	expect("bolt aimed at the caster goes right", build(steam, 480, 320, 480, 320).vx > 0, true)
 
 	local tide = skillgen.make("water", "water", "orbit", "")
-	local player = { x = 480, y = 320 }
-	local ring = spells.build_effect(tide, player.x, player.y)
+	local pl = { x = 480, y = 320 }
+	local ring = build(tide, pl.x, pl.y)
 	expect("orbit has 3 orbs", #ring.orbs, 3)
-	spells.update_effect(ring, 0.01, world({}, player))
+	spells.update_effect(ring, 0.01, world({}, pl))
 	local on_ring = true
 	for _, orb in ipairs(ring.orbs) do
-		if not near(dist(orb.x, orb.y, player.x, player.y), 70) then on_ring = false end
+		if not near(dist(orb.x, orb.y, pl.x, pl.y), 70) then on_ring = false end
 	end
 	expect("orbs sit on the ring", on_ring, true)
-	player.x, player.y = 600, 400
-	spells.update_effect(ring, 0.01, world({}, player))
+	pl.x, pl.y = 600, 400
+	spells.update_effect(ring, 0.01, world({}, pl))
 	local follows = true
 	for _, orb in ipairs(ring.orbs) do
-		if not near(dist(orb.x, orb.y, player.x, player.y), 70) then follows = false end
+		if not near(dist(orb.x, orb.y, pl.x, pl.y), 70) then follows = false end
 	end
 	expect("orbs follow the player", follows, true)
 
 	local target = enemy_at(ring.orbs[1].x, ring.orbs[1].y)
-	local events = spells.update_effect(ring, 0.001, world({ target }, player))
+	local events = spells.update_effect(ring, 0.001, world({ target }, pl))
 	expect("an orb hits an enemy it touches", #events, 1)
 	expect("orbit hit does full power", events[1].damage, tide.power)
-	expect("orbit hit comes from the player", events[1].sx == player.x and events[1].sy == player.y, true)
-	expect("the same enemy is not hit again at once", #spells.update_effect(ring, 0.001, world({ target }, player)), 0)
+	expect("orbit hit comes from the player", events[1].sx == pl.x and events[1].sy == pl.y, true)
+	expect("the same enemy is not hit again at once", #spells.update_effect(ring, 0.001, world({ target }, pl)), 0)
 	target.x, target.y = 0, 0
-	spells.update_effect(ring, 0.25, world({ target }, player))
-	spells.update_effect(ring, 0.25, world({ target }, player))
+	spells.update_effect(ring, 0.25, world({ target }, pl))
+	spells.update_effect(ring, 0.25, world({ target }, pl))
 	expect("the hit gap runs out after 0.5 s", ring.gaps[target], nil)
-	local lasting = spells.build_effect(tide, 0, 0)
+	local lasting = build(tide, 0, 0)
 	local frames = 0
 	while lasting.alive do
 		spells.update_effect(lasting, 0.25, world({}))
 		frames = frames + 1
 	end
 	expect("orbit lasts 6 s", frames, 24)
+end
+
+local function check_quirks()
+	local plain = quirks.plain()
+	local split = plan_opts("split_in_two")
+	local bigger = plan_opts("bigger_slower")
+	local trail = plan_opts("leaves_trail")
+
+	expect("a skill without a known quirk is unchanged", quirks.plan({ quirk_id = "none" }).opts.size_mul, 1)
+	expect("repeat_once schedules a repeat", quirks.plan({ quirk_id = "repeat_once" }).repeat_delay, 0.25)
+	expect("health_cost costs 5%", quirks.plan({ quirk_id = "health_cost" }).hp_cost.hp_frac, 0.05)
+
+	local bolt_skill = skillgen.make("fire", "water", "projectile", "")
+	local pair = spells.build_effects(bolt_skill, 480, 320, 580, 320, split)
+	expect("split makes two bolts", #pair, 2)
+	expect("split bolts fly apart", pair[1].vy < 0 and pair[2].vy > 0, true)
+	expect("split bolts carry 60% power", near(pair[1].power, bolt_skill.power * 0.6), true)
+
+	local spray = skillgen.make("fire", "wind", "cone", "")
+	local cones = spells.build_effects(spray, 480, 320, 580, 320, split)
+	expect("split makes two cones", #cones, 2)
+	expect("split cones are 40 degrees apart", near(cones[2].angle - cones[1].angle, math.rad(40)), true)
+
+	local pool_skill = skillgen.make("earth", "fire", "puddle", "")
+	local pools = spells.build_effects(pool_skill, 480, 320, 580, 320, split)
+	expect("split makes two pools", #pools, 2)
+	expect("split pools are smaller", near(pools[1].radius, pool_skill.radius * 0.72), true)
+	expect("split pools sit either side", near(pools[2].x - pools[1].x, 2 * pool_skill.radius * 0.6), true)
+
+	local tide = skillgen.make("water", "water", "orbit", "")
+	local rings = spells.build_effects(tide, 480, 320, 0, 0, split)
+	expect("split makes two orbits", #rings, 2)
+	expect("split shares the orbs 1 and 2", #rings[1].orbs == 1 and #rings[2].orbs == 2, true)
+	expect("split orbits use two ring sizes", near(rings[1].ring, 70 * 0.85) and near(rings[2].ring, 70 * 1.15), true)
+
+	local nova_skill = skillgen.make("fire", "fire", "burst", "")
+	local first, later = spells.build_effects(nova_skill, 480, 320, 0, 0, split)
+	expect("split nova starts with one nova", #first, 1)
+	expect("split nova schedules a second one", later ~= nil and #later == 1 and later[1].delay == 0.3, true)
+	local second = build(nova_skill, 480, 320, 0, 0, later[1].opts)
+	expect("the second nova is smaller", near(second.radius, nova_skill.radius * 0.72), true)
+	expect("the second nova carries 60% power", near(second.power, nova_skill.power * 0.6), true)
+	expect("the second nova does not split again", select(2, spells.build_effects(nova_skill, 480, 320, 0, 0, later[1].opts)), nil)
+
+	expect("bigger nova is 30% wider", near(build(nova_skill, 0, 0, 0, 0, bigger).radius, nova_skill.radius * 1.3), true)
+	local big_shot = build(bolt_skill, 480, 320, 580, 320, bigger)
+	expect("bigger bolt is wider", near(big_shot.radius, bolt_skill.radius * 1.3), true)
+	expect("bigger bolt is 20% slower", near(dist(0, 0, big_shot.vx, big_shot.vy), T.BOLT_SPEED * 0.8), true)
+	expect("bigger spray lingers longer", near(build(spray, 0, 0, 10, 0, bigger).life, 0.3 / 0.8), true)
+	expect("bigger orbit spins slower", near(build(tide, 0, 0, 0, 0, bigger).spin, 1.5 * 0.8), true)
+	expect("bigger pool ticks slower", near(build(pool_skill, 0, 0, 0, 0, bigger).tick_interval, 0.5 * 1.25), true)
+
+	local with_patch = spells.build_effects(nova_skill, 480, 320, 0, 0, trail)
+	expect("trail adds a patch under a nova", #with_patch, 2)
+	local patch = with_patch[2]
+	expect("a patch is small and short", patch.patch and patch.radius == 18 and patch.duration == 0.9, true)
+	expect("a patch has half the power and no statuses", near(patch.power, nova_skill.power * 0.5) and #patch.statuses == 0, true)
+	expect("trail adds three patches around a pool", #spells.build_effects(pool_skill, 480, 320, 480, 320, trail), 4)
+	local trailing = build(bolt_skill, 480, 320, 580, 320, trail)
+	spells.update_effect(trailing, 0.14, world({}))
+	expect("a trailing bolt drops a marker every 0.14 s", #trailing.drops, 1)
+	local orbiting = build(tide, 480, 320, 0, 0, trail)
+	spells.update_effect(orbiting, 0.5, world({}, { x = 480, y = 320 }))
+	expect("a trailing orbit drops one marker per orb every 0.5 s", #orbiting.drops, 3)
+
+	local hurt = player.new(100, 100)
+	expect("blood magic pays 5 hp", player.spend_health(hurt, 5, 1) and hurt.hp == 95, true)
+	hurt.hp = 5
+	expect("blood magic is refused below the minimum", player.spend_health(hurt, 5, 1) == false and hurt.hp == 5, true)
+	hurt.hp = 6
+	expect("blood magic may leave exactly 1 hp", player.spend_health(hurt, 5, 1) and hurt.hp == 1, true)
+	expect("a plain cast has no modifiers", plain.split == false and plain.trail == false, true)
+end
+
+local function check_dash()
+	local pl = player.new(480, 320)
+	expect("a dash starts", player.start_dash(pl, 3, 4), true)
+	expect("the dash direction is a unit vector", near(pl.dash.dx, 0.6) and near(pl.dash.dy, 0.8), true)
+	expect("a dash protects the player", pl.invuln >= T.DASH_TIME + 0.12 - 1e-9, true)
+	expect("a dash cannot start while dashing", player.start_dash(pl, 1, 0), false)
+
+	player.move(pl, {}, 0.08)
+	expect("the dash moves at dash speed", near(dist(480, 320, pl.x, pl.y), T.DASH_SPEED * 0.08), true)
+	player.move(pl, {}, 0.08)
+	expect("the dash covers its full distance", near(dist(480, 320, pl.x, pl.y), T.DASH_SPEED * T.DASH_TIME), true)
+	local x = pl.x
+	player.move(pl, { right = true }, 0.1)
+	expect("walking resumes after the dash", near(pl.x - x, T.PLAYER_SPEED * 0.1), true)
+
+	expect("the dash waits for its cooldown", player.start_dash(pl, 1, 0), false)
+	player.update(pl, 0.5)
+	player.update(pl, 0.5)
+	expect("the dash is ready after 1 s", player.start_dash(pl, 1, 0), true)
+
+	local edge = player.new(30, 320)
+	player.start_dash(edge, -1, 0)
+	player.move(edge, {}, 0.1)
+	expect("a dash stops at the arena margin", edge.x, T.ARENA_MARGIN)
+
+	local still = player.new(480, 320)
+	player.start_dash(still, 0, 0)
+	expect("a dash with no direction goes right", still.dash.dx == 1 and still.dash.dy == 0, true)
+
+	local protected = player.new(480, 320)
+	player.start_dash(protected, 1, 0)
+	expect("a dashing player takes no damage", select(1, player.take_damage(protected, 8)), false)
 end
 
 local function check_statuses()
@@ -234,7 +354,7 @@ local function check_statuses()
 
 	local mist = skillgen.make("water", "wind", "burst", "")
 	expect("hide_self goes on the caster", spells.player_statuses(mist)[1], "hide_self")
-	local mist_fx = spells.build_effect(mist, 0, 0, 0, 0)
+	local mist_fx = build(mist, 0, 0, 0, 0)
 	expect("hide_self is not sent to enemies", #mist_fx.statuses == 1 and mist_fx.statuses[1] == "blind", true)
 
 	local function walked(unit, blinded)
@@ -278,6 +398,8 @@ function M.check_skill_data()
 	end
 	check_skillgen()
 	check_spells()
+	check_quirks()
+	check_dash()
 	check_statuses()
 end
 

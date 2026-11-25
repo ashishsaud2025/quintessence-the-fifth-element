@@ -22,6 +22,9 @@ M.TUNING = {
 	BURN_TICK = 1.0,
 	SPREAD_RANGE = 60,
 	KNOCKBACK_DECAY = 4,
+	DASH_SPEED = 620,
+	DASH_TIME = 0.16,
+	DASH_COOLDOWN = 1.0,
 }
 
 M.LAYERS = { FLOOR = -0.5, EFFECT = -0.3, ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, RETICLE = 0.2 }
@@ -78,10 +81,24 @@ M.QUIRKS = {
 	health_cost   = { label = "Costs 5% health" },
 }
 
+M.QUIRK_DATA = {
+	split_in_two = {
+		strength = 0.6, angle_deg = 15, cone_angle_deg = 20,
+		pool_offset = 0.6, pool_scale = 0.72, orbit_inner = 0.85, orbit_outer = 1.15, burst_delay = 0.3,
+	},
+	leaves_trail = {
+		patch_life = 0.9, patch_radius = 18, patch_power = 0.5, cap = 24,
+		bolt_interval = 0.14, orbit_interval = 0.5, pool_patches = 3,
+	},
+	repeat_once = { delay = 0.25 },
+	bigger_slower = { size_mul = 1.3, speed_mul = 0.8, puddle_tick_mul = 1.25 },
+	health_cost = { hp_frac = 0.05, min_hp = 1, power_mul = 1.5 },
+}
+
 -- changing the order or length of this list changes every existing skill
 M.QUIRK_ROLL_IDS = { "split_in_two", "leaves_trail", "repeat_once", "bigger_slower", "health_cost" }
 
--- { element, element, shape }: slot 1 is Q, slot 2 is R
+-- { element, element, shape, quirk }: the quirk is optional; slot 1 is Q, slot 2 is R
 M.LOADOUT = {
 	{ "fire", "water", "projectile" },
 	{ "fire", "wind", "cone" },

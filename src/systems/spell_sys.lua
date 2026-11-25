@@ -1,12 +1,37 @@
+local data = require "src.core.data"
 local combat = require "src.game.combat"
+local util = require "src.core.util"
+local player = require "src.game.player"
+local quirks = require "src.game.quirks"
 local spells = require "src.game.spells"
 local status = require "src.game.status"
 local visuals = require "src.view.visuals"
+local TRAIL = data.QUIRK_DATA.leaves_trail
 
 local M = {}
 
 function M.request(self, slot_index)
 	self.cast_request = slot_index
+end
+
+local function add_effects(self, effects)
+	for _, fx in ipairs(effects) do
+		visuals.make_effect(fx)
+		table.insert(self.effects, fx)
+	end
+end
+
+-- a cast that happens later from the same spot and aim (repeat, second nova)
+local function schedule(self, skill, cast, opts, delay)
+	table.insert(self.pending, { time = delay, skill = skill, cast = cast, opts = opts })
+end
+
+local function build_and_add(self, skill, cast, opts)
+	local effects, later = spells.build_effects(skill, cast.px, cast.py, cast.ax, cast.ay, opts)
+	add_effects(self, effects)
+	for _, l in ipairs(later or {}) do
+		schedule(self, skill, cast, l.opts, l.delay)
+	end
 end
 
 local function try_cast(self, index)
@@ -18,19 +43,54 @@ local function try_cast(self, index)
 		return
 	end
 
-	local pl = self.player
-	local fx = spells.build_effect(slot.skill, pl.x, pl.y, self.aim.x, self.aim.y)
-	if not fx then
-		print("Slot " .. index .. ": shape '" .. slot.skill.shape_id .. "' is not implemented yet")
+	local skill = slot.skill
+	if not spells.supports(skill) then
+		print("Slot " .. index .. ": shape '" .. skill.shape_id .. "' is not implemented yet")
 		return
 	end
 
+	local pl = self.player
+	local plan = quirks.plan(skill)
+	local opts = plan.opts
+
+	local cost = plan.hp_cost
+	if cost then
+		local amount = math.ceil(pl.max_hp * cost.hp_frac)
+		if not player.spend_health(pl, amount, cost.min_hp) then
+			print(string.format("Blood magic blocked: needs %d HP, must keep %d", amount, cost.min_hp))
+			return
+		end
+		opts = util.merge(opts, { power_mul = cost.power_mul })
+	end
+
+	local cast = { px = pl.x, py = pl.y, ax = self.aim.x, ay = self.aim.y }
 	spells.start_cooldown(slot)
-	status.apply(pl, spells.player_statuses(slot.skill))
-	visuals.make_effect(fx)
-	table.insert(self.effects, fx)
-	print(string.format("Cast slot %d: %s %s (power %d)",
-		index, slot.skill.compound, slot.skill.shape, slot.skill.power))
+	status.apply(pl, spells.player_statuses(skill))
+	build_and_add(self, skill, cast, opts)
+	if plan.repeat_delay then
+		schedule(self, skill, cast, plan.opts, plan.repeat_delay)
+	end
+
+	print(string.format("Cast slot %d: %s %s, %s (power %d)",
+		index, skill.compound, skill.shape, skill.quirk, math.floor(skill.power * opts.power_mul + 0.5)))
+end
+
+local function count_patches(self)
+	local n = 0
+	for _, fx in ipairs(self.effects) do
+		if fx.patch then n = n + 1 end
+	end
+	return n
+end
+
+local function drop_patches(self, fx)
+	local count = count_patches(self)
+	for _, d in ipairs(fx.drops) do
+		if count >= TRAIL.cap then break end
+		add_effects(self, { spells.patch(d.x, d.y, d.power, fx.color) })
+		count = count + 1
+	end
+	fx.drops = {}
 end
 
 function M.update(self, dt)
@@ -44,12 +104,24 @@ function M.update(self, dt)
 		try_cast(self, index)
 	end
 
+	for i = #self.pending, 1, -1 do
+		local p = self.pending[i]
+		p.time = p.time - dt
+		if p.time <= 0 then
+			table.remove(self.pending, i)
+			build_and_add(self, p.skill, p.cast, p.opts)
+		end
+	end
+
 	local world = { enemies = self.enemies, player = self.player }
 	for i = #self.effects, 1, -1 do
 		local fx = self.effects[i]
 		for _, ev in ipairs(spells.update_effect(fx, dt, world)) do
 			local died = combat.hit(ev.enemy, ev.damage, ev.statuses, ev.sx, ev.sy)
 			print(died and "Enemy died" or ("Enemy HP: " .. ev.enemy.hp))
+		end
+		if fx.drops and #fx.drops > 0 then
+			drop_patches(self, fx)
 		end
 		if fx.alive then
 			visuals.sync_effect(fx)

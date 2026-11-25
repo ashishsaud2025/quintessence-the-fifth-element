@@ -16,7 +16,7 @@ function M.update(self)
 					print("Player HP: " .. pl.hp)
 					if died then
 						self.state = "dead"
-						print("GAME OVER - press Space to restart")
+						print("GAME OVER - press Enter to restart")
 					end
 					break
 				end
