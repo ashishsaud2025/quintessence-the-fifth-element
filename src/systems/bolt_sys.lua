@@ -1,5 +1,6 @@
 local data = require "src.core.data"
 local combat = require "src.game.combat"
+local level = require "src.game.level"
 local visuals = require "src.view.visuals"
 local T, L, R = data.TUNING, data.LAYERS, data.RENDER
 
@@ -33,8 +34,7 @@ function M.update(self, dt)
 			end
 		end
 
-		local inside = b.x > 0 and b.x < T.ARENA_W and b.y > 0 and b.y < T.ARENA_H
-		if alive and not b.hit and inside then
+		if alive and not b.hit and not level.is_solid(self.room.level, b.x, b.y) then
 			visuals.sync_bolt(b)
 		else
 			visuals.remove(b.id)

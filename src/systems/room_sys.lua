@@ -1,0 +1,136 @@
+local data = require "src.core.data"
+local level = require "src.game.level"
+local rooms = require "src.game.rooms"
+local spawn = require "src.systems.spawn"
+local visuals = require "src.view.visuals"
+local T = data.TUNING
+
+local M = {}
+
+function M.clear(self)
+	local room = self.room
+	visuals.remove_all(room.tiles)
+	if room.entry_id then visuals.remove(room.entry_id) end
+	if room.exit then visuals.remove(room.exit.id) end
+	for _, q in ipairs(room.queue) do visuals.remove(q.ring) end
+	for _, e in ipairs(self.enemies) do visuals.remove(e.id) end
+	for _, b in ipairs(self.bolts) do visuals.remove(b.id) end
+	for _, b in ipairs(self.enemy_bolts) do visuals.remove(b.id) end
+	for _, fx in ipairs(self.effects) do visuals.remove_effect(fx) end
+	self.enemies, self.bolts, self.enemy_bolts, self.effects, self.pending = {}, {}, {}, {}, {}
+end
+
+local function queue_spawn(self, spec, delay)
+	local big = spec.type == "boss"
+	local ring = visuals.make_ring(spec.x, spec.y, big)
+	table.insert(self.room.queue, { time = delay, total = delay, spec = spec, ring = ring, big = big })
+end
+
+local function queue_wave(self, specs, first_delay)
+	for i, spec in ipairs(specs) do
+		local delay = spec.type == "boss" and T.BOSS_TELEGRAPH or first_delay + (i - 1) * T.TELEGRAPH_STEP
+		queue_spawn(self, spec, delay)
+	end
+end
+
+function M.enter(self, number)
+	if self.room then M.clear(self) end
+
+	local def = rooms.get(number)
+	local lv = level.parse(def.rows)
+	local entry, exit = rooms.doors(lv, number, def)
+	local wave1, wave2 = rooms.split_waves(lv)
+
+	local room = {
+		number = number, def = def, level = lv,
+		tiles = visuals.build_level(lv),
+		queue = {}, wave2 = wave2,
+		total = #wave1 + #wave2,
+		cleared = false, clear_timer = nil, exit_open = false,
+	}
+	if entry then room.entry_id = visuals.make_door(entry.x, entry.y, "sealed") end
+	if exit then room.exit = { x = exit.x, y = exit.y, id = visuals.make_door(exit.x, exit.y, "closed") } end
+	self.room = room
+
+	local pl = self.player
+	pl.x, pl.y = lv.start.x, lv.start.y
+	pl.dash.time = 0
+
+	queue_wave(self, wave1, T.TELEGRAPH)
+	print(string.format("Room %d: %s (%d enemies)", number, def.name, room.total))
+end
+
+local function spawn_ready(self, dt)
+	local queue = self.room.queue
+	for i = #queue, 1, -1 do
+		local q = queue[i]
+		q.time = q.time - dt
+		if q.time <= 0 then
+			visuals.remove(q.ring)
+			table.remove(queue, i)
+			spawn.enemy(self, q.spec.type, q.spec.x, q.spec.y)
+		else
+			visuals.sync_ring(q.ring, 1 - q.time / q.total, q.big)
+		end
+	end
+end
+
+local function anything_left(self)
+	if #self.room.queue > 0 then return true end
+	for _, e in ipairs(self.enemies) do
+		if e.alive and not e.immortal then return true end
+	end
+	return false
+end
+
+local function open_exit(self)
+	local room = self.room
+	room.exit_open = true
+	if room.exit then visuals.open_door(room.exit.id) end
+	print("The exit is open")
+end
+
+function M.update(self, dt)
+	local room = self.room
+	spawn_ready(self, dt)
+
+	if not anything_left(self) then
+		if #room.wave2 > 0 then
+			queue_wave(self, room.wave2, T.WAVE2_TELEGRAPH)
+			room.wave2 = {}
+			print("Wave 2")
+		elseif room.total > 0 and not room.cleared and not room.def.altar then
+			room.cleared = true
+			local pl = self.player
+			local boss = rooms.is_boss(room.number)
+			if not boss then
+				pl.hp = math.min(pl.max_hp, pl.hp + T.HEAL_ON_CLEAR)
+				print("Room cleared (+" .. T.HEAL_ON_CLEAR .. " HP)")
+			end
+			room.clear_timer = boss and 1.0 or T.CLEAR_DELAY
+		end
+	end
+
+	if room.clear_timer then
+		room.clear_timer = room.clear_timer - dt
+		if room.clear_timer <= 0 then
+			room.clear_timer = nil
+			if rooms.is_boss(room.number) then
+				self.state = "won"
+				print("Victory! Press Enter to play again")
+			else
+				open_exit(self)
+			end
+		end
+	end
+
+	if room.exit_open and room.exit then
+		local pl = self.player
+		local dx, dy = pl.x - room.exit.x, pl.y - room.exit.y
+		if dx * dx + dy * dy < T.EXIT_RANGE * T.EXIT_RANGE then
+			M.enter(self, room.number + 1)
+		end
+	end
+end
+
+return M

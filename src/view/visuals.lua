@@ -1,9 +1,20 @@
 local data = require "src.core.data"
+local level = require "src.game.level"
 local T, L, R = data.TUNING, data.LAYERS, data.RENDER
 
 local M = {}
 
 local WHITE = { r = 1, g = 1, b = 1 }
+local WALL_COLOR = { r = 0.28, g = 0.26, b = 0.36 }
+local PILLAR_COLOR = { r = 0.52, g = 0.48, b = 0.58 }
+local FLAME_COLOR = { r = 1.0, g = 0.6, b = 0.2 }
+local RING_COLOR = { r = 1.0, g = 0.35, b = 0.25 }
+local ENEMY_BOLT_COLOR = { r = 1.0, g = 0.4, b = 0.72 }
+local DOOR_COLORS = {
+	sealed = { r = 0.4, g = 0.4, b = 0.45 },
+	closed = { r = 0.6, g = 0.3, b = 0.3 },
+	open = { r = 1.0, g = 0.85, b = 0.4 },
+}
 local TINT_ORDER = { "stun", "root", "burn", "slow", "blind", "confuse", "pull", "push" }
 
 local function set_tint(id, c, alpha)
@@ -36,12 +47,56 @@ function M.remove(id)
 	go.delete(id)
 end
 
-function M.build_floor()
-	for col = 0, T.ARENA_W / R.TILE - 1 do
-		for row = 0, T.ARENA_H / R.TILE - 1 do
-			M.make("floor", col * R.TILE + R.TILE / 2, row * R.TILE + R.TILE / 2, L.FLOOR, 1)
+function M.remove_all(ids)
+	for _, id in ipairs(ids) do go.delete(id) end
+end
+
+-- one picture per cell; returns the ids so the room can delete them
+function M.build_level(lv)
+	local ids = {}
+	local s = level.TS / R.TILE_PX
+	for r = 1, level.ROWS do
+		for c = 1, level.COLS do
+			local x, y = level.cell_center(c, r)
+			local ch = level.char(lv, c, r)
+			if level.SOLID[ch] and ch ~= "O" then
+				ids[#ids + 1] = M.make("square", x, y, L.WALL, s, WALL_COLOR)
+				if ch == "T" then
+					ids[#ids + 1] = M.make("circle", x, y, L.WALL + 0.01, 0.3, FLAME_COLOR)
+				end
+			else
+				ids[#ids + 1] = M.make("floor", x, y, L.FLOOR, s)
+				if ch == "O" then
+					ids[#ids + 1] = M.make("circle", x, y, L.WALL, s * 0.76, PILLAR_COLOR)
+				end
+			end
 		end
 	end
+	return ids
+end
+
+-- state is "sealed" (the way you came in) or "closed" (the exit, until the room is cleared)
+function M.make_door(x, y, state)
+	return M.make("square", x, y, L.DOOR, level.TS / R.TILE_PX * 0.9, DOOR_COLORS[state])
+end
+
+function M.open_door(id)
+	set_tint(id, DOOR_COLORS.open, 1)
+end
+
+-- the warning mark where an enemy is about to appear; progress goes from 0 to 1
+function M.make_ring(x, y, big)
+	return M.make("circle", x, y, L.RING, big and 1.6 or 0.9, RING_COLOR)
+end
+
+function M.sync_ring(id, progress, big)
+	local s = (big and 1.6 or 0.9) * (1.4 - 0.4 * progress)
+	go.set_scale(vmath.vector3(s, s, 1), id)
+	set_tint(id, RING_COLOR, 0.25 + 0.5 * progress)
+end
+
+function M.make_enemy_bolt(b)
+	return M.make("glow", b.x, b.y, L.BOLT, 0.2, ENEMY_BOLT_COLOR)
 end
 
 local function status_tint(e)
@@ -57,6 +112,7 @@ function M.sync_enemy(e, scale)
 		set_tint(e.id, name and data.STATUSES[name].color or WHITE, 1)
 	end
 	local pop = (e.flash_timer > 0) and 1.18 or 1
+	if e.windup > 0 then pop = pop * (1 + 0.2 * math.sin(e.windup * 40)) end
 	go.set_scale(vmath.vector3(scale * pop, scale * pop, 1), e.id)
 	go.set_position(vmath.vector3(e.x, e.y, L.ENEMY), e.id)
 end

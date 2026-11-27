@@ -1,6 +1,7 @@
 local data = require "src.core.data"
 local quirks = require "src.game.quirks"
 local util = require "src.core.util"
+local level = require "src.game.level"
 local T = data.TUNING
 local SPLIT = data.QUIRK_DATA.split_in_two
 local TRAIL = data.QUIRK_DATA.leaves_trail
@@ -86,7 +87,8 @@ end
 -- { delay, opts } casts that should follow later
 local BUILDERS = {}
 
-function BUILDERS.burst(skill, px, py, aim_x, aim_y, opts)
+function BUILDERS.burst(skill, cast, opts)
+	local px, py = cast.px, cast.py
 	local life = T.NOVA_LIFE / opts.speed_mul
 	local function nova(size)
 		return {
@@ -120,8 +122,10 @@ function BUILDERS.burst(skill, px, py, aim_x, aim_y, opts)
 	return list, later
 end
 
-function BUILDERS.puddle(skill, px, py, aim_x, aim_y, opts)
-	local x, y = M.clamp_to_range(px, py, aim_x, aim_y, T.POOL_RANGE)
+function BUILDERS.puddle(skill, cast, opts)
+	local px, py = cast.px, cast.py
+	local x, y = M.clamp_to_range(px, py, cast.ax, cast.ay, T.POOL_RANGE)
+	x, y = level.last_free_on_ray(cast.level, px, py, x, y)
 	local radius = skill.radius * opts.size_mul
 	local function pool(cx, cy, r, share)
 		return {
@@ -159,8 +163,9 @@ function BUILDERS.puddle(skill, px, py, aim_x, aim_y, opts)
 	return list
 end
 
-function BUILDERS.cone(skill, px, py, aim_x, aim_y, opts)
-	local aim = atan2(aim_y - py, aim_x - px)
+function BUILDERS.cone(skill, cast, opts)
+	local px, py = cast.px, cast.py
+	local aim = atan2(cast.ay - py, cast.ax - px)
 	local life = skill.duration / opts.speed_mul
 	local function cone(angle, share)
 		return {
@@ -185,7 +190,8 @@ function BUILDERS.cone(skill, px, py, aim_x, aim_y, opts)
 	return { cone(aim, 1) }
 end
 
-function BUILDERS.orbit(skill, px, py, aim_x, aim_y, opts)
+function BUILDERS.orbit(skill, cast, opts)
+	local px, py = cast.px, cast.py
 	local shape = data.SHAPES.orbit
 	local function ring(count, ring_radius, share)
 		local orbs = {}
@@ -226,8 +232,9 @@ function BUILDERS.orbit(skill, px, py, aim_x, aim_y, opts)
 	return { ring(shape.orbs, shape.ring * size, 1) }
 end
 
-function BUILDERS.projectile(skill, px, py, aim_x, aim_y, opts)
-	local aim = atan2(aim_y - py, aim_x - px)
+function BUILDERS.projectile(skill, cast, opts)
+	local px, py = cast.px, cast.py
+	local aim = atan2(cast.ay - py, cast.ax - px)
 	local speed = T.BOLT_SPEED * opts.speed_mul
 	local function bolt(angle, share)
 		local power = skill.power * opts.power_mul * share
@@ -257,10 +264,11 @@ function M.supports(skill)
 	return BUILDERS[skill.shape_id] ~= nil
 end
 
-function M.build_effects(skill, px, py, aim_x, aim_y, opts)
+-- cast is { px, py, ax, ay, level }: where the caster stands, where it aims, and the room
+function M.build_effects(skill, cast, opts)
 	local build = BUILDERS[skill.shape_id]
 	if not build then return nil end
-	return build(skill, px, py, aim_x, aim_y, opts or quirks.plain())
+	return build(skill, cast, opts or quirks.plain())
 end
 
 local function event(fx, enemy, damage)
@@ -339,8 +347,7 @@ function UPDATERS.bolt(fx, dt, world)
 			break
 		end
 	end
-	local inside = fx.x > 0 and fx.x < T.ARENA_W and fx.y > 0 and fx.y < T.ARENA_H
-	if fx.ttl <= 0 or not inside then fx.alive = false end
+	if fx.ttl <= 0 or level.is_solid(world.level, fx.x, fx.y) then fx.alive = false end
 	return events
 end
 
@@ -373,7 +380,7 @@ function UPDATERS.orbit(fx, dt, world)
 	return events
 end
 
--- world is { enemies = {...}, player = {...} }
+-- world is { enemies, player, level }
 function M.update_effect(fx, dt, world)
 	return UPDATERS[fx.kind](fx, dt, world)
 end

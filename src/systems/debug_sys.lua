@@ -6,6 +6,8 @@ local skillgen = require "src.core.skillgen"
 local util = require "src.core.util"
 local combat = require "src.game.combat"
 local enemies = require "src.game.enemies"
+local level = require "src.game.level"
+local rooms = require "src.game.rooms"
 local player = require "src.game.player"
 local quirks = require "src.game.quirks"
 local spells = require "src.game.spells"
@@ -32,20 +34,23 @@ local function dist(ax, ay, bx, by)
 	return math.sqrt(dx * dx + dy * dy)
 end
 
-local function enemy_at(x, y)
-	local e = enemies.spawn("wisp", T.ARENA_W, T.ARENA_H)
-	e.x, e.y = x, y
-	return e
+local HALL = level.parse(rooms.get(1).rows)
+
+local function enemy_at(x, y, etype)
+	return enemies.spawn(etype or "wisp", x, y)
 end
 
 local function world(list, pl)
-	return { enemies = list, player = pl or { x = 0, y = 0 } }
+	return { enemies = list, player = pl or { x = 0, y = 0 }, level = HALL }
+end
+
+local function cast_at(px, py, aim_x, aim_y)
+	return { px = px, py = py, ax = aim_x or 0, ay = aim_y or 0, level = HALL }
 end
 
 -- the first effect a cast builds
 local function build(skill, px, py, aim_x, aim_y, opts)
-	local list = spells.build_effects(skill, px, py, aim_x or 0, aim_y or 0, opts)
-	return list[1]
+	return spells.build_effects(skill, cast_at(px, py, aim_x, aim_y), opts)[1]
 end
 
 local function plan_opts(quirk_id)
@@ -220,36 +225,36 @@ local function check_quirks()
 	expect("health_cost costs 5%", quirks.plan({ quirk_id = "health_cost" }).hp_cost.hp_frac, 0.05)
 
 	local bolt_skill = skillgen.make("fire", "water", "projectile", "")
-	local pair = spells.build_effects(bolt_skill, 480, 320, 580, 320, split)
+	local pair = spells.build_effects(bolt_skill, cast_at(480, 320, 580, 320), split)
 	expect("split makes two bolts", #pair, 2)
 	expect("split bolts fly apart", pair[1].vy < 0 and pair[2].vy > 0, true)
 	expect("split bolts carry 60% power", near(pair[1].power, bolt_skill.power * 0.6), true)
 
 	local spray = skillgen.make("fire", "wind", "cone", "")
-	local cones = spells.build_effects(spray, 480, 320, 580, 320, split)
+	local cones = spells.build_effects(spray, cast_at(480, 320, 580, 320), split)
 	expect("split makes two cones", #cones, 2)
 	expect("split cones are 40 degrees apart", near(cones[2].angle - cones[1].angle, math.rad(40)), true)
 
 	local pool_skill = skillgen.make("earth", "fire", "puddle", "")
-	local pools = spells.build_effects(pool_skill, 480, 320, 580, 320, split)
+	local pools = spells.build_effects(pool_skill, cast_at(480, 320, 580, 320), split)
 	expect("split makes two pools", #pools, 2)
 	expect("split pools are smaller", near(pools[1].radius, pool_skill.radius * 0.72), true)
 	expect("split pools sit either side", near(pools[2].x - pools[1].x, 2 * pool_skill.radius * 0.6), true)
 
 	local tide = skillgen.make("water", "water", "orbit", "")
-	local rings = spells.build_effects(tide, 480, 320, 0, 0, split)
+	local rings = spells.build_effects(tide, cast_at(480, 320, 0, 0), split)
 	expect("split makes two orbits", #rings, 2)
 	expect("split shares the orbs 1 and 2", #rings[1].orbs == 1 and #rings[2].orbs == 2, true)
 	expect("split orbits use two ring sizes", near(rings[1].ring, 70 * 0.85) and near(rings[2].ring, 70 * 1.15), true)
 
 	local nova_skill = skillgen.make("fire", "fire", "burst", "")
-	local first, later = spells.build_effects(nova_skill, 480, 320, 0, 0, split)
+	local first, later = spells.build_effects(nova_skill, cast_at(480, 320, 0, 0), split)
 	expect("split nova starts with one nova", #first, 1)
 	expect("split nova schedules a second one", later ~= nil and #later == 1 and later[1].delay == 0.3, true)
 	local second = build(nova_skill, 480, 320, 0, 0, later[1].opts)
 	expect("the second nova is smaller", near(second.radius, nova_skill.radius * 0.72), true)
 	expect("the second nova carries 60% power", near(second.power, nova_skill.power * 0.6), true)
-	expect("the second nova does not split again", select(2, spells.build_effects(nova_skill, 480, 320, 0, 0, later[1].opts)), nil)
+	expect("the second nova does not split again", select(2, spells.build_effects(nova_skill, cast_at(480, 320, 0, 0), later[1].opts)), nil)
 
 	expect("bigger nova is 30% wider", near(build(nova_skill, 0, 0, 0, 0, bigger).radius, nova_skill.radius * 1.3), true)
 	local big_shot = build(bolt_skill, 480, 320, 580, 320, bigger)
@@ -259,12 +264,12 @@ local function check_quirks()
 	expect("bigger orbit spins slower", near(build(tide, 0, 0, 0, 0, bigger).spin, 1.5 * 0.8), true)
 	expect("bigger pool ticks slower", near(build(pool_skill, 0, 0, 0, 0, bigger).tick_interval, 0.5 * 1.25), true)
 
-	local with_patch = spells.build_effects(nova_skill, 480, 320, 0, 0, trail)
+	local with_patch = spells.build_effects(nova_skill, cast_at(480, 320, 0, 0), trail)
 	expect("trail adds a patch under a nova", #with_patch, 2)
 	local patch = with_patch[2]
 	expect("a patch is small and short", patch.patch and patch.radius == 18 and patch.duration == 0.9, true)
 	expect("a patch has half the power and no statuses", near(patch.power, nova_skill.power * 0.5) and #patch.statuses == 0, true)
-	expect("trail adds three patches around a pool", #spells.build_effects(pool_skill, 480, 320, 480, 320, trail), 4)
+	expect("trail adds three patches around a pool", #spells.build_effects(pool_skill, cast_at(480, 320, 480, 320), trail), 4)
 	local trailing = build(bolt_skill, 480, 320, 580, 320, trail)
 	spells.update_effect(trailing, 0.14, world({}))
 	expect("a trailing bolt drops a marker every 0.14 s", #trailing.drops, 1)
@@ -288,12 +293,12 @@ local function check_dash()
 	expect("a dash protects the player", pl.invuln >= T.DASH_TIME + 0.12 - 1e-9, true)
 	expect("a dash cannot start while dashing", player.start_dash(pl, 1, 0), false)
 
-	player.move(pl, {}, 0.08)
+	player.move(pl, {}, 0.08, HALL)
 	expect("the dash moves at dash speed", near(dist(480, 320, pl.x, pl.y), T.DASH_SPEED * 0.08), true)
-	player.move(pl, {}, 0.08)
+	player.move(pl, {}, 0.08, HALL)
 	expect("the dash covers its full distance", near(dist(480, 320, pl.x, pl.y), T.DASH_SPEED * T.DASH_TIME), true)
 	local x = pl.x
-	player.move(pl, { right = true }, 0.1)
+	player.move(pl, { right = true }, 0.1, HALL)
 	expect("walking resumes after the dash", near(pl.x - x, T.PLAYER_SPEED * 0.1), true)
 
 	expect("the dash waits for its cooldown", player.start_dash(pl, 1, 0), false)
@@ -301,10 +306,10 @@ local function check_dash()
 	player.update(pl, 0.5)
 	expect("the dash is ready after 1 s", player.start_dash(pl, 1, 0), true)
 
-	local edge = player.new(30, 320)
+	local edge = player.new(80, 128)
 	player.start_dash(edge, -1, 0)
-	player.move(edge, {}, 0.1)
-	expect("a dash stops at the arena margin", edge.x, T.ARENA_MARGIN)
+	for _ = 1, 20 do player.move(edge, {}, 0.01, HALL) end
+	expect("a dash stops at a wall", edge.x >= 60 - 1e-6 and edge.x < 67, true)
 
 	local still = player.new(480, 320)
 	player.start_dash(still, 0, 0)
@@ -313,6 +318,122 @@ local function check_dash()
 	local protected = player.new(480, 320)
 	player.start_dash(protected, 1, 0)
 	expect("a dashing player takes no damage", select(1, player.take_damage(protected, 8)), false)
+end
+
+local function check_level()
+	local lv = HALL
+	expect("the hall has a player start", lv.start ~= nil, true)
+	expect("the hall marks 5 enemies", #lv.spawns, 5)
+	expect("the border is solid", level.is_solid(lv, 5, 5), true)
+	expect("outside the grid is solid", level.is_solid(lv, -10, 300), true)
+	expect("the middle is free", level.is_solid(lv, 480, 128), false)
+	expect("a circle touching a wall is blocked", level.blocked(lv, 55, 128, 12), true)
+	expect("a circle clear of a wall is free", level.blocked(lv, 61, 128, 12), false)
+	local sx, sy = level.slide(lv, 61, 128, 50, 140, 12)
+	expect("a step into a wall slides along it", sx == 61 and sy == 140, true)
+	expect("a pillar blocks the line of sight", level.los(lv, 300, 416, 420, 416, 4), false)
+	expect("open floor does not", level.los(lv, 300, 128, 420, 128, 4), true)
+	local _, ly = level.last_free_on_ray(lv, 480, 320, 480, 700)
+	expect("a ray stops before the wall", ly >= 560 and ly < 584, true)
+	local fx = level.free_point_near(lv, 30, 128, 12)
+	expect("a point inside a wall moves to free floor", fx >= 60, true)
+
+	local cross = level.parse(rooms.get(2).rows)
+	level.update_flow(cross, 408, 128)
+	local _, dy = level.flow_dir(cross, 552, 128)
+	expect("the flow field leads around a wall", dy ~= nil and dy > 0, true)
+end
+
+local function check_rooms()
+	expect("there are 10 rooms", rooms.get(10) ~= nil and rooms.get(11) == nil, true)
+	local parsed = 0
+	for n = 1, 10 do
+		if pcall(level.parse, rooms.get(n).rows) then parsed = parsed + 1 end
+	end
+	expect("every room parses", parsed, 10)
+
+	local boss_room = level.parse(rooms.get(9).rows)
+	expect("the boss room has one boss", #boss_room.spawns == 1 and boss_room.spawns[1].type == "boss", true)
+	expect("room 9 is the boss room", rooms.is_boss(9) and not rooms.is_boss(8), true)
+
+	local cross = level.parse(rooms.get(2).rows)
+	local wave1, wave2 = rooms.split_waves(cross)
+	expect("a room splits into two waves", #wave1 == 4 and #wave2 == 3, true)
+
+	local lv = level.parse(rooms.get(1).rows)
+	local entry, exit = rooms.doors(lv, 1, rooms.get(1))
+	expect("the player starts above the entry door", entry ~= nil and lv.start.y == 80 and entry.y == 32, true)
+	expect("room 1 has its exit at the top", exit ~= nil and exit.y == 608 and exit.x == 456, true)
+	local arena_entry, arena_exit = rooms.doors(level.parse(rooms.get(10).rows), 10, rooms.get(10))
+	expect("the training arena has no doors", arena_entry == nil and arena_exit == nil, true)
+end
+
+local function check_enemies()
+	local count = 0
+	for _ in pairs(enemies.ENEMY_TYPES) do count = count + 1 end
+	expect("there are 7 enemy types", count, 7)
+
+	local w = { player = { x = 600, y = 128 }, level = HALL, hidden = false }
+
+	local brute = enemies.spawn("brute", 200, 128)
+	enemies.update(brute, w, 1)
+	expect("a brute walks at 40 px/s", near(brute.x, 240), true)
+
+	local slinger = enemies.spawn("slinger", 300, 128)
+	slinger.shoot_timer = 0
+	local shots = enemies.update(slinger, w, 0.1)
+	expect("a slinger with a clear line shoots", #shots == 1 and shots[1].kind == "bolt" and shots[1].speed == 220 and shots[1].damage == 6, true)
+	expect("and waits for its next shot", near(slinger.shoot_timer, 2.0), true)
+	local stunned = enemies.spawn("slinger", 300, 128)
+	stunned.shoot_timer = 0
+	status.apply(stunned, { "stun" })
+	expect("a stunned slinger does not shoot", #enemies.update(stunned, w, 0.1), 0)
+	local close = enemies.spawn("slinger", 500, 128)
+	enemies.update(close, w, 0.1)
+	expect("a slinger backs away when you are close", close.x < 500, true)
+	local mid = enemies.spawn("slinger", 370, 128)
+	enemies.update(mid, w, 0.1)
+	expect("a slinger holds at mid range", near(mid.x, 370), true)
+	local far = enemies.spawn("slinger", 200, 128)
+	enemies.update(far, w, 0.1)
+	expect("a slinger closes in when far", far.x > 200, true)
+
+	local charger = enemies.spawn("charger", 200, 128)
+	charger.charge_timer = 0
+	enemies.update(charger, w, 0.1)
+	expect("a charger winds up first", charger.windup > 0 and not charger.charging and near(charger.x, 200), true)
+	enemies.update(charger, w, 0.6)
+	expect("then it charges toward you", charger.charging and charger.charge_vx > 0.99, true)
+	enemies.update(charger, w, 0.1)
+	expect("it moves at charge speed", near(charger.x, 232), true)
+	for _ = 1, 4 do enemies.update(charger, w, 0.1) end
+	expect("and rests afterwards", not charger.charging and charger.charge_timer == 2.0, true)
+
+	local slam = enemies.spawn("charger", 66, 128)
+	slam.charging, slam.charge_vx, slam.charge_vy, slam.charge_time = true, -1, 0, 0.45
+	enemies.update(slam, w, 0.05)
+	expect("a charger that hits a wall is stunned", status.has(slam, "stun"), true)
+
+	local boss = enemies.spawn("boss", 480, 320)
+	boss.pattern_timer = 0
+	local ring = enemies.update(boss, w, 0.1)
+	expect("the boss fires a ring of 8 bolts", #ring == 8 and ring[1].kind == "bolt" and ring[1].speed == 180, true)
+	boss.pattern_timer = 0
+	enemies.update(boss, w, 0.1)
+	expect("then it charges", boss.charging, true)
+	boss.charging = false
+	boss.pattern_timer = 0
+	local summons = enemies.update(boss, w, 0.1)
+	expect("then it summons two wisps", #summons == 2 and summons[1].kind == "summon" and summons[1].etype == "wisp", true)
+	boss.pattern_timer = 0
+	expect("and starts over with the ring", #enemies.update(boss, w, 0.1), 8)
+
+	local dummy = enemies.spawn("dummy", 480, 320)
+	combat.apply_damage(dummy, 500)
+	expect("a dummy cannot be killed", dummy.alive and dummy.hp == dummy.max_hp, true)
+
+	local bolt = combat.new_enemy_bolt(0, 0, 100, 0, 220, 6)
+	expect("an enemy bolt flies at its speed", bolt.vx == 220 and bolt.power == 6 and bolt.radius == 4 and bolt.ttl == 3, true)
 end
 
 local function check_statuses()
@@ -359,25 +480,25 @@ local function check_statuses()
 
 	local function walked(unit, blinded)
 		local x0, y0 = unit.x, unit.y
-		enemies.update_wisp(unit, 500, 100, 1, blinded)
+		enemies.update(unit, { player = { x = 900, y = unit.y }, level = HALL, hidden = blinded or false }, 1)
 		return dist(x0, y0, unit.x, unit.y)
 	end
-	expect("a wisp walks at its speed", near(walked(enemy_at(100, 100)), 90), true)
-	local slowed = enemy_at(100, 100)
+	expect("a wisp walks at its speed", near(walked(enemy_at(100, 128)), 90), true)
+	local slowed = enemy_at(100, 128)
 	status.apply(slowed, { "slow" })
 	expect("slow halves the speed", near(walked(slowed), 45), true)
-	local frozen = enemy_at(100, 100)
+	local frozen = enemy_at(100, 128)
 	status.apply(frozen, { "stun" })
 	expect("stun stops it", walked(frozen), 0)
-	local rooted = enemy_at(100, 100)
+	local rooted = enemy_at(100, 128)
 	status.apply(rooted, { "root" })
 	expect("root stops it", walked(rooted), 0)
-	expect("a blind wisp still moves", near(walked(enemy_at(100, 100), true), 90), true)
+	expect("a blind wisp still moves", near(walked(enemy_at(480, 320), true), 90), true)
 
-	local knocked = enemy_at(100, 100)
+	local knocked = enemy_at(100, 128)
 	knocked.vx = 260
 	status.apply(knocked, { "stun" })
-	enemies.update_wisp(knocked, 500, 100, 0.1)
+	enemies.update(knocked, { player = { x = 900, y = 128 }, level = HALL, hidden = false }, 0.1)
 	expect("knockback moves a stunned wisp", near(knocked.x, 126), true)
 	expect("knockback fades", near(knocked.vx, 156), true)
 
@@ -400,6 +521,9 @@ function M.check_skill_data()
 	check_spells()
 	check_quirks()
 	check_dash()
+	check_level()
+	check_rooms()
+	check_enemies()
 	check_statuses()
 end
 

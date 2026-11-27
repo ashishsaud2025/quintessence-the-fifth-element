@@ -27,7 +27,7 @@ local function schedule(self, skill, cast, opts, delay)
 end
 
 local function build_and_add(self, skill, cast, opts)
-	local effects, later = spells.build_effects(skill, cast.px, cast.py, cast.ax, cast.ay, opts)
+	local effects, later = spells.build_effects(skill, cast, opts)
 	add_effects(self, effects)
 	for _, l in ipairs(later or {}) do
 		schedule(self, skill, cast, l.opts, l.delay)
@@ -63,7 +63,7 @@ local function try_cast(self, index)
 		opts = util.merge(opts, { power_mul = cost.power_mul })
 	end
 
-	local cast = { px = pl.x, py = pl.y, ax = self.aim.x, ay = self.aim.y }
+	local cast = { px = pl.x, py = pl.y, ax = self.aim.x, ay = self.aim.y, level = self.room.level }
 	spells.start_cooldown(slot)
 	status.apply(pl, spells.player_statuses(skill))
 	build_and_add(self, skill, cast, opts)
@@ -113,7 +113,7 @@ function M.update(self, dt)
 		end
 	end
 
-	local world = { enemies = self.enemies, player = self.player }
+	local world = { enemies = self.enemies, player = self.player, level = self.room.level }
 	for i = #self.effects, 1, -1 do
 		local fx = self.effects[i]
 		for _, ev in ipairs(spells.update_effect(fx, dt, world)) do

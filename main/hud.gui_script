@@ -1,5 +1,6 @@
 local HP_W, HP_H = 220, 16
 local HP_X, HP_Y = 20, 612
+local BOSS_W, BOSS_H = 300, 14
 local ICON, GAP = 56, 12
 local SLOT_Y = 20
 local KEYS = { "Q", "R" }
@@ -55,6 +56,15 @@ function init(self)
 	self.hp_fill = box(HP_X + 2, HP_Y, HP_W, HP_H, vmath.vector4(0.8, 0.15, 0.15, 1), gui.PIVOT_W)
 	self.hp_text = label(HP_X + 8, HP_Y, "", gui.PIVOT_W, 0.8)
 
+	self.room = label(480, 618, "", gui.PIVOT_CENTER, 0.8)
+	self.exit = label(480, 596, "The exit is open", gui.PIVOT_CENTER, 0.7)
+	gui.set_enabled(self.exit, false)
+
+	self.boss_back = box(480, 570, BOSS_W + 4, BOSS_H + 4, vmath.vector4(0, 0, 0, 0.6))
+	self.boss_fill = box(480 - BOSS_W / 2, 570, BOSS_W, BOSS_H, vmath.vector4(0.7, 0.1, 0.5, 1), gui.PIVOT_W)
+	gui.set_enabled(self.boss_back, false)
+	gui.set_enabled(self.boss_fill, false)
+
 	self.slots = {}
 	for i = 1, #KEYS do
 		self.slots[i] = make_slot(i, KEYS[i])
@@ -63,9 +73,9 @@ function init(self)
 	gui.set_color(self.dash.icon, vmath.vector4(0.8, 0.8, 0.9, 1))
 	set_text(self, "dash_name", self.dash.name, "Dash")
 
-	self.died = label(480, 350, "YOU DIED", gui.PIVOT_CENTER, 2)
+	self.banner = label(480, 350, "", gui.PIVOT_CENTER, 2)
 	self.restart = label(480, 310, "Press Enter to restart", gui.PIVOT_CENTER, 0.9)
-	gui.set_enabled(self.died, false)
+	gui.set_enabled(self.banner, false)
 	gui.set_enabled(self.restart, false)
 end
 
@@ -75,6 +85,15 @@ function on_message(self, message_id, m)
 	local ratio = math.max(0, math.min(1, m.hp / m.max_hp))
 	gui.set_size(self.hp_fill, vmath.vector3(HP_W * ratio, HP_H, 0))
 	set_text(self, "hp", self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
+	set_text(self, "room", self.room, m.room_text)
+	gui.set_enabled(self.exit, m.exit_open)
+
+	local boss = m.boss_max > 0
+	gui.set_enabled(self.boss_back, boss)
+	gui.set_enabled(self.boss_fill, boss)
+	if boss then
+		gui.set_size(self.boss_fill, vmath.vector3(BOSS_W * math.max(0, m.boss_hp / m.boss_max), BOSS_H, 0))
+	end
 
 	for i, s in ipairs(self.slots) do
 		local cd = m["cd" .. i]
@@ -85,6 +104,8 @@ function on_message(self, message_id, m)
 	end
 	show_cooldown(self, "dash", self.dash, m.dash_cd, m.dash_cdmax)
 
-	gui.set_enabled(self.died, m.dead)
-	gui.set_enabled(self.restart, m.dead)
+	local showing = m.banner ~= ""
+	set_text(self, "banner", self.banner, m.banner)
+	gui.set_enabled(self.banner, showing)
+	gui.set_enabled(self.restart, showing)
 end

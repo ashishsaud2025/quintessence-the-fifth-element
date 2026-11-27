@@ -4,10 +4,11 @@ local run = require "src.systems.run"
 local input_sys = require "src.systems.input_sys"
 local player_sys = require "src.systems.player_sys"
 local bolt_sys = require "src.systems.bolt_sys"
-local spawner = require "src.systems.spawner"
+local room_sys = require "src.systems.room_sys"
 local status_sys = require "src.systems.status_sys"
 local enemy_sys = require "src.systems.enemy_sys"
 local spell_sys = require "src.systems.spell_sys"
+local enemy_bolt_sys = require "src.systems.enemy_bolt_sys"
 local contact_sys = require "src.systems.contact_sys"
 local hud_sys = require "src.systems.hud_sys"
 local debug_sys = require "src.systems.debug_sys"
@@ -24,8 +25,9 @@ function init(self)
 	self.enemies = {}
 	self.bolts = {}
 	self.effects = {}
+	self.enemy_bolts = {}
+	self.pending = {}
 
-	visuals.build_floor()
 	run.new_run(self)
 	self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
 	self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
@@ -37,15 +39,16 @@ function on_input(self, action_id, action)
 end
 
 function update(self, dt)
-	if self.state == "dead" then return end
+	if self.state ~= "playing" then return end
 	player_sys.update(self, dt)
 	visuals.draw_reticle(self.reticle_id, self.aim)
 	bolt_sys.fire(self, dt)
-	spawner.update(self, dt)
+	room_sys.update(self, dt)
 	status_sys.update(self, dt)
 	enemy_sys.update(self, dt)
 	bolt_sys.update(self, dt)
 	spell_sys.update(self, dt)
+	enemy_bolt_sys.update(self, dt)
 	contact_sys.update(self)
 	visuals.draw_player(self.player, self.player_id)
 	hud_sys.update(self)

@@ -16,7 +16,7 @@ function M.update(self, dt)
 		player.start_dash(pl, dx, dy)
 	end
 
-	player.move(pl, self.keys, dt)
+	player.move(pl, self.keys, dt, self.room.level)
 end
 
 return M

@@ -13,4 +13,25 @@ images {
 images {
   image: "/assets/art/glow.png"
 }
+images {
+  image: "/assets/art/square.png"
+}
+images {
+  image: "/assets/art/actors/tc_slinger.png"
+}
+images {
+  image: "/assets/art/actors/tc_charger.png"
+}
+images {
+  image: "/assets/art/actors/tc_brute.png"
+}
+images {
+  image: "/assets/art/actors/tc_splitter.png"
+}
+images {
+  image: "/assets/art/actors/tc_boss.png"
+}
+images {
+  image: "/assets/art/actors/target_dummy.png"
+}
 extrude_borders: 2

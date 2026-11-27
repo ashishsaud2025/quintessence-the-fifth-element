@@ -5,21 +5,27 @@ local status = require "src.game.status"
 
 local M = {}
 
+-- returns whether the damage landed
+function M.hurt(self, amount)
+	local pl = self.player
+	local applied, died = player.take_damage(pl, amount)
+	if applied then
+		print("Player HP: " .. pl.hp)
+		if died then
+			self.state = "dead"
+			print("GAME OVER - press Enter to restart")
+		end
+	end
+	return applied
+end
+
 function M.update(self)
 	local pl = self.player
 	for _, e in ipairs(self.enemies) do
 		if e.alive and not status.has(e, "stun") and enemies.is_touching(e, pl.x, pl.y, pl.radius) then
 			local missed = status.has(e, "confuse") and math.random() < data.STATUSES.confuse.miss_chance
-			if not missed then
-				local applied, died = player.take_damage(pl, e.contact_damage)
-				if applied then
-					print("Player HP: " .. pl.hp)
-					if died then
-						self.state = "dead"
-						print("GAME OVER - press Enter to restart")
-					end
-					break
-				end
+			if not missed and M.hurt(self, e.contact_damage) then
+				break
 			end
 		end
 	end

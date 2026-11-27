@@ -30,7 +30,7 @@ function M.handle(self, action_id, action)
 		elseif action_id == hash("skill_2") then spell_sys.request(self, 2) end
 	end
 
-	if action_id == hash("restart") and action.pressed and self.state == "dead" then
+	if action_id == hash("restart") and action.pressed and self.state ~= "playing" then
 		run.new_run(self)
 	end
 end

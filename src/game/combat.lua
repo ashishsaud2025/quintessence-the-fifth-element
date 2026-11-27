@@ -36,12 +36,25 @@ function M.apply_damage(target, amount)
 	if not target or not target.alive then return false end
 	target.hp = target.hp - amount
 	target.flash_timer = 0.2
+	if target.immortal then
+		target.hp = target.max_hp
+		return false
+	end
 	if target.hp <= 0 then
 		target.hp = 0
 		target.alive = false
 		return true
 	end
 	return false
+end
+
+-- an enemy bolt reuses the player bolt shape; power is the damage it deals
+function M.new_enemy_bolt(source_x, source_y, target_x, target_y, speed, damage)
+	local b = M.new_bolt(source_x, source_y, target_x, target_y, damage, speed)
+	b.kind = "enemy_bolt"
+	b.radius = T.ENEMY_BOLT_RADIUS
+	b.ttl = T.ENEMY_BOLT_LIFE
+	return b
 end
 
 -- damage, then statuses and knockback away from (from_x, from_y)

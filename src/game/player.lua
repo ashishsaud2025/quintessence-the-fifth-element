@@ -1,7 +1,7 @@
 local combat = require "src.game.combat"
 local status = require "src.game.status"
 local data = require "src.core.data"
-local util = require "src.core.util"
+local level = require "src.game.level"
 local T = data.TUNING
 
 local M = {}
@@ -54,12 +54,11 @@ function M.spend_health(pl, cost, min_hp)
 	return true
 end
 
-function M.move(pl, keys, dt)
+function M.move(pl, keys, dt, lv)
 	local d = pl.dash
 	if d.time > 0 then
 		d.time = d.time - dt
-		pl.x = util.clamp(pl.x + d.dx * T.DASH_SPEED * dt, T.ARENA_MARGIN, T.ARENA_W - T.ARENA_MARGIN)
-		pl.y = util.clamp(pl.y + d.dy * T.DASH_SPEED * dt, T.ARENA_MARGIN, T.ARENA_H - T.ARENA_MARGIN)
+		pl.x, pl.y = level.slide(lv, pl.x, pl.y, pl.x + d.dx * T.DASH_SPEED * dt, pl.y + d.dy * T.DASH_SPEED * dt, pl.radius)
 		return
 	end
 
@@ -68,8 +67,7 @@ function M.move(pl, keys, dt)
 	if dx ~= 0 and dy ~= 0 then
 		dx, dy = dx * 0.7071, dy * 0.7071
 	end
-	pl.x = util.clamp(pl.x + dx * T.PLAYER_SPEED * dt, T.ARENA_MARGIN, T.ARENA_W - T.ARENA_MARGIN)
-	pl.y = util.clamp(pl.y + dy * T.PLAYER_SPEED * dt, T.ARENA_MARGIN, T.ARENA_H - T.ARENA_MARGIN)
+	pl.x, pl.y = level.slide(lv, pl.x, pl.y, pl.x + dx * T.PLAYER_SPEED * dt, pl.y + dy * T.PLAYER_SPEED * dt, pl.radius)
 end
 
 return M

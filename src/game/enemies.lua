@@ -1,4 +1,5 @@
 local data = require "src.core.data"
+local level = require "src.game.level"
 local status = require "src.game.status"
 local T = data.TUNING
 
@@ -6,17 +7,26 @@ local M = {}
 
 M.ENEMY_TYPES = {
 	wisp = { hp = 20, speed = 90, contact_damage = 8, radius = 12, art = "tc_wisp", scale = 2 },
+	slinger = {
+		hp = 15, speed = 60, contact_damage = 4, radius = 12, art = "tc_slinger", scale = 2,
+		shot_gap = 2.0, bolt_speed = 220, bolt_damage = 6, keep_away = 200, hold = 260,
+	},
+	charger = {
+		hp = 25, speed = 120, contact_damage = 12, radius = 14, art = "tc_charger", scale = 2,
+		windup = 0.55, charge_speed = 320, charge_time = 0.45, charge_gap = 2.0,
+	},
+	brute = { hp = 60, speed = 40, contact_damage = 15, radius = 18, art = "tc_brute", scale = 3 },
+	splitter = { hp = 10, speed = 100, contact_damage = 6, radius = 12, art = "tc_splitter", scale = 2 },
+	dummy = { hp = 9999, speed = 0, contact_damage = 0, radius = 16, art = "target_dummy", scale = 3, immortal = true },
+	boss = {
+		hp = 300, speed = 50, contact_damage = 20, radius = 32, art = "tc_boss", scale = 5,
+		pattern_gap = 3.0, ring_bolts = 8, bolt_speed = 180, bolt_damage = 8,
+		charge_speed = 260, charge_time = 0.7, summons = 2,
+	},
 }
 
-function M.spawn(etype, arena_w, arena_h)
+function M.spawn(etype, x, y)
 	local t = M.ENEMY_TYPES[etype]
-	local edge = math.random(4)
-	local x, y
-	if edge == 1 then x = math.random(0, arena_w); y = arena_h
-	elseif edge == 2 then x = arena_w; y = math.random(0, arena_h)
-	elseif edge == 3 then x = math.random(0, arena_w); y = 0
-	else x = 0; y = math.random(0, arena_h) end
-
 	return {
 		type = etype,
 		id = nil,
@@ -26,17 +36,157 @@ function M.spawn(etype, arena_w, arena_h)
 		speed = t.speed,
 		contact_damage = t.contact_damage,
 		radius = t.radius,
+		immortal = t.immortal == true,
 		alive = true,
 		flash_timer = 0,
 		statuses = {},
 		burn_timer = 0,
 		wander_angle = 0, wander_timer = 0,
+		shoot_timer = t.shot_gap or 0,
+		charge_timer = 1.5, windup = 0, charging = false,
+		charge_vx = 0, charge_vy = 0, charge_time = 0,
+		pattern_timer = t.pattern_gap or 0, pattern = 0,
 	}
 end
 
--- blinded enemies drift in a random direction instead of chasing
-function M.update_wisp(e, player_x, player_y, dt, blinded)
-	if not (status.has(e, "stun") or status.has(e, "root")) then
+local function distance(ax, ay, bx, by)
+	local dx, dy = ax - bx, ay - by
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+local function step(e, world, nx, ny)
+	e.x, e.y = level.slide(world.level, e.x, e.y, nx, ny, e.radius * 0.85)
+end
+
+local function aim_charge(e, player)
+	local dx, dy = player.x - e.x, player.y - e.y
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > 0 then e.charge_vx, e.charge_vy = dx / d, dy / d end
+end
+
+-- behaviours return true when they moved the enemy themselves this frame
+local BEHAVIOURS = {}
+
+function BEHAVIOURS.charger(e, t, world, dt, out, stunned)
+	if stunned then
+		e.charging = false
+		e.windup = 0
+	end
+
+	if e.charging then
+		e.charge_time = e.charge_time - dt
+		local ox, oy = e.x, e.y
+		step(e, world, e.x + e.charge_vx * t.charge_speed * dt, e.y + e.charge_vy * t.charge_speed * dt)
+		if distance(ox, oy, e.x, e.y) < t.charge_speed * dt * 0.3 and e.charge_time > 0.05 then
+			e.charge_time = 0
+			status.apply(e, { "stun" })
+		end
+		if e.charge_time <= 0 then
+			e.charging = false
+			e.charge_timer = t.charge_gap
+		end
+		return true
+	end
+
+	if e.windup > 0 then
+		e.windup = e.windup - dt
+		if e.windup <= 0 then
+			e.windup = 0
+			aim_charge(e, world.player)
+			e.charging = true
+			e.charge_time = t.charge_time
+		end
+		return true
+	end
+
+	e.charge_timer = e.charge_timer - dt
+	if e.charge_timer <= 0 and not stunned then
+		e.windup = t.windup
+		return true
+	end
+	return false
+end
+
+function BEHAVIOURS.slinger(e, t, world, dt, out, stunned, blinded)
+	if stunned or blinded then return false end
+	local pl = world.player
+	e.shoot_timer = e.shoot_timer - dt
+	if e.shoot_timer <= 0 and level.los(world.level, e.x, e.y, pl.x, pl.y, 4) then
+		e.shoot_timer = t.shot_gap
+		out[#out + 1] = { kind = "bolt", x = e.x, y = e.y, tx = pl.x, ty = pl.y, speed = t.bolt_speed, damage = t.bolt_damage }
+	end
+	return false
+end
+
+-- every few seconds the boss fires a ring of bolts, charges, or summons wisps
+function BEHAVIOURS.boss(e, t, world, dt, out)
+	e.pattern_timer = e.pattern_timer - dt
+	if e.pattern_timer <= 0 then
+		e.pattern_timer = t.pattern_gap
+		e.pattern = e.pattern % 3 + 1
+		if e.pattern == 1 then
+			for k = 0, t.ring_bolts - 1 do
+				local a = k * 2 * math.pi / t.ring_bolts
+				out[#out + 1] = {
+					kind = "bolt", x = e.x, y = e.y,
+					tx = e.x + math.cos(a) * 100, ty = e.y + math.sin(a) * 100,
+					speed = t.bolt_speed, damage = t.bolt_damage,
+				}
+			end
+		elseif e.pattern == 2 then
+			aim_charge(e, world.player)
+			e.charging = true
+			e.charge_time = t.charge_time
+		else
+			for s = 1, t.summons do
+				out[#out + 1] = { kind = "summon", etype = "wisp", x = e.x + (s == 1 and -20 or 20), y = e.y }
+			end
+		end
+	end
+
+	if e.charging then
+		e.charge_time = e.charge_time - dt
+		step(e, world, e.x + e.charge_vx * t.charge_speed * dt, e.y + e.charge_vy * t.charge_speed * dt)
+		if e.charge_time <= 0 then e.charging = false end
+		return true
+	end
+	return false
+end
+
+-- toward the player; around walls by the flow field when the line is blocked;
+-- ranged enemies back off when close and hold at mid range
+local function heading(e, t, world)
+	local pl = world.player
+	local dx, dy = pl.x - e.x, pl.y - e.y
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > 0 then dx, dy = dx / d, dy / d end
+
+	local sees = d <= 30 or level.los(world.level, e.x, e.y, pl.x, pl.y, e.radius * 0.8)
+	if not sees then
+		local fx, fy = level.flow_dir(world.level, e.x, e.y)
+		if fx then dx, dy = fx, fy end
+	end
+
+	if t.keep_away and sees then
+		if d < t.keep_away then dx, dy = -dx, -dy
+		elseif d < t.hold then dx, dy = 0, 0 end
+	end
+	return dx, dy
+end
+
+-- world is { player, level, hidden }; returns requests for the system:
+-- { kind = "bolt", ... } and { kind = "summon", ... }
+function M.update(e, world, dt)
+	local t = M.ENEMY_TYPES[e.type]
+	local out = {}
+	local stunned = status.has(e, "stun")
+	local rooted = status.has(e, "root")
+	local blinded = world.hidden or status.has(e, "blind")
+
+	local behave = BEHAVIOURS[e.type]
+	local moved = behave and behave(e, t, world, dt, out, stunned, blinded)
+
+	if not moved and not stunned and not rooted and e.speed > 0 then
 		local speed = e.speed
 		if status.has(e, "slow") then speed = speed * data.STATUSES.slow.speed_mul end
 
@@ -49,24 +199,19 @@ function M.update_wisp(e, player_x, player_y, dt, blinded)
 			end
 			dx, dy = math.cos(e.wander_angle), math.sin(e.wander_angle)
 		else
-			dx, dy = player_x - e.x, player_y - e.y
-			local dist = math.sqrt(dx * dx + dy * dy)
-			if dist > 0 then dx, dy = dx / dist, dy / dist end
+			dx, dy = heading(e, t, world)
 		end
-		e.x = e.x + dx * speed * dt
-		e.y = e.y + dy * speed * dt
+		step(e, world, e.x + dx * speed * dt, e.y + dy * speed * dt)
 	end
 
-	e.x = e.x + e.vx * dt
-	e.y = e.y + e.vy * dt
+	step(e, world, e.x + e.vx * dt, e.y + e.vy * dt)
 	local keep = math.max(0, 1 - dt * T.KNOCKBACK_DECAY)
 	e.vx, e.vy = e.vx * keep, e.vy * keep
+	return out
 end
 
 function M.is_touching(enemy, player_x, player_y, player_radius)
-	local dx = enemy.x - player_x
-	local dy = enemy.y - player_y
-	return math.sqrt(dx * dx + dy * dy) < enemy.radius + player_radius
+	return distance(enemy.x, enemy.y, player_x, player_y) < enemy.radius + player_radius
 end
 
 return M
