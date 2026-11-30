@@ -8,8 +8,9 @@ local TRAIL = data.QUIRK_DATA.leaves_trail
 
 local M = {}
 
-function M.new_slot(skill)
-	return { skill = skill, cd = 0 }
+-- quirk is the quirk the slot keeps when it is crafted again (nil: roll from the recipe)
+function M.new_slot(skill, quirk)
+	return { skill = skill, cd = 0, quirk = quirk }
 end
 
 function M.slot_ready(slot)
@@ -93,6 +94,7 @@ function BUILDERS.burst(skill, cast, opts)
 	local function nova(size)
 		return {
 			kind = "burst",
+			elements = skill.elements,
 			x = px, y = py,
 			radius = skill.radius * size,
 			power = skill.power * opts.power_mul,
@@ -130,6 +132,8 @@ function BUILDERS.puddle(skill, cast, opts)
 	local function pool(cx, cy, r, share)
 		return {
 			kind = "puddle",
+			elements = skill.elements,
+			reacted = {},
 			x = cx, y = cy,
 			radius = r,
 			power = skill.power * opts.power_mul * share,
@@ -170,6 +174,7 @@ function BUILDERS.cone(skill, cast, opts)
 	local function cone(angle, share)
 		return {
 			kind = "cone",
+			elements = skill.elements,
 			x = px, y = py,
 			angle = angle,
 			arc = math.rad(data.SHAPES.cone.arc),
@@ -205,6 +210,7 @@ function BUILDERS.orbit(skill, cast, opts)
 		end
 		return {
 			kind = "orbit",
+			elements = skill.elements,
 			x = px, y = py,
 			orbs = orbs,
 			ring = ring_radius,
@@ -222,14 +228,15 @@ function BUILDERS.orbit(skill, cast, opts)
 	end
 
 	local size = opts.size_mul
+	local count = shape.orbs + opts.extra_orbs
 	if opts.split then
-		local inner = math.max(1, math.floor(shape.orbs / 2))
+		local inner = math.max(1, math.floor(count / 2))
 		return {
 			ring(inner, shape.ring * size * SPLIT.orbit_inner, SPLIT.strength),
-			ring(shape.orbs - inner, shape.ring * size * SPLIT.orbit_outer, SPLIT.strength),
+			ring(count - inner, shape.ring * size * SPLIT.orbit_outer, SPLIT.strength),
 		}
 	end
-	return { ring(shape.orbs, shape.ring * size, 1) }
+	return { ring(count, shape.ring * size, 1) }
 end
 
 function BUILDERS.projectile(skill, cast, opts)
@@ -240,6 +247,7 @@ function BUILDERS.projectile(skill, cast, opts)
 		local power = skill.power * opts.power_mul * share
 		return {
 			kind = "bolt",
+			elements = skill.elements,
 			x = px, y = py,
 			vx = math.cos(angle) * speed, vy = math.sin(angle) * speed,
 			radius = skill.radius * opts.size_mul,

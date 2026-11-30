@@ -8,8 +8,12 @@ local combat = require "src.game.combat"
 local enemies = require "src.game.enemies"
 local level = require "src.game.level"
 local rooms = require "src.game.rooms"
+local inventory = require "src.game.inventory"
 local player = require "src.game.player"
 local quirks = require "src.game.quirks"
+local reaction = require "src.game.reaction"
+local relics = require "src.game.relics"
+local rewards = require "src.game.rewards"
 local spells = require "src.game.spells"
 local status = require "src.game.status"
 local status_sys = require "src.systems.status_sys"
@@ -436,6 +440,102 @@ local function check_enemies()
 	expect("an enemy bolt flies at its speed", bolt.vx == 220 and bolt.power == 6 and bolt.radius == 4 and bolt.ttl == 3, true)
 end
 
+local function check_progression()
+	local fire_skill = skillgen.make("fire", "fire", "projectile", "")
+	local water_skill = skillgen.make("water", "water", "projectile", "")
+
+	local none = relics.mods({}, fire_skill)
+	expect("no relics change nothing", none.power_mul == 1 and none.extra_orbs == 0, true)
+	local heart = { inferno_heart = true }
+	expect("Inferno Heart boosts fire skills", near(relics.mods(heart, fire_skill).power_mul, 1.15), true)
+	expect("and leaves water skills alone", relics.mods(heart, water_skill).power_mul, 1)
+	expect("Orbital Crown adds an orb", relics.mods({ orbital_crown = true }, fire_skill).extra_orbs, 1)
+	expect("Ancient Catalyst lengthens statuses by 20%", near(relics.status_mul({ ancient_catalyst = true }), 1.2), true)
+	expect("without it statuses are normal", relics.status_mul({}), 1)
+	local crystal = { echoing_crystal = true }
+	expect("the 5th cast echoes", relics.echo_strength(crystal, 5), 0.5)
+	expect("the 4th does not", relics.echo_strength(crystal, 4), nil)
+	expect("the 10th does", relics.echo_strength(crystal, 10), 0.5)
+	expect("there is no echo without the crystal", relics.echo_strength({}, 5), nil)
+
+	local function draw_zero() return 0 end
+	local room1 = rewards.offer(1, {}, draw_zero)
+	expect("a normal room offers three ingredient cards", #room1 == 3 and room1[1].kind ~= "relic", true)
+	local seen, unique = {}, true
+	for _, card in ipairs(rewards.offer(1, {}, math.random)) do
+		local key = card.kind .. card.id
+		if seen[key] then unique = false end
+		seen[key] = true
+	end
+	expect("the three cards differ", unique, true)
+	local milestone = rewards.offer(3, {}, draw_zero)
+	expect("room 3 offers a relic first", #milestone == 3 and milestone[1].kind == "relic", true)
+	local everything = { inferno_heart = true, echoing_crystal = true, ancient_catalyst = true, orbital_crown = true }
+	local no_relic = rewards.offer(3, everything, draw_zero)
+	expect("no relic is offered once you own them all", #no_relic == 3 and no_relic[1].kind ~= "relic", true)
+	expect("an owned relic is not offered again", rewards.offer(3, heart, draw_zero)[1].id ~= "inferno_heart", true)
+
+	local inv = inventory.new()
+	expect("a new inventory is empty", #inventory.owned_elements(inv) == 0 and not inventory.can_craft_any(inv), true)
+	inventory.add(inv, "element", "fire")
+	inventory.add(inv, "shape", "orbit")
+	expect("one fire is not enough for fire+fire", inventory.can_craft(inv, "fire", "fire", "orbit"), false)
+	inventory.add(inv, "element", "fire")
+	expect("two fires and a shape make fire+fire", inventory.can_craft(inv, "fire", "fire", "orbit"), true)
+	expect("crafting uses the ingredients", inventory.craft(inv, "fire", "fire", "orbit") and inv.elements.fire == 0 and inv.shapes.orbit == 0, true)
+	expect("and cannot be repeated", inventory.craft(inv, "fire", "fire", "orbit"), false)
+	inventory.add(inv, "element", "water")
+	inventory.add(inv, "element", "earth")
+	inventory.add(inv, "shape", "cone")
+	expect("two different elements need one each", inventory.can_craft(inv, "water", "earth", "cone"), true)
+	expect("something is craftable", inventory.can_craft_any(inv), true)
+	local pair = { "water", "earth" }
+	expect("the selection cycles through what you own",
+		inventory.next_in(pair, "water") == "earth" and inventory.next_in(pair, "earth") == "water", true)
+	expect("a slot keeps its quirk when crafted again", spells.new_slot(fire_skill, "split_in_two").quirk, "split_in_two")
+
+	local function pool_of(a, b)
+		return build(skillgen.make(a, b, "puddle", ""), 480, 320, 480, 320)
+	end
+	local fire_pool = pool_of("fire", "fire")
+	expect("a pure pool is eligible", reaction.eligible(fire_pool), true)
+	expect("a mixed pool is not", reaction.eligible(pool_of("fire", "water")), false)
+	expect("a trail patch is not", reaction.eligible(spells.patch(0, 0, 10, { r = 1, g = 1, b = 1 })), false)
+	expect("every effect knows its elements",
+		build(fire_skill, 480, 320, 580, 320).elements ~= nil
+		and build(skillgen.make("fire", "wind", "cone", ""), 480, 320, 580, 320).elements ~= nil
+		and build(skillgen.make("fire", "fire", "burst", ""), 480, 320).elements ~= nil, true)
+
+	local steam = reaction.reaction_for(fire_pool, { "water", "water" })
+	expect("water on a fire pool is a steam vent", steam ~= nil and steam.id == "steam_vent", true)
+	expect("it adds the steam statuses", steam ~= nil and #steam.added == 2 and steam.added[1] == "push" and steam.added[2] == "blind", true)
+	expect("wind on a fire pool is not a reaction", reaction.reaction_for(fire_pool, { "wind", "wind" }), nil)
+	expect("the same element does nothing", reaction.reaction_for(fire_pool, { "fire", "fire" }), nil)
+	reaction.start(fire_pool, steam)
+	expect("the pool gains the statuses", fire_pool.statuses[2] == "push" and fire_pool.statuses[3] == "blind", true)
+	expect("only one reaction at a time", reaction.reaction_for(fire_pool, { "earth", "earth" }), nil)
+	expect("a reaction lasts 3 s", reaction.tick(fire_pool, 1.5) == false and reaction.tick(fire_pool, 1.5) == true, true)
+	expect("then the pool is back to its own statuses", #fire_pool.statuses == 1 and fire_pool.statuses[1] == "burn", true)
+	expect("the same pair does not react twice", reaction.reaction_for(fire_pool, { "water" }), nil)
+	local molten = reaction.reaction_for(fire_pool, { "earth" })
+	expect("a different element can react afterwards", molten ~= nil and molten.id == "molten_ground" and molten.added[1] == "slow" and #molten.added == 1, true)
+	local dust = reaction.reaction_for(pool_of("earth", "earth"), { "wind" })
+	expect("wind on an earth pool is a dust devil", dust ~= nil and dust.id == "dust_devil" and dust.added[1] == "confuse", true)
+
+	local tide = skillgen.make("water", "water", "orbit", "")
+	local crown = util.merge(quirks.plain(), { extra_orbs = 1 })
+	expect("the crown gives a fourth orb", #build(tide, 480, 320, 0, 0, crown).orbs, 4)
+	local halves = spells.build_effects(tide, cast_at(480, 320, 0, 0), util.merge(crown, { split = true }))
+	expect("a split crowned orbit shares its orbs 2 and 2", #halves[1].orbs == 2 and #halves[2].orbs == 2, true)
+
+	local burning = enemy_at(100, 128)
+	status.apply(burning, { "burn" }, 1.2)
+	expect("the catalyst lengthens a status", near(burning.statuses.burn, 3.6), true)
+	local struck = enemy_at(100, 128)
+	combat.hit(struck, 1, { "stun" }, 0, 0, 1.2)
+	expect("a hit passes the multiplier on", near(struck.statuses.stun, 1.44), true)
+end
+
 local function check_statuses()
 	local e = enemy_at(100, 100)
 	status.apply(e, { "burn" })
@@ -525,6 +625,7 @@ function M.check_skill_data()
 	check_rooms()
 	check_enemies()
 	check_statuses()
+	check_progression()
 end
 
 return M

@@ -33,6 +33,9 @@ M.TUNING = {
 	ENEMY_BOLT_RADIUS = 4,
 	ENEMY_BOLT_LIFE = 3,
 	EXIT_RANGE = 52,
+	REACTION_TIME = 3.0,
+	INTERACTION_TICK = 0.15,
+	BOLT_AREA = 12,
 }
 
 M.LAYERS = {
@@ -104,6 +107,34 @@ M.QUIRK_DATA = {
 	repeat_once = { delay = 0.25 },
 	bigger_slower = { size_mul = 1.3, speed_mul = 0.8, puddle_tick_mul = 1.25 },
 	health_cost = { hp_frac = 0.05, min_hp = 1, power_mul = 1.5 },
+}
+
+M.ELEMENT_ORDER = { "fire", "water", "wind", "earth" }
+M.SHAPE_ORDER = { "projectile", "puddle", "orbit", "cone", "burst" }
+
+M.RELIC_ORDER = { "inferno_heart", "echoing_crystal", "ancient_catalyst", "orbital_crown" }
+M.RELICS = {
+	inferno_heart = { name = "Inferno Heart", desc = "Fire spells +15% power", power_mul = 1.15 },
+	echoing_crystal = { name = "Echoing Crystal", desc = "Every 5th cast echoes at 50%", every = 5, strength = 0.5, delay = 0.25 },
+	ancient_catalyst = { name = "Ancient Catalyst", desc = "Statuses last 20% longer", duration_mul = 1.2 },
+	orbital_crown = { name = "Orbital Crown", desc = "Orbit spells gain +1 orb", extra_orbs = 1 },
+}
+
+-- a relic card is offered after these rooms
+M.REWARD_MILESTONES = { [3] = true, [6] = true, [9] = true }
+
+-- a pure pool (two equal elements) hit by a spell of another element gains that compound's statuses
+M.REACTIONS = {
+	["fire+water"] = "steam_vent",
+	["earth+fire"] = "molten_ground",
+	["fire+wind"] = "firestorm",
+	["water+wind"] = "squall",
+	["earth+water"] = "quagmire",
+	["earth+wind"] = "dust_devil",
+}
+M.REACTION_NAMES = {
+	steam_vent = "STEAM VENT", molten_ground = "MOLTEN GROUND", firestorm = "FIRESTORM",
+	squall = "SQUALL", quagmire = "QUAGMIRE", dust_devil = "DUST DEVIL",
 }
 
 -- changing the order or length of this list changes every existing skill

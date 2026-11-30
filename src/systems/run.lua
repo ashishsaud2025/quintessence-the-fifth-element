@@ -1,4 +1,5 @@
 local data = require "src.core.data"
+local inventory = require "src.game.inventory"
 local player = require "src.game.player"
 local skillgen = require "src.core.skillgen"
 local spells = require "src.game.spells"
@@ -11,9 +12,15 @@ function M.new_run(self)
 	self.cast_request = nil
 	self.dash_request = nil
 
+	self.relics = {}
+	self.inventory = inventory.new()
+	self.cast_count = 0
+	self.interaction_timer = 0
+	self.reward, self.cauldron = nil, nil
+
 	self.slots = {}
 	for i, recipe in ipairs(data.LOADOUT) do
-		self.slots[i] = spells.new_slot(skillgen.make(recipe[1], recipe[2], recipe[3], "", recipe[4]))
+		self.slots[i] = spells.new_slot(skillgen.make(recipe[1], recipe[2], recipe[3], "", recipe[4]), recipe[4])
 	end
 
 	self.player = player.new(0, 0)

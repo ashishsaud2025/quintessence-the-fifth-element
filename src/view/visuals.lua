@@ -193,7 +193,7 @@ function M.sync_effect(fx)
 		alpha = 0.35 * clamp01(fx.duration)
 	end
 	go.set_scale(vmath.vector3(scale, scale, 1), fx.id)
-	set_tint(fx.id, fx.color, alpha)
+	set_tint(fx.id, fx.tint or fx.color, alpha)
 end
 
 function M.make_effect(fx)

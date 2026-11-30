@@ -10,6 +10,8 @@ local enemy_sys = require "src.systems.enemy_sys"
 local spell_sys = require "src.systems.spell_sys"
 local enemy_bolt_sys = require "src.systems.enemy_bolt_sys"
 local contact_sys = require "src.systems.contact_sys"
+local interaction_sys = require "src.systems.interaction_sys"
+local reward_sys = require "src.systems.reward_sys"
 local hud_sys = require "src.systems.hud_sys"
 local debug_sys = require "src.systems.debug_sys"
 local T, L, R = data.TUNING, data.LAYERS, data.RENDER
@@ -44,10 +46,12 @@ function update(self, dt)
 	visuals.draw_reticle(self.reticle_id, self.aim)
 	bolt_sys.fire(self, dt)
 	room_sys.update(self, dt)
+	reward_sys.update(self)
 	status_sys.update(self, dt)
 	enemy_sys.update(self, dt)
 	bolt_sys.update(self, dt)
 	spell_sys.update(self, dt)
+	interaction_sys.update(self, dt)
 	enemy_bolt_sys.update(self, dt)
 	contact_sys.update(self)
 	visuals.draw_player(self.player, self.player_id)

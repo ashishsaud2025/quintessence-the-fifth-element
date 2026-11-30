@@ -1,12 +1,14 @@
 local data = require "src.core.data"
 local combat = require "src.game.combat"
-local util = require "src.core.util"
 local player = require "src.game.player"
 local quirks = require "src.game.quirks"
+local relics = require "src.game.relics"
 local spells = require "src.game.spells"
 local status = require "src.game.status"
+local util = require "src.core.util"
 local visuals = require "src.view.visuals"
 local TRAIL = data.QUIRK_DATA.leaves_trail
+local ECHO = data.RELICS.echoing_crystal
 
 local M = {}
 
@@ -21,7 +23,7 @@ local function add_effects(self, effects)
 	end
 end
 
--- a cast that happens later from the same spot and aim (repeat, second nova)
+-- a cast that happens later from the same spot and aim (repeat, echo, second nova)
 local function schedule(self, skill, cast, opts, delay)
 	table.insert(self.pending, { time = delay, skill = skill, cast = cast, opts = opts })
 end
@@ -51,8 +53,13 @@ local function try_cast(self, index)
 
 	local pl = self.player
 	local plan = quirks.plan(skill)
-	local opts = plan.opts
+	local mods = relics.mods(self.relics, skill)
+	local base = util.merge(plan.opts, {
+		power_mul = plan.opts.power_mul * mods.power_mul,
+		extra_orbs = mods.extra_orbs,
+	})
 
+	local opts = base
 	local cost = plan.hp_cost
 	if cost then
 		local amount = math.ceil(pl.max_hp * cost.hp_frac)
@@ -60,15 +67,22 @@ local function try_cast(self, index)
 			print(string.format("Blood magic blocked: needs %d HP, must keep %d", amount, cost.min_hp))
 			return
 		end
-		opts = util.merge(opts, { power_mul = cost.power_mul })
+		opts = util.merge(base, { power_mul = base.power_mul * cost.power_mul })
 	end
 
 	local cast = { px = pl.x, py = pl.y, ax = self.aim.x, ay = self.aim.y, level = self.room.level }
 	spells.start_cooldown(slot)
-	status.apply(pl, spells.player_statuses(skill))
+	status.apply(pl, spells.player_statuses(skill), relics.status_mul(self.relics))
 	build_and_add(self, skill, cast, opts)
 	if plan.repeat_delay then
-		schedule(self, skill, cast, plan.opts, plan.repeat_delay)
+		schedule(self, skill, cast, base, plan.repeat_delay)
+	end
+
+	self.cast_count = self.cast_count + 1
+	local echo = relics.echo_strength(self.relics, self.cast_count)
+	if echo then
+		schedule(self, skill, cast, util.merge(base, { power_mul = base.power_mul * echo }), ECHO.delay)
+		print("ECHO")
 	end
 
 	print(string.format("Cast slot %d: %s %s, %s (power %d)",
@@ -114,10 +128,11 @@ function M.update(self, dt)
 	end
 
 	local world = { enemies = self.enemies, player = self.player, level = self.room.level }
+	local status_mul = relics.status_mul(self.relics)
 	for i = #self.effects, 1, -1 do
 		local fx = self.effects[i]
 		for _, ev in ipairs(spells.update_effect(fx, dt, world)) do
-			local died = combat.hit(ev.enemy, ev.damage, ev.statuses, ev.sx, ev.sy)
+			local died = combat.hit(ev.enemy, ev.damage, ev.statuses, ev.sx, ev.sy, status_mul)
 			print(died and "Enemy died" or ("Enemy HP: " .. ev.enemy.hp))
 		end
 		if fx.drops and #fx.drops > 0 then

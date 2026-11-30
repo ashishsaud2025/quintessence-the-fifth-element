@@ -1,3 +1,4 @@
+local reward_sys = require "src.systems.reward_sys"
 local run = require "src.systems.run"
 local spell_sys = require "src.systems.spell_sys"
 
@@ -19,6 +20,11 @@ function M.handle(self, action_id, action)
 	if action_id == hash("basic") then
 		if action.pressed then self.keys.fire = true
 		elseif action.released then self.keys.fire = false end
+	end
+
+	if self.state == "reward" or self.state == "cauldron" then
+		reward_sys.handle(self, action_id, action)
+		return
 	end
 
 	if action_id == hash("dash") and action.pressed then

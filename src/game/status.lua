@@ -7,10 +7,10 @@ function M.has(target, name)
 	return target.statuses[name] ~= nil
 end
 
--- a repeated status refreshes its timer instead of stacking
-function M.apply(target, names)
+-- a repeated status refreshes its timer instead of stacking; mul lengthens it (Ancient Catalyst)
+function M.apply(target, names, mul)
 	for _, name in ipairs(names) do
-		target.statuses[name] = data.STATUSES[name].duration
+		target.statuses[name] = data.STATUSES[name].duration * (mul or 1)
 		if name == "burn" then target.burn_timer = 0 end
 	end
 end
@@ -42,8 +42,8 @@ function M.knockback(target, from_x, from_y, strength, toward)
 	target.vy = dy / dist * strength
 end
 
-function M.on_hit(target, names, from_x, from_y)
-	M.apply(target, names)
+function M.on_hit(target, names, from_x, from_y, mul)
+	M.apply(target, names, mul)
 	for _, name in ipairs(names) do
 		if name == "push" or name == "pull" then
 			M.knockback(target, from_x, from_y, data.STATUSES[name].knockback, name == "pull")

@@ -30,6 +30,18 @@ key_trigger {
   input: KEY_ENTER
   action: "restart"
 }
+key_trigger {
+  input: KEY_1
+  action: "pick_1"
+}
+key_trigger {
+  input: KEY_2
+  action: "pick_2"
+}
+key_trigger {
+  input: KEY_3
+  action: "pick_3"
+}
 mouse_trigger {
   input: MOUSE_BUTTON_1
   action: "basic"

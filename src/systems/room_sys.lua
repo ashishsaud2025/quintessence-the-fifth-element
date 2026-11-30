@@ -83,7 +83,7 @@ local function anything_left(self)
 	return false
 end
 
-local function open_exit(self)
+function M.open_exit(self)
 	local room = self.room
 	room.exit_open = true
 	if room.exit then visuals.open_door(room.exit.id) end
@@ -119,7 +119,7 @@ function M.update(self, dt)
 				self.state = "won"
 				print("Victory! Press Enter to play again")
 			else
-				open_exit(self)
+				room.reward_due = true
 			end
 		end
 	end

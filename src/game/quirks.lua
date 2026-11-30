@@ -5,7 +5,7 @@ local M = {}
 
 -- modifiers every shape builder understands
 function M.plain()
-	return { power_mul = 1, size_mul = 1, speed_mul = 1, tick_mul = 1, split = false, trail = false }
+	return { power_mul = 1, size_mul = 1, speed_mul = 1, tick_mul = 1, extra_orbs = 0, split = false, trail = false }
 end
 
 local APPLY = {}

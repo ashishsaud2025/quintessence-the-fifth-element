@@ -58,10 +58,10 @@ function M.new_enemy_bolt(source_x, source_y, target_x, target_y, speed, damage)
 end
 
 -- damage, then statuses and knockback away from (from_x, from_y)
-function M.hit(target, amount, names, from_x, from_y)
+function M.hit(target, amount, names, from_x, from_y, status_mul)
 	local died = M.apply_damage(target, amount)
 	if not died then
-		status.on_hit(target, names, from_x, from_y)
+		status.on_hit(target, names, from_x, from_y, status_mul)
 	end
 	return died
 end
