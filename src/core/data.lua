@@ -36,6 +36,17 @@ M.TUNING = {
 	REACTION_TIME = 3.0,
 	INTERACTION_TICK = 0.15,
 	BOLT_AREA = 12,
+	INFUSE_DAMAGE_MUL = 1.25,
+	INFUSE_GRACE = 1.0,
+	BURNING_MUD_TIME = 3.0,
+	CYCLONE_GROW = 26,
+	CYCLONE_DECAY = 45,
+	CYCLONE_MAX_RADIUS = 110,
+	CYCLONE_BOLT_WIND = 1.0,
+	DENSE_CLOUD_TIME = 2.0,
+	DENSE_CLOUD_RADIUS = 80,
+	DENSE_CLOUD_TICK = 0.5,
+	MAX_CLOUDS = 6,
 }
 
 M.LAYERS = {
@@ -136,6 +147,8 @@ M.REACTION_NAMES = {
 	steam_vent = "STEAM VENT", molten_ground = "MOLTEN GROUND", firestorm = "FIRESTORM",
 	squall = "SQUALL", quagmire = "QUAGMIRE", dust_devil = "DUST DEVIL",
 }
+
+M.COMBO_NAMES = { fire_cyclone = "FIRE CYCLONE", burning_mud = "BURNING MUD", dense_cloud = "DENSE CLOUD" }
 
 -- changing the order or length of this list changes every existing skill
 M.QUIRK_ROLL_IDS = { "split_in_two", "leaves_trail", "repeat_once", "bigger_slower", "health_cost" }

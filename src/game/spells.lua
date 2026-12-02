@@ -1,4 +1,5 @@
 local data = require "src.core.data"
+local infusion = require "src.game.infusion"
 local quirks = require "src.game.quirks"
 local util = require "src.core.util"
 local level = require "src.game.level"
@@ -94,7 +95,7 @@ function BUILDERS.burst(skill, cast, opts)
 	local function nova(size)
 		return {
 			kind = "burst",
-			elements = skill.elements,
+			elements = skill.elements, compound = skill.compound,
 			x = px, y = py,
 			radius = skill.radius * size,
 			power = skill.power * opts.power_mul,
@@ -132,7 +133,7 @@ function BUILDERS.puddle(skill, cast, opts)
 	local function pool(cx, cy, r, share)
 		return {
 			kind = "puddle",
-			elements = skill.elements,
+			elements = skill.elements, compound = skill.compound,
 			reacted = {},
 			x = cx, y = cy,
 			radius = r,
@@ -174,7 +175,7 @@ function BUILDERS.cone(skill, cast, opts)
 	local function cone(angle, share)
 		return {
 			kind = "cone",
-			elements = skill.elements,
+			elements = skill.elements, compound = skill.compound,
 			x = px, y = py,
 			angle = angle,
 			arc = math.rad(data.SHAPES.cone.arc),
@@ -210,7 +211,7 @@ function BUILDERS.orbit(skill, cast, opts)
 		end
 		return {
 			kind = "orbit",
-			elements = skill.elements,
+			elements = skill.elements, compound = skill.compound,
 			x = px, y = py,
 			orbs = orbs,
 			ring = ring_radius,
@@ -247,7 +248,7 @@ function BUILDERS.projectile(skill, cast, opts)
 		local power = skill.power * opts.power_mul * share
 		return {
 			kind = "bolt",
-			elements = skill.elements,
+			elements = skill.elements, compound = skill.compound,
 			x = px, y = py,
 			vx = math.cos(angle) * speed, vy = math.sin(angle) * speed,
 			radius = skill.radius * opts.size_mul,
@@ -279,8 +280,46 @@ function M.build_effects(skill, cast, opts)
 	return build(skill, cast, opts or quirks.plain())
 end
 
-local function event(fx, enemy, damage)
-	return { enemy = enemy, damage = damage, statuses = fx.statuses, sx = fx.x, sy = fx.y }
+-- infused is the list of absorbed pools, or nil; the bonus is applied here and nowhere else
+local function event(fx, enemy, damage, infused)
+	local statuses = fx.statuses
+	if infused then
+		damage = infusion.damage(damage)
+		statuses = infusion.merge_statuses(statuses, infused)
+	end
+	return { enemy = enemy, damage = damage, statuses = statuses, sx = fx.x, sy = fx.y, infused = infused }
+end
+
+local NO_POOLS = {}
+
+local function overlapping(pools, hits)
+	local list = {}
+	for _, pool in ipairs(pools or NO_POOLS) do
+		if hits(pool) then list[#list + 1] = pool end
+	end
+	return list
+end
+
+-- spray and nova look once, in the first frame they exist
+local function infuse_once(fx, world, hits)
+	if fx.infuse_done then return end
+	fx.infuse_done = true
+	local list = overlapping(world.pools, hits)
+	if #list > 0 then
+		fx.infused = infusion.snapshot(list)
+		fx.tint = infusion.tint(fx.infused, fx.color)
+	end
+end
+
+-- bolts and orbs keep looking every frame; holder is the bolt or one orb
+local function infuse_moving(holder, color, world, dt, hits)
+	local list = overlapping(world.pools, hits)
+	if not holder.infuse then
+		if #list == 0 then return end
+		holder.infuse = infusion.new()
+	end
+	holder.infused = infusion.advance(holder.infuse, list, dt)
+	holder.tint = infusion.tint(holder.infused, color)
 end
 
 -- effects with a trail drop a marker every interval; the system turns markers into patches
@@ -300,10 +339,11 @@ local UPDATERS = {}
 
 function UPDATERS.burst(fx, dt, world)
 	local events = {}
+	infuse_once(fx, world, function(pool) return infusion.circle_hits(fx.x, fx.y, fx.radius, pool) end)
 	for _, e in ipairs(world.enemies) do
 		if e.alive and not fx.hit[e] and distance(fx.x, fx.y, e.x, e.y) < fx.radius + e.radius then
 			fx.hit[e] = true
-			events[#events + 1] = event(fx, e, fx.power)
+			events[#events + 1] = event(fx, e, fx.power, fx.infused)
 		end
 	end
 	fx.life = fx.life - dt
@@ -313,10 +353,13 @@ end
 
 function UPDATERS.cone(fx, dt, world)
 	local events = {}
+	infuse_once(fx, world, function(pool)
+		return infusion.sector_hits(fx.x, fx.y, fx.angle, fx.arc, fx.radius, pool)
+	end)
 	for _, e in ipairs(world.enemies) do
 		if e.alive and not fx.hit[e] and in_cone(fx, e) then
 			fx.hit[e] = true
-			events[#events + 1] = event(fx, e, fx.power)
+			events[#events + 1] = event(fx, e, fx.power, fx.infused)
 		end
 	end
 	fx.life = fx.life - dt
@@ -341,16 +384,22 @@ function UPDATERS.puddle(fx, dt, world)
 	return events
 end
 
+UPDATERS.cloud = UPDATERS.puddle
+
 -- stops at the first enemy it touches
 function UPDATERS.bolt(fx, dt, world)
 	local events = {}
+	local from_x, from_y = fx.x, fx.y
 	fx.x = fx.x + fx.vx * dt
 	fx.y = fx.y + fx.vy * dt
 	fx.ttl = fx.ttl - dt
+	infuse_moving(fx, fx.color, world, dt, function(pool)
+		return infusion.segment_hits(from_x, from_y, fx.x, fx.y, fx.radius, pool)
+	end)
 	emit_trail(fx, dt, TRAIL.bolt_interval, { fx })
 	for _, e in ipairs(world.enemies) do
 		if e.alive and distance(fx.x, fx.y, e.x, e.y) < fx.radius + e.radius then
-			events[1] = event(fx, e, fx.power)
+			events[1] = event(fx, e, fx.power, fx.infused)
 			fx.alive = false
 			break
 		end
@@ -372,13 +421,17 @@ function UPDATERS.orbit(fx, dt, world)
 
 	local turn = dt * fx.spin * 2 * math.pi
 	for _, orb in ipairs(fx.orbs) do
+		local from_x, from_y = orb.x, orb.y
 		orb.angle = orb.angle + turn
 		orb.x = fx.x + math.cos(orb.angle) * fx.ring
 		orb.y = fx.y + math.sin(orb.angle) * fx.ring
+		infuse_moving(orb, fx.color, world, dt, function(pool)
+			return infusion.segment_hits(from_x, from_y, orb.x, orb.y, fx.radius, pool)
+		end)
 		for _, e in ipairs(world.enemies) do
 			if e.alive and not fx.gaps[e] and distance(orb.x, orb.y, e.x, e.y) < fx.radius + e.radius then
 				fx.gaps[e] = T.ORBIT_HIT_GAP
-				events[#events + 1] = event(fx, e, fx.power)
+				events[#events + 1] = event(fx, e, fx.power, orb.infused)
 			end
 		end
 	end
@@ -388,7 +441,7 @@ function UPDATERS.orbit(fx, dt, world)
 	return events
 end
 
--- world is { enemies, player, level }
+-- world is { enemies, player, level, pools }: pools are the live pools that can infuse
 function M.update_effect(fx, dt, world)
 	return UPDATERS[fx.kind](fx, dt, world)
 end

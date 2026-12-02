@@ -1,5 +1,6 @@
 local data = require "src.core.data"
 local combat = require "src.game.combat"
+local infusion = require "src.game.infusion"
 local player = require "src.game.player"
 local quirks = require "src.game.quirks"
 local relics = require "src.game.relics"
@@ -127,13 +128,19 @@ function M.update(self, dt)
 		end
 	end
 
-	local world = { enemies = self.enemies, player = self.player, level = self.room.level }
+	local world = {
+		enemies = self.enemies, player = self.player, level = self.room.level,
+		pools = infusion.pools(self.effects),
+	}
 	local status_mul = relics.status_mul(self.relics)
 	for i = #self.effects, 1, -1 do
 		local fx = self.effects[i]
 		for _, ev in ipairs(spells.update_effect(fx, dt, world)) do
 			local died = combat.hit(ev.enemy, ev.damage, ev.statuses, ev.sx, ev.sy, status_mul)
-			print(died and "Enemy died" or ("Enemy HP: " .. ev.enemy.hp))
+			if ev.damage > 0 then
+				local note = ev.infused and (" (infused by " .. ev.infused[#ev.infused].compound .. ")") or ""
+				print(died and ("Enemy died" .. note) or ("Enemy HP: " .. ev.enemy.hp .. note))
+			end
 		end
 		if fx.drops and #fx.drops > 0 then
 			drop_patches(self, fx)

@@ -153,6 +153,7 @@ function M.sync_effect(fx)
 		local s = R.BOLT_SCALE * fx.radius / T.BOLT_RADIUS
 		go.set_position(vmath.vector3(fx.x, fx.y, L.BOLT), fx.id)
 		go.set_scale(vmath.vector3(s, s, 1), fx.id)
+		set_tint(fx.id, fx.tint or fx.color, 1)
 		return
 	end
 
@@ -165,7 +166,7 @@ function M.sync_effect(fx)
 			local id = fx.ids[i]
 			go.set_position(vmath.vector3(fx.x + math.cos(a) * r, fx.y + math.sin(a) * r, L.EFFECT), id)
 			go.set_scale(vmath.vector3(s, s, 1), id)
-			set_tint(id, fx.color, 0.8 * (1 - t))
+			set_tint(id, fx.tint or fx.color, 0.8 * (1 - t))
 		end
 		return
 	end
@@ -177,7 +178,7 @@ function M.sync_effect(fx)
 			local id = fx.ids[i]
 			go.set_position(vmath.vector3(orb.x, orb.y, L.BOLT), id)
 			go.set_scale(vmath.vector3(s, s, 1), id)
-			set_tint(id, fx.color, alpha)
+			set_tint(id, orb.tint or fx.color, alpha)
 		end
 		return
 	end
@@ -188,6 +189,9 @@ function M.sync_effect(fx)
 		local t = clamp01(1 - fx.life / fx.life_max)
 		scale = full * (0.3 + 0.7 * t)
 		alpha = 0.7 * (1 - t)
+	elseif fx.kind == "cloud" then
+		scale = full
+		alpha = 0.55 * clamp01(fx.duration / 0.5)
 	else
 		scale = full
 		alpha = 0.35 * clamp01(fx.duration)

@@ -5,9 +5,11 @@ local skills = require "src.core.skills"
 local skillgen = require "src.core.skillgen"
 local util = require "src.core.util"
 local combat = require "src.game.combat"
+local combo = require "src.game.combo"
 local enemies = require "src.game.enemies"
 local level = require "src.game.level"
 local rooms = require "src.game.rooms"
+local infusion = require "src.game.infusion"
 local inventory = require "src.game.inventory"
 local player = require "src.game.player"
 local quirks = require "src.game.quirks"
@@ -536,6 +538,216 @@ local function check_progression()
 	expect("a hit passes the multiplier on", near(struck.statuses.stun, 1.44), true)
 end
 
+local function pool_at(x, y, a, b)
+	local pool = build(skillgen.make(a, b, "puddle", ""), 480, 320, 480, 320)
+	pool.x, pool.y = x, y
+	return pool
+end
+
+local function with_pools(list, pools)
+	local w = world(list)
+	w.pools = pools
+	return w
+end
+
+local function has_name(list, name)
+	for _, n in ipairs(list) do
+		if n == name then return true end
+	end
+	return false
+end
+
+local function check_infusion()
+	local tide = pool_at(100, 100, "water", "water")
+	expect("a pool carries its compound", tide.compound, "Tide")
+	expect("a live pool can infuse", infusion.eligible(tide), true)
+	expect("a trail patch cannot", infusion.eligible(spells.patch(0, 0, 10, { r = 1, g = 1, b = 1 })), false)
+	expect("a cloud cannot", infusion.eligible(combo.dense_cloud(0, 0)), false)
+	expect("a bolt cannot", infusion.eligible(build(skillgen.make("fire", "fire", "projectile", ""), 0, 0, 10, 0)), false)
+	local dead = pool_at(0, 0, "water", "water")
+	dead.alive = false
+	local spent = pool_at(0, 0, "water", "water")
+	spent.duration = 0
+	expect("a dead or spent pool cannot", infusion.eligible(dead) or infusion.eligible(spent), false)
+	expect("pools() keeps only the ones that can", #infusion.pools({ tide, dead, spent, spells.patch(0, 0, 1, tide.color) }), 1)
+
+	expect("a circle touching the pool", infusion.circle_hits(100, 170, 15, tide), true)
+	expect("a circle just out of reach", infusion.circle_hits(100, 200, 15, tide), false)
+	expect("a fast path crossing a small pool", infusion.segment_hits(0, 100, 200, 100, 8, pool_at(100, 100, "water", "water")), true)
+	expect("a path that ends short of the pool", infusion.segment_hits(0, 0, 50, 0, 8, tide), false)
+	local arc = math.rad(70)
+	expect("a cone reaches a pool in front", infusion.sector_hits(0, 100, 0, arc, 90, tide), true)
+	expect("not one behind the caster", infusion.sector_hits(0, 100, 0, arc, 90, pool_at(-100, 100, "water", "water")), false)
+	expect("not one out of range", infusion.sector_hits(0, 100, 0, arc, 90, pool_at(400, 100, "water", "water")), false)
+	expect("a caster standing in the pool", infusion.sector_hits(100, 120, math.pi, arc, 90, tide), true)
+
+	local record = infusion.new()
+	local live = infusion.advance(record, { tide }, 0.1)
+	expect("touching a pool absorbs it", #live == 1 and live[1].compound == "Tide", true)
+	tide.statuses[#tide.statuses + 1] = "burn"
+	expect("the entry keeps its own copy of the statuses", #live[1].statuses, 2)
+	expect("leaving keeps it for a grace time", infusion.advance(record, {}, 0.4) ~= nil and infusion.advance(record, {}, 0.4) ~= nil, true)
+	expect("then it runs out", infusion.advance(record, {}, 0.3), nil)
+
+	local back = infusion.new()
+	infusion.advance(back, { tide }, 0.1)
+	infusion.advance(back, {}, 0.9)
+	infusion.advance(back, { tide }, 0.1)
+	expect("touching again restarts the grace", infusion.advance(back, {}, 0.9) ~= nil, true)
+
+	local first, second = pool_at(0, 0, "water", "water"), pool_at(0, 0, "earth", "earth")
+	local both = infusion.new()
+	infusion.advance(both, { first }, 0.1)
+	local pair = infusion.advance(both, { second, first }, 0.1)
+	expect("older pools come first", pair[1].compound == "Tide" and pair[2].compound == "Quake", true)
+	expect("a snapshot lists every pool", #infusion.snapshot({ first, second }), 2)
+
+	local merged = infusion.merge_statuses({ "burn", "slow" }, { { statuses = { "slow", "pull", "hide_self", "nonsense" } } })
+	expect("merging keeps native first, no repeats, nothing for the player",
+		#merged == 3 and merged[1] == "burn" and merged[2] == "slow" and merged[3] == "pull", true)
+	expect("an infused hit does 25% more", near(infusion.damage(10), 12.5), true)
+	expect("no tint without a pool", infusion.tint(nil, { r = 1, g = 0, b = 0 }), nil)
+	local tinted = infusion.tint({ { color = { r = 0, g = 0, b = 1 } } }, { r = 1, g = 0, b = 0 })
+	expect("the tint is halfway to the pool colour", near(tinted.r, 0.5) and near(tinted.b, 0.5), true)
+
+	local inferno = skillgen.make("fire", "fire", "projectile", "")
+	local function fly(pools, start_x)
+		local bolt = build(inferno, start_x or 0, 100, 1000, 100)
+		local target = enemy_at(300, 100)
+		local ev
+		for _ = 1, 40 do
+			local events = spells.update_effect(bolt, 0.05, with_pools({ target }, pools))
+			if events[1] then ev = events[1] break end
+		end
+		return ev, bolt
+	end
+	local plain = fly({ pool_at(100, 100, "water", "water") and nil })
+	local ev, bolt = fly({ pool_at(100, 100, "water", "water") })
+	expect("a bolt without a pool is unchanged", plain ~= nil and near(plain.damage, inferno.power), true)
+	expect("a bolt through a pool hits 25% harder", ev ~= nil and near(ev.damage, inferno.power * 1.25), true)
+	expect("and carries the pool's statuses after its own",
+		ev ~= nil and ev.statuses[1] == "burn" and has_name(ev.statuses, "pull") and has_name(ev.statuses, "slow"), true)
+	expect("an infused bolt is tinted", bolt.tint ~= nil, true)
+
+	local skipper = build(inferno, 0, 100, 1000, 100)
+	spells.update_effect(skipper, 0.5, with_pools({}, { pool_at(100, 100, "water", "water") }))
+	expect("a frame that jumps over a small pool still infuses", skipper.infused ~= nil, true)
+
+	local gone = pool_at(100, 100, "water", "water")
+	local chaser = build(inferno, 90, 100, 1000, 100)
+	spells.update_effect(chaser, 0.01, with_pools({}, { gone }))
+	gone.alive = false
+	spells.update_effect(chaser, 0.5, with_pools({}, {}))
+	expect("a bolt stays infused after its pool is gone", chaser.infused ~= nil, true)
+	spells.update_effect(chaser, 0.6, with_pools({}, {}))
+	expect("until the grace time is up", chaser.infused == nil and chaser.tint == nil, true)
+
+	local spray = skillgen.make("fire", "wind", "cone", "")
+	local near_pool = pool_at(60, 100, "water", "water")
+	local cone = build(spray, 0, 100, 100, 100)
+	local hit = enemy_at(50, 100)
+	local events = spells.update_effect(cone, 0.01, with_pools({ hit }, { near_pool }))
+	expect("a spray through a pool hits 25% harder", events[1] ~= nil and near(events[1].damage, spray.power * 1.25), true)
+	spells.update_effect(cone, 0.01, with_pools({ hit }, {}))
+	expect("a spray looks only once", cone.infused ~= nil, true)
+	local behind = build(spray, 0, 100, 100, 100)
+	local unhit = spells.update_effect(behind, 0.01, with_pools({ enemy_at(50, 100) }, { pool_at(-100, 100, "water", "water") }))
+	expect("a pool behind the caster does nothing", unhit[1] ~= nil and near(unhit[1].damage, spray.power), true)
+
+	local nova = skillgen.make("earth", "fire", "burst", "")
+	local blast = build(nova, 100, 100)
+	local burst = spells.update_effect(blast, 0.01, with_pools({ enemy_at(120, 100) }, { pool_at(150, 100, "water", "water") }))
+	expect("a nova overlapping a pool hits 25% harder", burst[1] ~= nil and near(burst[1].damage, nova.power * 1.25), true)
+	local far_blast = build(nova, 100, 100)
+	local far = spells.update_effect(far_blast, 0.01, with_pools({ enemy_at(120, 100) }, { pool_at(400, 100, "water", "water") }))
+	expect("a nova away from it does not", far[1] ~= nil and near(far[1].damage, nova.power), true)
+
+	local orbit = build(skillgen.make("fire", "fire", "orbit", ""), 480, 320, 0, 0)
+	spells.update_effect(orbit, 0.01, with_pools({}, { pool_at(550, 320, "water", "water") }))
+	expect("only the orb in the pool is infused", orbit.orbs[1].infused ~= nil and orbit.orbs[2].infused == nil, true)
+	expect("and only that orb is tinted", orbit.orbs[1].tint ~= nil and orbit.orbs[2].tint == nil, true)
+
+	local victim = enemy_at(480, 320)
+	local host = pool_at(480, 320, "fire", "fire")
+	host.tick_timer = host.tick_interval
+	local pool_events = spells.update_effect(host, 0.01, with_pools({ victim }, { pool_at(480, 320, "water", "water") }))
+	expect("a pool is never infused", pool_events[1] ~= nil and near(pool_events[1].damage, host.power / 2), true)
+end
+
+local function check_combos()
+	local mud = pool_at(0, 0, "earth", "water")
+	expect("mud is mud", mud.compound, "Mud")
+	expect("fire pool burns for cyclones", combo.is_fire_pool(pool_at(0, 0, "fire", "fire")), true)
+	expect("so does a pool that only holds fire", combo.is_fire_pool(pool_at(0, 0, "fire", "water")), true)
+	expect("water does not", combo.is_fire_pool(pool_at(0, 0, "water", "water")), false)
+	expect("neither does plain mud", combo.is_fire_pool(mud), false)
+	expect("a trail patch never does", combo.is_fire_pool(spells.patch(0, 0, 10, { r = 1, g = 1, b = 1 })), false)
+
+	expect("only mud ignites", combo.can_ignite(pool_at(0, 0, "fire", "fire")), false)
+	expect("fire ignites mud", combo.ignite(mud), true)
+	expect("the mud keeps its root and gains burn", mud.statuses[1] == "root" and mud.statuses[2] == "burn", true)
+	expect("burning mud counts as a fire pool", combo.is_fire_pool(mud), true)
+	expect("it ignites once at a time", combo.ignite(mud), false)
+	expect("it burns for 3 s", combo.tick(mud, 2.9) == false and mud.burning ~= nil, true)
+	expect("then cools down", combo.tick(mud, 0.2), true)
+	expect("back to plain root", #mud.statuses == 1 and mud.statuses[1] == "root" and mud.burning == nil, true)
+	expect("and cannot be ignited again", combo.ignite(mud), false)
+
+	local already = pool_at(0, 0, "earth", "water")
+	already.statuses[#already.statuses + 1] = "burn"
+	combo.ignite(already)
+	combo.tick(already, 3.1)
+	expect("a burn the mud already had is not taken away", has_name(already.statuses, "burn"), true)
+
+	local flames = pool_at(0, 0, "fire", "fire")
+	expect("a pool that is not on fire gets no cyclone", combo.cyclone_touch(pool_at(0, 0, "water", "water"), 1), nil)
+	expect("wind starts a cyclone", combo.cyclone_touch(flames, 3), "started")
+	expect("more wind extends it", combo.cyclone_touch(flames, 1) == "extended" and flames.cyclone.left == 3, true)
+	combo.tick(flames, 1)
+	expect("it grows while the wind blows", near(flames.radius, 60 + data.TUNING.CYCLONE_GROW), true)
+	combo.tick(flames, 1)
+	expect("and never past the cap", flames.radius, data.TUNING.CYCLONE_MAX_RADIUS)
+	combo.tick(flames, 1)
+	expect("then shrinks once the wind stops", near(flames.radius, data.TUNING.CYCLONE_MAX_RADIUS - data.TUNING.CYCLONE_DECAY) and flames.cyclone ~= nil, true)
+	combo.cyclone_touch(flames, 2)
+	combo.tick(flames, 0.5)
+	expect("new wind grows it again", flames.radius > 65, true)
+	combo.tick(flames, 2)
+	expect("it settles back to the old size and the record clears", flames.radius == 60 and flames.cyclone == nil, true)
+
+	local huge = pool_at(0, 0, "fire", "fire")
+	huge.radius = data.TUNING.CYCLONE_MAX_RADIUS
+	expect("a pool at the cap gets no cyclone", combo.cyclone_touch(huge, 1), nil)
+	local lit = pool_at(0, 0, "earth", "water")
+	combo.ignite(lit)
+	expect("burning mud takes a cyclone", combo.cyclone_touch(lit, 1), "started")
+
+	local cloud = combo.dense_cloud(10, 20)
+	expect("a cloud blinds and confuses", cloud.statuses[1] == "blind" and cloud.statuses[2] == "confuse" and cloud.power == 0, true)
+	local inside, outside = enemy_at(50, 20), enemy_at(400, 20)
+	local ticks = spells.update_effect(cloud, 0.5, world({ inside, outside }))
+	expect("only enemies inside are hit, for no damage", #ticks == 1 and ticks[1].enemy == inside and ticks[1].damage == 0, true)
+	spells.update_effect(cloud, 0.5, world({}))
+	spells.update_effect(cloud, 0.5, world({}))
+	expect("the cloud lasts 2 s", cloud.alive and (spells.update_effect(cloud, 0.5, world({})) and not cloud.alive), true)
+
+	local steam = pool_at(0, 0, "fire", "water")
+	local dust = pool_at(0, 0, "earth", "wind")
+	expect("steam meeting dust mixes", combo.can_mix(steam, dust), true)
+	expect("not the other way round", combo.can_mix(dust, steam), false)
+	expect("not steam with steam", combo.can_mix(steam, pool_at(0, 0, "fire", "water")), false)
+	combo.mark_mixed(steam, dust)
+	expect("once per pair", combo.can_mix(steam, dust), false)
+
+	local target = enemy_at(100, 100)
+	combat.hit(target, 0, { "blind" }, 0, 0, 1)
+	expect("a hit of 0 changes no hp and sets no flash", target.hp == target.max_hp and target.flash_timer == 0, true)
+	expect("but still applies statuses", status.has(target, "blind"), true)
+
+	expect("infusion tuning", data.TUNING.INFUSE_DAMAGE_MUL == 1.25 and data.TUNING.INFUSE_GRACE == 1, true)
+	expect("combo tuning", data.TUNING.BURNING_MUD_TIME == 3 and data.TUNING.DENSE_CLOUD_RADIUS == 80 and data.TUNING.MAX_CLOUDS == 6, true)
+end
+
 local function check_statuses()
 	local e = enemy_at(100, 100)
 	status.apply(e, { "burn" })
@@ -626,6 +838,8 @@ function M.check_skill_data()
 	check_enemies()
 	check_statuses()
 	check_progression()
+	check_infusion()
+	check_combos()
 end
 
 return M
