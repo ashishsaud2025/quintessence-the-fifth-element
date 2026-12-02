@@ -1,5 +1,7 @@
 local data = require "src.core.data"
 local combat = require "src.game.combat"
+local fx_sys = require "src.systems.fx_sys"
+local sfx = require "src.core.sfx"
 local infusion = require "src.game.infusion"
 local player = require "src.game.player"
 local quirks = require "src.game.quirks"
@@ -75,6 +77,8 @@ local function try_cast(self, index)
 	spells.start_cooldown(slot)
 	status.apply(pl, spells.player_statuses(skill), relics.status_mul(self.relics))
 	build_and_add(self, skill, cast, opts)
+	sfx.cast(skill, pl.x)
+	fx_sys.cast(self, pl.x, pl.y, skill.color)
 	if plan.repeat_delay then
 		schedule(self, skill, cast, base, plan.repeat_delay)
 	end
@@ -108,6 +112,24 @@ local function drop_patches(self, fx)
 	fx.drops = {}
 end
 
+-- the first status the enemy does not have yet and that has a sound
+local function fresh_status(enemy, names)
+	for _, name in ipairs(names) do
+		if sfx.SOUNDS["st_" .. name] and not status.has(enemy, name) then return name end
+	end
+end
+
+local function hit_feedback(self, ev, fresh)
+	local e = ev.enemy
+	if ev.elements then sfx.hit(ev.elements, e.x) end
+	if fresh then sfx.status(fresh, e.x) end
+	if ev.damage > 0 then fx_sys.hit(self, e.x, e.y, ev.color) end
+	if ev.infused then
+		sfx.play("fusion", { x = e.x, gain = 0.6 })
+		fx_sys.ring(self, e.x, e.y, ev.infused[#ev.infused].color, 24)
+	end
+end
+
 function M.update(self, dt)
 	for _, slot in ipairs(self.slots) do
 		spells.tick_slot(slot, dt)
@@ -136,7 +158,9 @@ function M.update(self, dt)
 	for i = #self.effects, 1, -1 do
 		local fx = self.effects[i]
 		for _, ev in ipairs(spells.update_effect(fx, dt, world)) do
+			local fresh = fresh_status(ev.enemy, ev.statuses)
 			local died = combat.hit(ev.enemy, ev.damage, ev.statuses, ev.sx, ev.sy, status_mul)
+			hit_feedback(self, ev, fresh)
 			if ev.damage > 0 then
 				local note = ev.infused and (" (infused by " .. ev.infused[#ev.infused].compound .. ")") or ""
 				print(died and ("Enemy died" .. note) or ("Enemy HP: " .. ev.enemy.hp .. note))

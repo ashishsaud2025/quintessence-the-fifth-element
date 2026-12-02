@@ -1,4 +1,6 @@
 local combat = require "src.game.combat"
+local fx_sys = require "src.systems.fx_sys"
+local sfx = require "src.core.sfx"
 local enemies = require "src.game.enemies"
 local level = require "src.game.level"
 local status = require "src.game.status"
@@ -7,12 +9,16 @@ local visuals = require "src.view.visuals"
 
 local M = {}
 
+local DEATH_SOUNDS = { splitter = "en_splitter_pop", boss = "boss_die" }
+
 local function apply_request(self, r)
 	if r.kind == "bolt" then
 		local b = combat.new_enemy_bolt(r.x, r.y, r.tx, r.ty, r.speed, r.damage)
 		b.id = visuals.make_enemy_bolt(b)
 		table.insert(self.enemy_bolts, b)
+		sfx.play("en_slinger_shot", { x = r.x })
 	elseif r.kind == "summon" then
+		sfx.play("boss_summon", { x = r.x })
 		spawn.enemy(self, r.etype, r.x, r.y)
 	end
 end
@@ -36,6 +42,8 @@ function M.update(self, dt)
 				spawn.enemy(self, "wisp", e.x - 8, e.y)
 				spawn.enemy(self, "wisp", e.x + 8, e.y)
 			end
+			sfx.play(DEATH_SOUNDS[e.type] or "en_die", { x = e.x })
+			fx_sys.kill(self, e.x, e.y)
 			visuals.remove(e.id)
 			table.remove(self.enemies, i)
 		end

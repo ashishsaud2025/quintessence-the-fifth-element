@@ -140,6 +140,18 @@ function M.draw_player(pl, id)
 	set_tint(id, WHITE, alpha)
 end
 
+-- particles are drawn additively, from their own factory
+function M.make_particle(p)
+	p.id = factory.create("#fx_factory", vmath.vector3(p.x, p.y, L.PARTICLE), nil, {}, p.scale)
+	sprite.play_flipbook(msg.url(nil, p.id, "sprite"), hash(p.art))
+end
+
+function M.sync_particle(p, scale, alpha)
+	go.set_position(vmath.vector3(p.x, p.y, L.PARTICLE), p.id)
+	go.set_scale(vmath.vector3(scale, scale, 1), p.id)
+	set_tint(p.id, p.color, alpha)
+end
+
 function M.remove_effect(fx)
 	if fx.ids then
 		for _, id in ipairs(fx.ids) do M.remove(id) end

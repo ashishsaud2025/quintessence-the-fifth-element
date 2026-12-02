@@ -1,4 +1,5 @@
 local data = require "src.core.data"
+local audio_sys = require "src.systems.audio_sys"
 local inventory = require "src.game.inventory"
 local player = require "src.game.player"
 local skillgen = require "src.core.skillgen"
@@ -9,6 +10,7 @@ local T = data.TUNING
 local M = {}
 
 function M.new_run(self)
+	audio_sys.reset()
 	self.cast_request = nil
 	self.dash_request = nil
 

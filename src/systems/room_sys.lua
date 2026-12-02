@@ -1,6 +1,8 @@
 local data = require "src.core.data"
+local fx_sys = require "src.systems.fx_sys"
 local level = require "src.game.level"
 local rooms = require "src.game.rooms"
+local sfx = require "src.core.sfx"
 local spawn = require "src.systems.spawn"
 local visuals = require "src.view.visuals"
 local T = data.TUNING
@@ -18,6 +20,7 @@ function M.clear(self)
 	for _, b in ipairs(self.enemy_bolts) do visuals.remove(b.id) end
 	for _, fx in ipairs(self.effects) do visuals.remove_effect(fx) end
 	self.enemies, self.bolts, self.enemy_bolts, self.effects, self.pending = {}, {}, {}, {}, {}
+	fx_sys.clear(self)
 end
 
 local function queue_spawn(self, spec, delay)
@@ -106,6 +109,8 @@ function M.update(self, dt)
 			if not boss then
 				pl.hp = math.min(pl.max_hp, pl.hp + T.HEAL_ON_CLEAR)
 				print("Room cleared (+" .. T.HEAL_ON_CLEAR .. " HP)")
+				sfx.play("room_clear")
+				sfx.play("pl_heal", { delay = 0.3 })
 			end
 			room.clear_timer = boss and 1.0 or T.CLEAR_DELAY
 		end

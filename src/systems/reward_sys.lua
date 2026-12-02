@@ -4,6 +4,7 @@ local rewards = require "src.game.rewards"
 local skillgen = require "src.core.skillgen"
 local spells = require "src.game.spells"
 local room_sys = require "src.systems.room_sys"
+local sfx = require "src.core.sfx"
 
 local M = {}
 
@@ -50,6 +51,7 @@ local function begin(self)
 	self.reward = rewards.offer(self.room.number, self.relics, math.random)
 	self.state = "reward"
 	self.cast_request, self.dash_request = nil, nil
+	sfx.play("ui_card")
 	print("Reward: press 1, 2 or 3")
 	for i, card in ipairs(self.reward) do
 		print(string.format("  %d: %s", i, card_text(card)))
@@ -64,6 +66,7 @@ local function pick(self, index)
 	else
 		inventory.add(self.inventory, card.kind, card.id)
 	end
+	sfx.play(card.kind == "relic" and "relic_get" or "ui_pick")
 	print("You took " .. card_text(card))
 	self.reward = nil
 	enter_cauldron(self)
@@ -71,6 +74,7 @@ end
 
 local function cycle(self, field)
 	local c, inv = self.cauldron, self.inventory
+	sfx.play("ui_click")
 	if field == "shape" then
 		c.shape = inventory.next_in(inventory.owned_shapes(inv), c.shape)
 	else
@@ -84,8 +88,10 @@ local function craft(self, index)
 	local slot = self.slots[index]
 	if not inventory.craft(self.inventory, c.ea, c.eb, c.shape) then
 		print("Not enough ingredients for that recipe")
+		sfx.play("ui_craft_bad")
 		return
 	end
+	sfx.play("ui_craft")
 	local skill = skillgen.make(c.ea, c.eb, c.shape, "", slot.quirk)
 	self.slots[index] = spells.new_slot(skill, slot.quirk)
 	print(string.format("Crafted %s %s (%s) into slot %d", skill.compound, skill.shape, skill.quirk, index))

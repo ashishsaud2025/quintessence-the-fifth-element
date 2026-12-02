@@ -8,3 +8,9 @@ embedded_components {
   data: "prototype: \"/main/visual.go\"\n"
   ""
 }
+embedded_components {
+  id: "fx_factory"
+  type: "factory"
+  data: "prototype: \"/main/fx.go\"\n"
+  ""
+}

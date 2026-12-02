@@ -1,6 +1,8 @@
 local data = require "src.core.data"
 local combo = require "src.game.combo"
+local fx_sys = require "src.systems.fx_sys"
 local reaction = require "src.game.reaction"
+local sfx = require "src.core.sfx"
 local util = require "src.core.util"
 local visuals = require "src.view.visuals"
 local T = data.TUNING
@@ -8,6 +10,12 @@ local T = data.TUNING
 local M = {}
 
 local FIRE_TINT = { r = 1.0, g = 0.45, b = 0.12 }
+local CLOUD_COLOR = { r = 0.8, g = 0.86, b = 1.0 }
+
+local REACTION_SOUNDS = {
+	steam_vent = "rx_steam", molten_ground = "rx_flare", firestorm = "rx_flare",
+	squall = "rx_whirl", quagmire = "rx_bog", dust_devil = "rx_whirl",
+}
 
 local function has_element(area, element)
 	for _, e in ipairs(area.elements) do
@@ -47,23 +55,29 @@ local function overlap(a, b)
 	return dx * dx + dy * dy < reach * reach
 end
 
-local function react(pool, area)
+local function react(self, pool, area)
 	local r = reaction.reaction_for(pool, area.elements)
 	if not r then return end
 	reaction.start(pool, r)
 	pool.tint = util.mix_color(pool.color, data.ELEMENTS[r.source].color, 0.5)
 	print(data.REACTION_NAMES[r.id])
+	sfx.play(REACTION_SOUNDS[r.id], { x = pool.x })
+	fx_sys.ring(self, pool.x, pool.y, pool.tint, pool.radius)
 end
 
-local function ignite(pool)
+local function ignite(self, pool)
 	if not combo.ignite(pool) then return end
 	pool.tint = util.mix_color(pool.color, FIRE_TINT, 0.5)
 	print(data.COMBO_NAMES.burning_mud)
+	sfx.play("rx_flare", { x = pool.x })
+	fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius)
 end
 
-local function cyclone(pool, area)
+local function cyclone(self, pool, area)
 	if combo.cyclone_touch(pool, area.wind) == "started" then
 		print(data.COMBO_NAMES.fire_cyclone)
+		sfx.play("rx_whirl", { x = pool.x })
+		fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius)
 	end
 end
 
@@ -82,6 +96,8 @@ local function mix_cloud(self, a, b)
 	visuals.make_effect(cloud)
 	table.insert(self.effects, cloud)
 	print(data.COMBO_NAMES.dense_cloud)
+	sfx.play("rx_steam", { x = cloud.x })
+	fx_sys.ring(self, cloud.x, cloud.y, CLOUD_COLOR, cloud.radius)
 end
 
 function M.update(self, dt)
@@ -106,14 +122,14 @@ function M.update(self, dt)
 		if pool.kind == "puddle" then
 			for _, area in ipairs(areas) do
 				if area.source ~= pool and overlap(area, pool) then
-					if has_element(area, "fire") then ignite(pool) end
-					if has_element(area, "wind") then cyclone(pool, area) end
+					if has_element(area, "fire") then ignite(self, pool) end
+					if has_element(area, "wind") then cyclone(self, pool, area) end
 				end
 			end
 			if reaction.eligible(pool) then
 				for _, area in ipairs(areas) do
 					if area.source ~= pool and overlap(area, pool) then
-						react(pool, area)
+						react(self, pool, area)
 						if pool.reaction then break end
 					end
 				end

@@ -1,5 +1,8 @@
 local data = require "src.core.data"
 local visuals = require "src.view.visuals"
+local audio = require "src.view.audio"
+local audio_sys = require "src.systems.audio_sys"
+local fx_sys = require "src.systems.fx_sys"
 local run = require "src.systems.run"
 local input_sys = require "src.systems.input_sys"
 local player_sys = require "src.systems.player_sys"
@@ -29,7 +32,9 @@ function init(self)
 	self.effects = {}
 	self.enemy_bolts = {}
 	self.pending = {}
+	self.particles = {}
 
+	audio.install()
 	run.new_run(self)
 	self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
 	self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
@@ -41,6 +46,8 @@ function on_input(self, action_id, action)
 end
 
 function update(self, dt)
+	audio_sys.update(self, dt)
+	fx_sys.update(self, dt)
 	if self.state ~= "playing" then return end
 	player_sys.update(self, dt)
 	visuals.draw_reticle(self.reticle_id, self.aim)

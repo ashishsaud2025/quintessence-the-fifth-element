@@ -11,6 +11,9 @@ local level = require "src.game.level"
 local rooms = require "src.game.rooms"
 local infusion = require "src.game.infusion"
 local inventory = require "src.game.inventory"
+local music = require "src.core.music"
+local particles = require "src.game.particles"
+local sfx = require "src.core.sfx"
 local player = require "src.game.player"
 local quirks = require "src.game.quirks"
 local reaction = require "src.game.reaction"
@@ -748,6 +751,132 @@ local function check_combos()
 	expect("combo tuning", data.TUNING.BURNING_MUD_TIME == 3 and data.TUNING.DENSE_CLOUD_RADIUS == 80 and data.TUNING.MAX_CLOUDS == 6, true)
 end
 
+local function recorder()
+	local log = { plays = {}, stops = {}, gains = {} }
+	sfx.reset()
+	sfx.backend = function(id, props) log.plays[#log.plays + 1] = { id = id, props = props } end
+	sfx.stop_backend = function(id) log.stops[#log.stops + 1] = id end
+	sfx.gain_backend = function(id, gain) log.gains[#log.gains + 1] = { id = id, gain = gain } end
+	sfx.random = function() return 0.5 end
+	return log
+end
+
+local function played(log, id)
+	local n = 0
+	for _, p in ipairs(log.plays) do
+		if p.id == id then n = n + 1 end
+	end
+	return n
+end
+
+local function check_audio()
+	sfx.reset()
+	sfx.backend = nil
+	expect("no sound without a backend", sfx.play("pl_dash"), false)
+
+	local log = recorder()
+	expect("an unknown id is ignored", sfx.play("nonsense"), false)
+	expect("a known id plays", sfx.play("pl_dash", { x = 960 }), true)
+	expect("sounds on the right are panned right", near(log.plays[1].props.pan, 0.6), true)
+	expect("and on the left, left", near(sfx.pan_for_x(0), -0.6), true)
+	expect("a sound with no place is centred", sfx.pan_for_x(nil), 0)
+	expect("the same sound is held back for its min gap", sfx.play("pl_dash"), false)
+	sfx.update(0.06)
+	expect("then plays again", sfx.play("pl_dash"), true)
+	sfx.update(0.06)
+	expect("never more voices than its limit", sfx.play("pl_dash"), false)
+	sfx.update(1)
+	expect("a voice frees up when it ends", sfx.play("pl_dash"), true)
+
+	local quiet = recorder()
+	sfx.play("pl_dash", { gain = 0.5 })
+	expect("gain is the clip's gain times the bus", near(quiet.plays[1].props.gain, 0.78 * 0.5), true)
+	sfx.set_bus("master", 0)
+	sfx.update(1)
+	sfx.play("pl_dash")
+	expect("the master volume silences it", quiet.plays[2].props.gain, 0)
+	sfx.set_bus("master", 1)
+
+	local casting = recorder()
+	local skill = skillgen.make("fire", "water", "burst", "", "split_in_two")
+	sfx.cast(skill, 480)
+	expect("a cast plays the shape, element, compound and quirk sounds",
+		played(casting, "cast_burst") == 1 and played(casting, "el_fire_cast") == 1
+		and played(casting, "sig_steam") == 1 and played(casting, "qk_split") == 1, true)
+	local first = casting.plays[1].props.speed
+	sfx.reset()
+	sfx.cast(skill, 480)
+	expect("a recipe always sounds the same", casting.plays[#casting.plays - 3].props.speed, first)
+	expect("a hit sounds like the second element", sfx.hit({ "fire", "earth" }, 480) and played(casting, "el_earth_hit") == 1, true)
+	expect("every status has a cue", sfx.SOUNDS.st_burn ~= nil and sfx.SOUNDS.st_hide ~= nil and sfx.SOUNDS.st_spread == nil, true)
+
+	local loops = recorder()
+	sfx.loop_set("pool", 1)
+	expect("a loop starts once", sfx.is_playing("loop_pool") and played(loops, "loop_pool"), 1)
+	sfx.loop_set("pool", 3)
+	expect("more pools make it louder, not a second voice", played(loops, "loop_pool") == 1 and #loops.gains == 1 and loops.gains[1].gain > loops.plays[1].props.gain, true)
+	sfx.loop_set("pool", 0)
+	expect("no pools stop it", not sfx.is_playing("loop_pool") and loops.stops[1], "loop_pool")
+
+	local many = recorder()
+	local ok = 0
+	for i = 1, 30 do
+		sfx.update(0.2)
+		for _, id in ipairs({ "el_fire_hit", "en_die", "st_burn", "ui_pick", "pl_hurt", "rx_flare" }) do
+			if sfx.play(id) then ok = ok + 1 end
+		end
+		sfx.update(0)
+	end
+	expect("a busy fight never passes the global voice limit", ok > 0 and #many.plays == ok, true)
+
+	local m = recorder()
+	music.reset()
+	music.set_state("ROOM", 0)
+	expect("room music starts three layers", played(m, "mus_room_pad") == 1 and played(m, "mus_room_rhythm") == 1 and played(m, "mus_room_lead") == 1, true)
+	expect("only the pad is audible at first", m.plays[1].props.gain > 0 and m.plays[2].props.gain == 0 and m.plays[3].props.gain == 0, true)
+	music.set_state("ROOM", 0)
+	expect("asking for the same state does nothing", #m.plays, 3)
+	music.set_intensity(1)
+	for _ = 1, 20 do music.update(0.5) end
+	local last = {}
+	for _, g in ipairs(m.gains) do last[g.id] = g.gain end
+	expect("a busy fight fades the other layers in", last.mus_room_rhythm > 0.3 and last.mus_room_lead > 0.3, true)
+	music.set_state("BOSS")
+	expect("the boss swaps the layers for its own loop", played(m, "mus_boss") == 1 and sfx.is_playing("mus_boss") and not sfx.is_playing("mus_room_pad"), true)
+	music.set_state("DEAD")
+	expect("death plays a sting once", played(m, "mus_dead") == 1 and not sfx.is_playing("mus_boss"), true)
+	music.set_state("DEAD")
+	expect("and not again", played(m, "mus_dead"), 1)
+	music.reset()
+	sfx.reset()
+	sfx.backend, sfx.stop_backend, sfx.gain_backend, sfx.random = nil, nil, nil, math.random
+end
+
+local function check_particles()
+	local p = particles.new({ x = 10, y = 20, vx = 100, vy = -50, life = 0.5, color = { r = 1, g = 1, b = 1 }, alpha = 0.8, scale = 1, end_scale = 3, art = "glow" })
+	expect("a new particle is at full size and strength", particles.scale_now(p) == 1 and near(particles.alpha_now(p), 0.8), true)
+	expect("it lives while it has time", particles.step(p, 0.25), true)
+	expect("it moves with its speed", near(p.x, 35) and near(p.y, 7.5), true)
+	expect("halfway it is bigger and fainter", near(particles.scale_now(p), 2) and near(particles.alpha_now(p), 0.4), true)
+	expect("and dies when the time is up", particles.step(p, 0.25), false)
+	expect("a particle without an end size keeps its size", particles.scale_now(particles.new({ x = 0, y = 0, life = 1, scale = 2 })), 2)
+
+	local seed = 0
+	local function random()
+		seed = (seed * 7 + 3) % 10
+		return seed / 10
+	end
+	local fan = particles.fan(0, 0, { r = 1, g = 1, b = 1 }, 5, 100, 200, 0.3, "glow", 0.3, random)
+	local fast = true
+	for _, q in ipairs(fan) do
+		local speed = math.sqrt(q.vx * q.vx + q.vy * q.vy)
+		if speed < 99.9 or speed > 200.1 then fast = false end
+	end
+	expect("a fan makes the number of sparks asked for, within the speed range", #fan == 5 and fast, true)
+	local pulse = particles.pulse(5, 6, { r = 1, g = 1, b = 1 }, 0.4, "particle_circle", 0.3, 2)
+	expect("a pulse grows in place", pulse.vx == 0 and pulse.scale == 0.3 and pulse.end_scale == 2, true)
+end
+
 local function check_statuses()
 	local e = enemy_at(100, 100)
 	status.apply(e, { "burn" })
@@ -840,6 +969,8 @@ function M.check_skill_data()
 	check_progression()
 	check_infusion()
 	check_combos()
+	check_audio()
+	check_particles()
 end
 
 return M

@@ -34,4 +34,22 @@ images {
 images {
   image: "/assets/art/actors/target_dummy.png"
 }
+images {
+  image: "/assets/art/particles/particle_star.png"
+}
+images {
+  image: "/assets/art/particles/particle_spark.png"
+}
+images {
+  image: "/assets/art/particles/particle_circle.png"
+}
+images {
+  image: "/assets/art/particles/particle_scorch.png"
+}
+images {
+  image: "/assets/art/particles/particle_smoke.png"
+}
+images {
+  image: "/assets/art/particles/particle_flame.png"
+}
 extrude_borders: 2

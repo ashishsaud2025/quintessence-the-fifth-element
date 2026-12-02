@@ -1,5 +1,7 @@
 local enemies = require "src.game.enemies"
+local fx_sys = require "src.systems.fx_sys"
 local level = require "src.game.level"
+local sfx = require "src.core.sfx"
 local visuals = require "src.view.visuals"
 local data = require "src.core.data"
 local L = data.LAYERS
@@ -13,6 +15,8 @@ function M.enemy(self, etype, x, y)
 	local e = enemies.spawn(etype, fx, fy)
 	e.id = visuals.make(def.art, e.x, e.y, L.ENEMY, def.scale)
 	table.insert(self.enemies, e)
+	sfx.play(etype == "boss" and "boss_roar" or "en_spawn", { x = e.x })
+	fx_sys.spawn(self, e.x, e.y)
 	return e
 end
 

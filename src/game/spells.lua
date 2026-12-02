@@ -287,7 +287,10 @@ local function event(fx, enemy, damage, infused)
 		damage = infusion.damage(damage)
 		statuses = infusion.merge_statuses(statuses, infused)
 	end
-	return { enemy = enemy, damage = damage, statuses = statuses, sx = fx.x, sy = fx.y, infused = infused }
+	return {
+		enemy = enemy, damage = damage, statuses = statuses, sx = fx.x, sy = fx.y,
+		infused = infused, elements = fx.elements, color = fx.color,
+	}
 end
 
 local NO_POOLS = {}
