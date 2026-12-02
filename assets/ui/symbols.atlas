@@ -1,0 +1,7 @@
+images { image: "/assets/ui/fire.png" }
+images { image: "/assets/ui/water.png" }
+images { image: "/assets/ui/wind.png" }
+images { image: "/assets/ui/earth.png" }
+images { image: "/assets/ui/dash.png" }
+images { image: "/assets/ui/cauldron.png" }
+extrude_borders: 2

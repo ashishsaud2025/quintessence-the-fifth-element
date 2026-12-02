@@ -1,43 +1,53 @@
 local data = require "src.core.data"
 local rooms = require "src.game.rooms"
-local T = data.TUNING
+local inventory = require "src.game.inventory"
+local skillgen = require "src.core.skillgen"
 
 local M = {}
 
-local function room_text(room)
-	if room.def.altar then return room.def.name end
-	if rooms.is_boss(room.number) then return "Boss: " .. room.def.name end
-	return string.format("Room %d / %d: %s", room.number, T.ROOM_COUNT, room.def.name)
+local function cauldron(self)
+	local c, inv = self.cauldron, self.inventory
+	local preview = skillgen.make(c.ea, c.eb, c.shape, "", self.slots[1].quirk)
+	local relics = {}
+	for _, id in ipairs(data.RELIC_ORDER) do
+		if self.relics[id] then relics[#relics + 1] = data.RELICS[id].name end
+	end
+	return {
+		ea = c.ea, eb = c.eb, shape = c.shape,
+		elements = inv.elements, shapes = inv.shapes, relics = table.concat(relics, "\n"),
+		recipe = preview.compound .. " " .. preview.shape,
+		stats = string.format("Power %d   /   Cooldown %.1fs", preview.power, preview.cooldown),
+		statuses = table.concat(preview.statuses, ", "):gsub("_", " "),
+		available = inventory.can_craft(inv, c.ea, c.eb, c.shape),
+	}
 end
 
--- one flat message per frame; the gui script only redraws what changed
 function M.update(self)
-	local pl = self.player
-	local room = self.room
-
-	local boss_hp, boss_max = 0, 0
-	for _, e in ipairs(self.enemies) do
-		if e.type == "boss" and e.alive then boss_hp, boss_max = e.hp, e.max_hp end
+	local m = { screen = self.state }
+	if self.state == "reward" then
+		m.cards = self.reward
+	elseif self.state == "cauldron" then
+		m.brew = cauldron(self)
+	elseif self.state == "playing" then
+		local pl, room = self.player, self.room
+		m.hp, m.max_hp = pl.hp, pl.max_hp
+		m.room = room.number
+		m.room_title = rooms.is_boss(room.number) and "Boss" or ("Room " .. room.number .. " of " .. data.TUNING.ROOM_COUNT)
+		m.room_name, m.exit_open = room.def.name, room.exit_open
+		m.elements = self.inventory.elements
+		m.boss_hp, m.boss_max = 0, 0
+		for _, e in ipairs(self.enemies) do
+			if e.type == "boss" and e.alive then m.boss_hp, m.boss_max = e.hp, e.max_hp end
+		end
+		m.dash = pl.dash.cd
 	end
-
-	local banner = ""
-	if self.state == "dead" then banner = "YOU DIED" elseif self.state == "won" then banner = "VICTORY" end
-
-	local m = {
-		hp = pl.hp, max_hp = pl.max_hp,
-		banner = banner,
-		dash_cd = pl.dash.cd, dash_cdmax = T.DASH_COOLDOWN,
-		room_text = room_text(room),
-		exit_open = room.exit_open,
-		boss_hp = boss_hp, boss_max = boss_max,
-	}
-	for i, slot in ipairs(self.slots) do
-		local skill = slot.skill
-		m["name" .. i] = skill.compound .. " " .. skill.shape
-		m["quirk" .. i] = skill.quirk
-		m["r" .. i], m["g" .. i], m["b" .. i] = skill.color.r, skill.color.g, skill.color.b
-		m["cd" .. i] = slot.cd
-		m["cdmax" .. i] = skill.cooldown
+	if self.state == "playing" or self.state == "cauldron" then
+		m.slots = {}
+		for i, slot in ipairs(self.slots) do
+			local skill = slot.skill
+			m.slots[i] = { name = skill.compound .. " " .. skill.shape, quirk = skill.quirk,
+				element = skill.elements[1], cd = slot.cd, max = skill.cooldown }
+		end
 	end
 	msg.post("/hud#gui", "state", m)
 end

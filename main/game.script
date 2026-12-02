@@ -35,17 +35,39 @@ function init(self)
 	self.particles = {}
 
 	audio.install()
+	self.state = "title"
+end
+
+local function start(self)
 	run.new_run(self)
+	if self.player_id then return end
 	self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
 	self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
 		{ r = 1, g = 1, b = 0.4 })
 end
 
 function on_input(self, action_id, action)
-	input_sys.handle(self, action_id, action)
+	if self.state == "playing" or not action_id or action.released then
+		input_sys.handle(self, action_id, action)
+	elseif action.pressed then
+		msg.post("/hud#gui", "menu_input", { key = action_id, x = action.x, y = action.y, screen = self.state })
+	end
+end
+
+function on_message(self, id, m)
+	if id ~= hash("menu_action") or self.state ~= m.screen then return end
+	if m.command == "hall" then
+		self.state = "title"
+	elseif self.state == "title" or self.state == "dead" or self.state == "won" then
+		start(self)
+	else
+		reward_sys.handle(self, hash(m.command), { pressed = true })
+	end
+	hud_sys.update(self)
 end
 
 function update(self, dt)
+	if self.state == "title" then return end
 	audio_sys.update(self, dt)
 	fx_sys.update(self, dt)
 	if self.state ~= "playing" then return end

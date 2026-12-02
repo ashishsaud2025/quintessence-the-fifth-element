@@ -1,111 +1,315 @@
-local HP_W, HP_H = 220, 16
-local HP_X, HP_Y = 20, 612
-local BOSS_W, BOSS_H = 300, 14
-local ICON, GAP = 56, 12
-local SLOT_Y = 20
-local KEYS = { "Q", "R" }
-local WHITE = vmath.vector4(1, 1, 1, 1)
+local data = require "src.core.data"
 
-local function box(x, y, w, h, color, pivot)
-	local node = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(w, h, 0))
+local function rgb(hex)
+	return vmath.vector4(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255,
+		tonumber(hex:sub(5, 6), 16) / 255, 1)
+end
+
+local ink, grid, panel = rgb("120e0d"), rgb("1c1613"), rgb("1d1714")
+local ivory, muted, gold = rgb("eadfc6"), rgb("b3a487"), rgb("c79a4a")
+local brass, inset, red = rgb("6b5230"), rgb("46341f"), rgb("d8504d")
+local colors = { fire = rgb("ff6a3d"), water = rgb("4a90ff"), wind = rgb("d6f0e6"), earth = rgb("b9843a") }
+local keys = { "Q", "R", "Space" }
+local slot_actions = { "skill_1", "skill_2" }
+local function title_case(s) return s:sub(1, 1):upper() .. s:sub(2) end
+
+-- Coordinates follow the reference's 960 x 640 artboard, measured from its top edge.
+local function box(self, x, y, w, h, color)
+	local node = gui.new_box_node(vmath.vector3(x, 640 - y, 0), vmath.vector3(w, h, 0))
+	gui.set_parent(node, self.root)
 	gui.set_color(node, color)
-	gui.set_pivot(node, pivot or gui.PIVOT_CENTER)
 	return node
 end
 
-local function label(x, y, text, pivot, scale)
-	local node = gui.new_text_node(vmath.vector3(x, y, 0), text)
-	gui.set_font(node, "default")
-	gui.set_pivot(node, pivot or gui.PIVOT_CENTER)
+local function label(self, x, y, text, size, color, display, pivot)
+	local node = gui.new_text_node(vmath.vector3(x, 640 - y, 0), text)
+	gui.set_parent(node, self.root)
+	gui.set_font(node, display and "display" or "body")
+	local scale = size / (display and 80 or 32)
 	gui.set_scale(node, vmath.vector3(scale, scale, 1))
+	gui.set_color(node, color or ivory)
+	gui.set_pivot(node, pivot or gui.PIVOT_CENTER)
 	return node
 end
 
-local function set_text(self, key, node, text)
-	if self.shown[key] ~= text then
-		self.shown[key] = text
-		gui.set_text(node, text)
+local function frame(self, x, y, w, h, double)
+	local node = box(self, x, y, w, h, brass)
+	box(self, x, y, w - 2, h - 2, panel)
+	if double then
+		box(self, x, y, w - 10, h - 10, inset)
+		box(self, x, y, w - 12, h - 12, panel)
+	end
+	return node
+end
+
+local function icon(self, x, y, w, h, id, color)
+	local node = box(self, x, y, w, h, color or ivory)
+	gui.set_texture(node, "symbols")
+	gui.play_flipbook(node, hash(id))
+	return node
+end
+
+local function seal(self, x, y, size, id)
+	local color = colors[id] or gold
+	for i = 0, 1 do
+		local diameter = size - 2 * i
+		local n = gui.new_pie_node(vmath.vector3(x, 640 - y, 0), vmath.vector3(diameter, diameter, 0))
+		gui.set_parent(n, self.root)
+		gui.set_perimeter_vertices(n, 64)
+		gui.set_color(n, i == 0 and color or ink)
+	end
+	if colors[id] then
+		icon(self, x, y, size / 2, size / 2, id, color)
+	else
+		label(self, x, y, data.SHAPES[id] and data.SHAPES[id].name or "*", size / 3, gold, true)
 	end
 end
 
-local function make_slot(index, key)
-	local left = HP_X + (index - 1) * (ICON + GAP)
-	local cx, cy = left + ICON / 2, SLOT_Y + ICON / 2
-	box(cx, cy, ICON, ICON, vmath.vector4(0.05, 0.05, 0.08, 0.75))
-	local slot = {
-		icon = box(cx, cy, ICON - 10, ICON - 10, WHITE),
-		cover = box(cx, SLOT_Y + 5, ICON - 10, 0, vmath.vector4(0, 0, 0, 0.65), gui.PIVOT_S),
-		time = label(cx, cy, "", gui.PIVOT_CENTER, 1),
-		name = label(left, SLOT_Y + ICON + 12, "", gui.PIVOT_W, 0.6),
-		quirk = label(left, SLOT_Y + ICON + 26, "", gui.PIVOT_W, 0.5),
-	}
-	label(left + 6, SLOT_Y + ICON - 8, key, gui.PIVOT_W, 0.8)
-	return slot
+local function control(self, node, command, key)
+	self.controls[#self.controls + 1] = { node = node, command = command, key = key and hash(key) }
 end
 
-local function show_cooldown(self, key, slot, cd, cdmax)
-	local left = math.max(0, math.min(1, cd / cdmax))
-	gui.set_size(slot.cover, vmath.vector3(ICON - 10, (ICON - 10) * left, 0))
-	set_text(self, "time" .. key, slot.time, cd > 0 and string.format("%.1f", cd) or "")
+local function button(self, x, y, w, text, command, key, primary)
+	local node = frame(self, x, y, w, 48)
+	if primary then box(self, x, y, w - 2, 46, gold) end
+	label(self, x, y, text, 22, primary and ink or ivory, true)
+	control(self, node, command, key)
+end
+
+local function background(self, lined)
+	box(self, 480, 320, 960, 640, ink)
+	if lined then
+		for x = 0, 960, 48 do box(self, x, 320, 1, 640, grid) end
+		for y = 0, 640, 48 do box(self, 480, y, 960, 1, grid) end
+	end
+end
+
+local function hall(self)
+	background(self, true)
+	for i, id in ipairs(data.ELEMENT_ORDER) do seal(self, 480 + (i - 2.5) * 68, 79, 52, id) end
+	label(self, 480, 165, "Quintessence", 88, ivory, true)
+	label(self, 480, 226, "T H E   F I F T H   E L E M E N T", 23, gold, true)
+	label(self, 480, 269, "Mix two elements. Pick a shape. Survive.", 19, muted)
+	button(self, 480, 341, 280, "Begin the Descent", "start", "restart", true)
+	button(self, 480, 402, 280, "Combos", "combos")
+	button(self, 480, 463, 280, "Settings", "settings")
+	button(self, 480, 524, 280, "Credits", "credits")
+	label(self, 480, 616, "Ashish Saud & Avinash Joshi", 15, muted)
+end
+
+local function hall_page(self, page)
+	background(self, true)
+	label(self, 480, 102, title_case(page), 48, ivory, true)
+	if page == "credits" then
+		label(self, 480, 300, "Ashish Saud & Avinash Joshi", 30, gold, true)
+	elseif page == "settings" then
+		button(self, 480, 260, 280, self.muted and "Sound   /   Off" or "Sound   /   On", "mute")
+		label(self, 480, 356, "WASD   Move       Mouse   Aim and fire", 21, muted)
+		label(self, 480, 391, "Q / R   Cast spells       Space   Dash", 21, muted)
+	else
+		local row = 0
+		for _, key in ipairs(self.compounds) do
+			local a, b = key:match("(%w+)%+(%w+)")
+			local x, y = 270 + math.floor(row / 5) * 420, 196 + row % 5 * 60
+			label(self, x, y, title_case(a) .. " + " .. title_case(b), 18, muted)
+			label(self, x, y + 22, data.COMPOUNDS[key].name, 23, gold, true)
+			row = row + 1
+		end
+	end
+	button(self, 480, 550, 280, "Return to the Hall", "back", "restart", true)
+end
+
+local function reward(self, m)
+	background(self, true)
+	label(self, 480, 100, "Choose Your Boon", 48, ivory, true)
+	for i, card in ipairs(m.cards) do
+		local x = 480 + (i - 2) * 244
+		local node = frame(self, x, 328, 220, 330, true)
+		local shape = data.SHAPES[card.id]
+		local name = card.name or (shape and shape.name) or (title_case(card.id) .. " Essence")
+		local desc = card.desc or (shape and shape.blurb) or data.ELEMENTS[card.id].desc
+		seal(self, x, 238, 84, card.id)
+		label(self, x, 313, name, 23, ivory, true)
+		label(self, x, 350, card.kind:upper(), 16, gold)
+		local text = label(self, x, 398, desc, 19, muted)
+		gui.set_size(text, vmath.vector3(184 * 32 / 19, 80, 0))
+		gui.set_line_break(text, true)
+		label(self, x, 458, tostring(i), 21, gold, true)
+		control(self, node, "pick_" .. i, "pick_" .. i)
+	end
+	label(self, 480, 545, "Take one. The others fade.", 18, muted)
+end
+
+local function brewing(self, m)
+	local c = m.brew
+	background(self)
+	label(self, 480, 41, "The Cauldron", 42, ivory, true)
+	label(self, 480, 81, "Choose two elements and a shape to brew a spell.", 18, muted)
+	frame(self, 128, 334, 216, 448, true)
+	local function inventory_rows(order, counts, y, heading)
+		label(self, 43, y, heading, 23, gold, true, gui.PIVOT_W)
+		for i, id in ipairs(order) do
+			local yy = y + i * 32
+			if colors[id] then icon(self, 52, yy, 19, 19, id, colors[id]) end
+			label(self, colors[id] and 73 or 44, yy, data.SHAPES[id] and data.SHAPES[id].name or title_case(id),
+				19, ivory, false, gui.PIVOT_W)
+			label(self, 205, yy, tostring(counts[id]), 19, muted)
+		end
+	end
+	inventory_rows(data.ELEMENT_ORDER, c.elements, 150, "Elements")
+	inventory_rows(data.SHAPE_ORDER, c.shapes, 329, "Shapes")
+	icon(self, 503, 183, 190, 133, "cauldron", vmath.vector4(1, 1, 1, 1))
+	for i, id in ipairs({ c.ea, c.eb, c.shape }) do
+		local x = 503 + (i - 2) * 154
+		local n = frame(self, x, 317, 136, 118)
+		seal(self, x, 296, 48, id)
+		label(self, x, 338, data.SHAPES[id] and "Shape" or title_case(id), 18)
+		label(self, x, 360, tostring(i) .. "   Cycle", 14, muted)
+		control(self, n, "pick_" .. i, "pick_" .. i)
+		if i < 3 then label(self, x + 77, 317, "+", 20, gold) end
+	end
+	frame(self, 503, 475, 460, 155, true)
+	label(self, 503, 431, c.recipe, 28, ivory, true)
+	label(self, 503, 465, c.stats, 19, muted)
+	label(self, 503, 494, title_case(c.statuses), 18, muted)
+	label(self, 503, 526, c.available and "Choose a slot to brew" or "Not enough ingredients", 18, c.available and gold or red)
+	frame(self, 848, 182, 184, 144)
+	label(self, 848, 136, "Relics", 22, gold, true)
+	label(self, 848, 195, c.relics ~= "" and c.relics or "None", 16, muted)
+	for i, slot in ipairs(m.slots) do
+		local y = 337 + (i - 1) * 150
+		local n = frame(self, 848, y, 184, 132, true)
+		label(self, 848, y - 34, keys[i] .. "   /   Slot " .. i, 19, gold, true)
+		label(self, 848, y, slot.name, 20)
+		label(self, 848, y + 29, slot.quirk, 16, muted)
+		control(self, n, slot_actions[i], slot_actions[i])
+	end
+	button(self, 480, 601, 240, "Done   [Enter]", "restart", "restart", true)
+end
+
+local function meter(self, x, y, w, h, color)
+	local node = box(self, x, y, w, h, color)
+	gui.set_pivot(node, gui.PIVOT_W)
+	return node
+end
+
+local function hud(self, m)
+	frame(self, 160, 39, 288, 54)
+	label(self, 26, 26, "H E A L T H", 15, muted, false, gui.PIVOT_W)
+	self.hp_text = label(self, 293, 26, "", 17, ivory, false, gui.PIVOT_E)
+	box(self, 160, 51, 268, 12, inset)
+	self.hp = meter(self, 26, 51, 268, 12, red)
+	frame(self, 480, 39, 220, 54)
+	label(self, 480, 28, m.room_title, 24, ivory, true)
+	self.room_name = label(self, 480, 53, "", 16, muted)
+	self.boss_bg = box(self, 480, 78, 218, 8, panel)
+	self.boss = meter(self, 372, 78, 216, 6, red)
+	self.ingredients = {}
+	for i, id in ipairs(data.ELEMENT_ORDER) do
+		local x = 760 + (i - 1) * 52
+		frame(self, x, 39, 44, 44)
+		self.ingredients[id] = icon(self, x, 35, 25, 25, id, colors[id])
+		label(self, x + 13, 51, tostring(m.elements[id]), 14, muted)
+	end
+	self.slots = {}
+	for i, key in ipairs(keys) do
+		local x = 480 + (i - 2) * 144
+		frame(self, x, 583, 136, 78)
+		local slot = m.slots[i]
+		icon(self, x - 39, 564, 25, 25, slot and slot.element or "dash", slot and colors[slot.element] or ivory)
+		label(self, x + 45, 564, key, 16, gold)
+		label(self, x, 588, slot and slot.name or "Dash", 19, ivory, true)
+		label(self, x, 609, slot and slot.quirk or "", 15, muted)
+		self.slots[i] = {
+			time = label(self, x, 564, "", 16, muted),
+			fill = meter(self, x - 66, 621, 0, 2, gold),
+		}
+	end
+end
+
+local function changed(self, node, text)
+	if self.shown[node] ~= text then
+		gui.set_text(node, text)
+		self.shown[node] = text
+	end
+end
+
+local function refresh_hud(self, m)
+	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
+	gui.set_size(self.hp, vmath.vector3(268 * math.max(0, math.min(1, m.hp / m.max_hp)), 12, 0))
+	changed(self, self.room_name, m.exit_open and "The exit is open" or m.room_name)
+	gui.set_enabled(self.boss, m.boss_max > 0)
+	gui.set_enabled(self.boss_bg, m.boss_max > 0)
+	if m.boss_max > 0 then
+		gui.set_size(self.boss, vmath.vector3(216 * math.max(0, m.boss_hp / m.boss_max), 6, 0))
+	end
+	for id, n in pairs(self.ingredients) do
+		local c = colors[id]
+		gui.set_color(n, vmath.vector4(c.x, c.y, c.z, m.elements[id] > 0 and 1 or 0.35))
+	end
+	for i, nodes in ipairs(self.slots) do
+		local slot = m.slots[i]
+		local cd, max = m.dash, data.TUNING.DASH_COOLDOWN
+		if slot then cd, max = slot.cd, slot.max end
+		changed(self, nodes.time, cd > 0 and string.format("%.1f", cd) or "")
+		gui.set_size(nodes.fill, vmath.vector3(132 * (1 - math.min(1, math.max(0, cd / max))), 2, 0))
+	end
+end
+
+local function ending(self, won)
+	background(self, true)
+	label(self, 480, 214, won and "Victory" or "You Fell", 68, won and gold or red, true)
+	label(self, 480, 301, won and "The Archmage's Sanctum is clear." or "The Dungeon of Lucas keeps its secrets.\nValerie still waits.", 22, muted)
+	button(self, 480, 387, 280, won and "Play Again" or "Try Again", "start", "restart", true)
+	button(self, 480, 450, 280, "Return to the Hall", "hall")
+end
+
+local function draw(self, m)
+	if self.root then gui.delete_node(self.root) end
+	self.root = gui.new_box_node(vmath.vector3(), vmath.vector3())
+	self.controls, self.shown = {}, {}
+	self.screen, self.room = m.screen, m.room
+	if m.screen == "title" then
+		if self.page then hall_page(self, self.page) else hall(self) end
+	elseif m.screen == "playing" then hud(self, m)
+	elseif m.screen == "reward" then reward(self, m)
+	elseif m.screen == "cauldron" then brewing(self, m)
+	else ending(self, m.screen == "won") end
 end
 
 function init(self)
-	self.shown = {}
-
-	box(HP_X, HP_Y, HP_W + 4, HP_H + 4, vmath.vector4(0, 0, 0, 0.6), gui.PIVOT_W)
-	self.hp_fill = box(HP_X + 2, HP_Y, HP_W, HP_H, vmath.vector4(0.8, 0.15, 0.15, 1), gui.PIVOT_W)
-	self.hp_text = label(HP_X + 8, HP_Y, "", gui.PIVOT_W, 0.8)
-
-	self.room = label(480, 618, "", gui.PIVOT_CENTER, 0.8)
-	self.exit = label(480, 596, "The exit is open", gui.PIVOT_CENTER, 0.7)
-	gui.set_enabled(self.exit, false)
-
-	self.boss_back = box(480, 570, BOSS_W + 4, BOSS_H + 4, vmath.vector4(0, 0, 0, 0.6))
-	self.boss_fill = box(480 - BOSS_W / 2, 570, BOSS_W, BOSS_H, vmath.vector4(0.7, 0.1, 0.5, 1), gui.PIVOT_W)
-	gui.set_enabled(self.boss_back, false)
-	gui.set_enabled(self.boss_fill, false)
-
-	self.slots = {}
-	for i = 1, #KEYS do
-		self.slots[i] = make_slot(i, KEYS[i])
-	end
-	self.dash = make_slot(#KEYS + 1, "Space")
-	gui.set_color(self.dash.icon, vmath.vector4(0.8, 0.8, 0.9, 1))
-	set_text(self, "dash_name", self.dash.name, "Dash")
-
-	self.banner = label(480, 350, "", gui.PIVOT_CENTER, 2)
-	self.restart = label(480, 310, "Press Enter to restart", gui.PIVOT_CENTER, 0.9)
-	gui.set_enabled(self.banner, false)
-	gui.set_enabled(self.restart, false)
+	self.compounds = {}
+	for key in pairs(data.COMPOUNDS) do table.insert(self.compounds, key) end
+	table.sort(self.compounds)
+	draw(self, { screen = "title" })
 end
 
-function on_message(self, message_id, m)
-	if message_id ~= hash("state") then return end
-
-	local ratio = math.max(0, math.min(1, m.hp / m.max_hp))
-	gui.set_size(self.hp_fill, vmath.vector3(HP_W * ratio, HP_H, 0))
-	set_text(self, "hp", self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
-	set_text(self, "room", self.room, m.room_text)
-	gui.set_enabled(self.exit, m.exit_open)
-
-	local boss = m.boss_max > 0
-	gui.set_enabled(self.boss_back, boss)
-	gui.set_enabled(self.boss_fill, boss)
-	if boss then
-		gui.set_size(self.boss_fill, vmath.vector3(BOSS_W * math.max(0, m.boss_hp / m.boss_max), BOSS_H, 0))
+local function activate(self, command)
+	if command == "mute" then
+		self.muted = not self.muted
+		sound.set_group_gain(hash("master"), self.muted and 0 or 1)
+	elseif command == "back" then
+		self.page = nil
+	elseif command == "credits" or command == "combos" or command == "settings" then
+		self.page = command
+	else
+		self.page = nil
+		msg.post("/game#script", "menu_action", { screen = self.screen, command = command })
+		return
 	end
+	draw(self, { screen = "title" })
+end
 
-	for i, s in ipairs(self.slots) do
-		local cd = m["cd" .. i]
-		show_cooldown(self, i, s, cd, m["cdmax" .. i])
-		gui.set_color(s.icon, vmath.vector4(m["r" .. i], m["g" .. i], m["b" .. i], cd > 0 and 0.5 or 1))
-		set_text(self, "name" .. i, s.name, m["name" .. i])
-		set_text(self, "quirk" .. i, s.quirk, m["quirk" .. i])
+function on_message(self, id, m)
+	if id == hash("state") then
+		if m.screen ~= "playing" or self.screen ~= m.screen or self.room ~= m.room then draw(self, m) end
+		if m.screen == "playing" then refresh_hud(self, m) end
+	elseif id == hash("menu_input") and m.screen == self.screen then
+		for _, c in ipairs(self.controls) do
+			if m.key == c.key or (m.key == hash("basic") and gui.pick_node(c.node, m.x, m.y)) then
+				activate(self, c.command)
+				break
+			end
+		end
 	end
-	show_cooldown(self, "dash", self.dash, m.dash_cd, m.dash_cdmax)
-
-	local showing = m.banner ~= ""
-	set_text(self, "banner", self.banner, m.banner)
-	gui.set_enabled(self.banner, showing)
-	gui.set_enabled(self.restart, showing)
 end
