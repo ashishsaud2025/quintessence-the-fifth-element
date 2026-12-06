@@ -22,7 +22,9 @@ function M.new_run(self)
 
 	self.slots = {}
 	for i, recipe in ipairs(data.LOADOUT) do
-		self.slots[i] = spells.new_slot(skillgen.make(recipe[1], recipe[2], recipe[3], "", recipe[4]), recipe[4])
+		local a, b = recipe[1], recipe[2]
+		if i == 1 and self.primary_element then a, b = self.primary_element, self.primary_element end
+		self.slots[i] = spells.new_slot(skillgen.make(a, b, recipe[3], "", recipe[4]), recipe[4])
 	end
 
 	self.player = player.new(0, 0)

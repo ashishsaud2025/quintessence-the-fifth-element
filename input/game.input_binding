@@ -46,3 +46,15 @@ mouse_trigger {
   input: MOUSE_BUTTON_1
   action: "basic"
 }
+text_trigger {
+  input: TEXT
+  action: "name_text"
+}
+key_trigger {
+  input: KEY_BACKSPACE
+  action: "erase"
+}
+key_trigger {
+  input: KEY_4
+  action: "pick_4"
+}

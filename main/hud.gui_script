@@ -1,4 +1,5 @@
 local data = require "src.core.data"
+local story = require "src.core.story"
 
 local function rgb(hex)
 	return vmath.vector4(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255,
@@ -264,12 +265,39 @@ local function ending(self, won)
 	button(self, 480, 450, 280, "Return to the Hall", "hall")
 end
 
+local function journey(self)
+	background(self, true)
+	if self.step == "name" then
+		label(self, 480, 202, "What is your name?", 46, gold, true)
+		frame(self, 480, 317, 510, 68)
+		self.name_node = label(self, 480, 317, self.wizard .. "_", 29)
+		button(self, 480, 445, 260, "Continue   [Enter]", "confirm_name", "restart", true)
+	elseif self.step == "loading" then
+		label(self, 480, 320, "Entering the Lantern Hall…", 40, gold, true)
+	elseif self.step == "story" then
+		local page = self.pages[self.page_number]
+		label(self, 480, 132, page.title, 43, gold, true)
+		label(self, 480, 314, page.body, 25)
+		button(self, 480, 534, 260, "Continue   [Enter]", "advance", "restart", true)
+	elseif self.step == "element" then
+		label(self, 480, 142, "Choose your primary element", 44, gold, true)
+		label(self, 480, 205, "Your choice becomes your starting bolt on Q.", 23, muted)
+		for i, id in ipairs(data.ELEMENT_ORDER) do
+			local x = 150 + (i - 1) * 220
+			seal(self, x, 315, 76, id)
+			button(self, x, 406, 196, title_case(id) .. "   [" .. i .. "]", id, "pick_" .. i)
+			label(self, x, 462, data.ELEMENTS[id].desc, 22, muted)
+		end
+	end
+end
+
 local function draw(self, m)
 	if self.root then gui.delete_node(self.root) end
 	self.root = gui.new_box_node(vmath.vector3(), vmath.vector3())
 	self.controls, self.shown = {}, {}
 	self.screen, self.room = m.screen, m.room
-	if m.screen == "title" then
+	if self.step then journey(self)
+	elseif m.screen == "title" then
 		if self.page then hall_page(self, self.page) else hall(self) end
 	elseif m.screen == "playing" then hud(self, m)
 	elseif m.screen == "reward" then reward(self, m)
@@ -278,6 +306,7 @@ local function draw(self, m)
 end
 
 function init(self)
+	self.wizard = ""
 	self.compounds = {}
 	for key in pairs(data.COMPOUNDS) do table.insert(self.compounds, key) end
 	table.sort(self.compounds)
@@ -285,7 +314,29 @@ function init(self)
 end
 
 local function activate(self, command)
-	if command == "mute" then
+	if command == "start" then
+		self.step = self.screen == "title" and "name" or "element"
+	elseif command == "confirm_name" then
+		self.wizard = self.wizard:match("^%s*(.-)%s*$")
+		if self.wizard == "" then gui.set_text(self.name_node, "_"); return end
+		self.step = "loading"
+		timer.delay(0.6, false, function()
+			self.pages, self.page_number = story.intro(self.wizard), 1
+			self.step = "story"
+			draw(self, { screen = self.screen })
+		end)
+	elseif command == "advance" then
+		self.page_number = self.page_number + 1
+		if self.page_number > #self.pages then
+			self.pages = nil
+			self.step = nil
+			if self.screen == "title" then self.step = "element" end
+		end
+	elseif self.step == "element" and data.ELEMENTS[command] then
+		self.step = nil
+		msg.post("/game#script", "menu_action", { screen = self.screen, command = "start", element = command })
+		return
+	elseif command == "mute" then
 		self.muted = not self.muted
 		sound.set_group_gain(hash("master"), self.muted and 0 or 1)
 	elseif command == "back" then
@@ -297,14 +348,34 @@ local function activate(self, command)
 		msg.post("/game#script", "menu_action", { screen = self.screen, command = command })
 		return
 	end
-	draw(self, { screen = "title" })
+	draw(self, { screen = self.screen })
 end
 
 function on_message(self, id, m)
 	if id == hash("state") then
+		if m.screen == "won" and self.screen ~= "won" then
+			self.pages = story.chest_pages()
+			table.insert(self.pages, story.ENDING[1])
+			self.step, self.page_number = "story", 1
+		end
 		if m.screen ~= "playing" or self.screen ~= m.screen or self.room ~= m.room then draw(self, m) end
 		if m.screen == "playing" then refresh_hud(self, m) end
+	elseif id == hash("name_text") and self.step == "name" then
+		local count = 0
+		local name = {}
+		for char in (self.wizard .. m.text:gsub("%c", "")):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+			if count == 24 then break end
+			count = count + 1
+			name[count] = char
+		end
+		self.wizard = table.concat(name)
+		gui.set_text(self.name_node, self.wizard .. "_")
 	elseif id == hash("menu_input") and m.screen == self.screen then
+		if self.step == "name" and m.key == hash("erase") then
+			self.wizard = self.wizard:gsub("[^\128-\191][\128-\191]*$", "")
+			gui.set_text(self.name_node, self.wizard .. "_")
+			return
+		end
 		for _, c in ipairs(self.controls) do
 			if m.key == c.key or (m.key == hash("basic") and gui.pick_node(c.node, m.x, m.y)) then
 				activate(self, c.command)
