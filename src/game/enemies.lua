@@ -80,6 +80,7 @@ function BEHAVIOURS.charger(e, t, world, dt, out, stunned)
 		if distance(ox, oy, e.x, e.y) < t.charge_speed * dt * 0.3 and e.charge_time > 0.05 then
 			e.charge_time = 0
 			status.apply(e, { "stun" })
+			out.sound = "en_wall_stun"
 		end
 		if e.charge_time <= 0 then
 			e.charging = false
@@ -92,6 +93,7 @@ function BEHAVIOURS.charger(e, t, world, dt, out, stunned)
 		e.windup = e.windup - dt
 		if e.windup <= 0 then
 			e.windup = 0
+			out.sound = "en_charge"
 			aim_charge(e, world.player)
 			e.charging = true
 			e.charge_time = t.charge_time
@@ -102,6 +104,7 @@ function BEHAVIOURS.charger(e, t, world, dt, out, stunned)
 	e.charge_timer = e.charge_timer - dt
 	if e.charge_timer <= 0 and not stunned then
 		e.windup = t.windup
+		out.sound = "en_charge_windup"
 		return true
 	end
 	return false
@@ -113,6 +116,7 @@ function BEHAVIOURS.slinger(e, t, world, dt, out, stunned, blinded)
 	e.shoot_timer = e.shoot_timer - dt
 	if e.shoot_timer <= 0 and level.los(world.level, e.x, e.y, pl.x, pl.y, 4) then
 		e.shoot_timer = t.shot_gap
+		out.sound = "en_slinger_shot"
 		out[#out + 1] = { kind = "bolt", x = e.x, y = e.y, tx = pl.x, ty = pl.y, speed = t.bolt_speed, damage = t.bolt_damage }
 	end
 	return false
@@ -125,6 +129,7 @@ function BEHAVIOURS.boss(e, t, world, dt, out)
 		e.pattern_timer = t.pattern_gap
 		e.pattern = e.pattern % 3 + 1
 		if e.pattern == 1 then
+			out.sound = "boss_ring"
 			for k = 0, t.ring_bolts - 1 do
 				local a = k * 2 * math.pi / t.ring_bolts
 				out[#out + 1] = {
@@ -134,6 +139,7 @@ function BEHAVIOURS.boss(e, t, world, dt, out)
 				}
 			end
 		elseif e.pattern == 2 then
+			out.sound = "boss_charge"
 			aim_charge(e, world.player)
 			e.charging = true
 			e.charge_time = t.charge_time

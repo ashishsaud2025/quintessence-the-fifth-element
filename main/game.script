@@ -1,5 +1,6 @@
 local data = require "src.core.data"
 local visuals = require "src.view.visuals"
+local sfx = require "src.core.sfx"
 local audio = require "src.view.audio"
 local audio_sys = require "src.systems.audio_sys"
 local fx_sys = require "src.systems.fx_sys"
@@ -35,6 +36,7 @@ function init(self)
 	self.particles = {}
 
 	audio.install()
+	sfx.play("state_title")
 	self.state = "title"
 end
 
@@ -57,9 +59,12 @@ end
 function on_message(self, id, m)
 	if id ~= hash("menu_action") or self.state ~= m.screen then return end
 	if m.command == "hall" then
+		sfx.stop("pl_lowhp")
+		sfx.play("state_title")
 		self.state = "title"
 	elseif self.state == "title" or self.state == "dead" or self.state == "won" then
 		start(self)
+		sfx.play("ui_click")
 	else
 		reward_sys.handle(self, hash(m.command), { pressed = true })
 	end

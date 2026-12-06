@@ -44,6 +44,13 @@ function M.update(self, dt)
 	end
 	music.update(dt)
 
+	local pl = self.player
+	if playing and pl.hp > 0 and pl.hp < pl.max_hp * 0.3 then
+		if not sfx.is_playing("pl_lowhp") then sfx.play("pl_lowhp", { gain = 0.5 }) end
+	elseif sfx.is_playing("pl_lowhp") then
+		sfx.stop("pl_lowhp")
+	end
+
 	sfx.loop_set("pool", playing and count(self, "puddle") or 0)
 	sfx.loop_set("orbit", playing and count(self, "orbit") or 0)
 end

@@ -274,3 +274,51 @@ components {
   id: "mus_win"
   component: "/assets/music/mus_win.sound"
 }
+components {
+  id: "boss_charge"
+  component: "/assets/sfx/boss_charge.sound"
+}
+components {
+  id: "boss_ring"
+  component: "/assets/sfx/boss_ring.sound"
+}
+components {
+  id: "en_brute_stomp"
+  component: "/assets/sfx/en_brute_stomp.sound"
+}
+components {
+  id: "en_charge"
+  component: "/assets/sfx/en_charge.sound"
+}
+components {
+  id: "en_charge_windup"
+  component: "/assets/sfx/en_charge_windup.sound"
+}
+components {
+  id: "en_wall_stun"
+  component: "/assets/sfx/en_wall_stun.sound"
+}
+components {
+  id: "pl_lowhp"
+  component: "/assets/sfx/pl_lowhp.sound"
+}
+components {
+  id: "state_dead"
+  component: "/assets/sfx/state_dead.sound"
+}
+components {
+  id: "state_title"
+  component: "/assets/sfx/state_title.sound"
+}
+components {
+  id: "state_win"
+  component: "/assets/sfx/state_win.sound"
+}
+components {
+  id: "ui_cauldron_loop"
+  component: "/assets/sfx/ui_cauldron_loop.sound"
+}
+components {
+  id: "ui_hover"
+  component: "/assets/sfx/ui_hover.sound"
+}

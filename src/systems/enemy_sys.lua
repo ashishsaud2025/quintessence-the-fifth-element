@@ -16,7 +16,6 @@ local function apply_request(self, r)
 		local b = combat.new_enemy_bolt(r.x, r.y, r.tx, r.ty, r.speed, r.damage)
 		b.id = visuals.make_enemy_bolt(b)
 		table.insert(self.enemy_bolts, b)
-		sfx.play("en_slinger_shot", { x = r.x })
 	elseif r.kind == "summon" then
 		sfx.play("boss_summon", { x = r.x })
 		spawn.enemy(self, r.etype, r.x, r.y)
@@ -32,7 +31,9 @@ function M.update(self, dt)
 	for i = #self.enemies, 1, -1 do
 		local e = self.enemies[i]
 		if e.alive then
-			for _, r in ipairs(enemies.update(e, world, dt)) do
+			local requests = enemies.update(e, world, dt)
+			if requests.sound then sfx.play(requests.sound, { x = e.x }) end
+			for _, r in ipairs(requests) do
 				apply_request(self, r)
 			end
 			e.flash_timer = math.max(0, e.flash_timer - dt)

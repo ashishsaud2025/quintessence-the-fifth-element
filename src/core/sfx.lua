@@ -46,12 +46,15 @@ define({ "qk_split", "qk_repeat", "qk_trail", "qk_big", "qk_cost" },
 	{ gain = 0.62, min_gap = 0.05, max_voices = 1, bus = "sfx", dur = 0.35 })
 define({ "loop_pool", "loop_orbit" }, { gain = 1.0, max_voices = 1, bus = "sfx", loop = true })
 define({ "pl_hurt", "pl_dash", "pl_die", "pl_heal" }, { gain = 0.78, min_gap = 0.05, max_voices = 2, bus = "sfx", dur = 0.5 })
-define({ "en_spawn", "en_hit", "en_die", "en_slinger_shot", "en_splitter_pop" },
+define({ "en_spawn", "en_hit", "en_die", "en_slinger_shot", "en_splitter_pop",
+	"en_brute_stomp", "en_charge_windup", "en_charge", "en_wall_stun" },
 	{ gain = 0.65, min_gap = 0.05, max_voices = 3, pitch_var = 0.02, bus = "sfx", dur = 0.45 })
-define({ "boss_roar", "boss_summon", "boss_die" }, { gain = 0.88, min_gap = 0.12, max_voices = 1, bus = "sfx", dur = 1.2 })
-define({ "ui_card", "ui_pick", "ui_craft", "ui_craft_bad", "ui_click" },
+define({ "boss_roar", "boss_ring", "boss_charge", "boss_summon", "boss_die" }, { gain = 0.88, min_gap = 0.12, max_voices = 1, bus = "sfx", dur = 1.2 })
+define({ "ui_hover", "ui_card", "ui_pick", "ui_craft", "ui_craft_bad", "ui_click" },
 	{ gain = 0.52, min_gap = 0.06, max_voices = 2, bus = "sfx", dur = 0.3 })
-define({ "room_clear" }, { gain = 0.75, min_gap = 0.2, max_voices = 1, bus = "sfx", dur = 1.6 })
+define({ "pl_lowhp" }, { gain = 0.55, max_voices = 1, bus = "sfx", loop = true })
+define({ "ui_cauldron_loop" }, { gain = 0.45, max_voices = 1, bus = "sfx", loop = true })
+define({ "room_clear", "state_title", "state_win", "state_dead" }, { gain = 0.75, min_gap = 0.2, max_voices = 1, bus = "sfx", dur = 1.6 })
 define({ "rx_steam", "rx_flare", "rx_whirl", "rx_bog", "fusion", "relic_get" },
 	{ gain = 0.72, min_gap = 0.08, max_voices = 2, pitch_var = 0.01, bus = "sfx", dur = 0.6 })
 define({ "mus_room_pad", "mus_room_rhythm", "mus_room_lead", "mus_boss" },

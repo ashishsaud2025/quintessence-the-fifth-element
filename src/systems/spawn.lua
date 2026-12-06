@@ -15,7 +15,9 @@ function M.enemy(self, etype, x, y)
 	local e = enemies.spawn(etype, fx, fy)
 	e.id = visuals.make(def.art, e.x, e.y, L.ENEMY, def.scale)
 	table.insert(self.enemies, e)
-	sfx.play(etype == "boss" and "boss_roar" or "en_spawn", { x = e.x })
+	sfx.play("en_spawn", { x = e.x })
+	if etype == "boss" then sfx.play("boss_roar", { x = e.x }) end
+	if etype == "brute" then sfx.play("en_brute_stomp", { x = e.x }) end
 	fx_sys.spawn(self, e.x, e.y)
 	return e
 end

@@ -17,6 +17,7 @@ function M.hurt(self, amount)
 		fx_sys.player_hit(self)
 		if died then
 			self.state = "dead"
+			sfx.play("state_dead", { x = pl.x })
 			print("GAME OVER - press Enter to restart")
 		end
 	end

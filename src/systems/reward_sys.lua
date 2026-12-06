@@ -29,6 +29,7 @@ local function show_cauldron(self)
 end
 
 local function finish(self)
+	sfx.stop("ui_cauldron_loop")
 	self.cauldron = nil
 	self.state = "playing"
 	room_sys.open_exit(self)
@@ -44,6 +45,7 @@ local function enter_cauldron(self)
 	local elements, shapes = inventory.owned_elements(inv), inventory.owned_shapes(inv)
 	self.cauldron = { ea = elements[1], eb = elements[2] or elements[1], shape = shapes[1] }
 	self.state = "cauldron"
+	sfx.play("ui_cauldron_loop", { gain = 0.45 })
 	show_cauldron(self)
 end
 
@@ -74,7 +76,7 @@ end
 
 local function cycle(self, field)
 	local c, inv = self.cauldron, self.inventory
-	sfx.play("ui_click")
+	sfx.play("ui_hover")
 	if field == "shape" then
 		c.shape = inventory.next_in(inventory.owned_shapes(inv), c.shape)
 	else
@@ -93,6 +95,7 @@ local function craft(self, index)
 	end
 	sfx.play("ui_craft")
 	local skill = skillgen.make(c.ea, c.eb, c.shape, "", slot.quirk)
+	sfx.play("sig_" .. skill.compound:lower(), { gain = 0.9 })
 	self.slots[index] = spells.new_slot(skill, slot.quirk)
 	print(string.format("Crafted %s %s (%s) into slot %d", skill.compound, skill.shape, skill.quirk, index))
 

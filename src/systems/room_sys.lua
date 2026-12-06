@@ -122,6 +122,7 @@ function M.update(self, dt)
 			room.clear_timer = nil
 			if rooms.is_boss(room.number) then
 				self.state = "won"
+				sfx.play("state_win", { x = self.player.x })
 				print("Victory! Press Enter to play again")
 			else
 				room.reward_due = true
