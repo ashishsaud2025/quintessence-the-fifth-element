@@ -10,6 +10,7 @@ local ink, grid, panel = rgb("120e0d"), rgb("1c1613"), rgb("1d1714")
 local ivory, muted, gold = rgb("eadfc6"), rgb("b3a487"), rgb("c79a4a")
 local brass, inset, red = rgb("6b5230"), rgb("46341f"), rgb("d8504d")
 local colors = { fire = rgb("ff6a3d"), water = rgb("4a90ff"), wind = rgb("d6f0e6"), earth = rgb("b9843a") }
+local white = rgb("ffffff")
 local keys = { "Q", "R", "Space" }
 local slot_actions = { "skill_1", "skill_2" }
 local function title_case(s) return s:sub(1, 1):upper() .. s:sub(2) end
@@ -217,11 +218,14 @@ local function hud(self, m)
 		local x = 480 + (i - 2) * 144
 		frame(self, x, 583, 136, 78)
 		local slot = m.slots[i]
+		local rim
+		if slot then rim = icon(self, x, 583, 136, 78, "slot_frame", white) end
 		icon(self, x - 39, 564, 25, 25, slot and slot.element or "dash", slot and colors[slot.element] or ivory)
 		label(self, x + 45, 564, key, 16, gold)
 		label(self, x, 588, slot and slot.name or "Dash", 19, ivory, true)
 		label(self, x, 609, slot and slot.quirk or "", 15, muted)
 		self.slots[i] = {
+			rim = rim, ready = false,
 			time = label(self, x, 564, "", 16, muted),
 			fill = meter(self, x - 66, 621, 0, 2, gold),
 		}
@@ -251,7 +255,14 @@ local function refresh_hud(self, m)
 	for i, nodes in ipairs(self.slots) do
 		local slot = m.slots[i]
 		local cd, max = m.dash, data.TUNING.DASH_COOLDOWN
-		if slot then cd, max = slot.cd, slot.max end
+		if slot then
+			cd, max = slot.cd, slot.max
+			local ready = cd <= 0
+			if ready ~= nodes.ready then
+				gui.play_flipbook(nodes.rim, hash(ready and "slot_frame_ready" or "slot_frame"))
+				nodes.ready = ready
+			end
+		end
 		changed(self, nodes.time, cd > 0 and string.format("%.1f", cd) or "")
 		gui.set_size(nodes.fill, vmath.vector3(132 * (1 - math.min(1, math.max(0, cd / max))), 2, 0))
 	end
@@ -277,6 +288,7 @@ local function journey(self)
 	elseif self.step == "story" then
 		local page = self.pages[self.page_number]
 		label(self, 480, 132, page.title, 43, gold, true)
+		if page.art then icon(self, 480, 222, 88, 88, page.art, white) end
 		label(self, 480, 314, page.body, 25)
 		button(self, 480, 534, 260, "Continue   [Enter]", "advance", "restart", true)
 	elseif self.step == "element" then

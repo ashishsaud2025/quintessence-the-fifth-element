@@ -123,7 +123,7 @@ local function hit_feedback(self, ev, fresh)
 	local e = ev.enemy
 	if ev.elements then sfx.hit(ev.elements, e.x) end
 	if fresh then sfx.status(fresh, e.x) end
-	if ev.damage > 0 then fx_sys.hit(self, e.x, e.y, ev.color) end
+	if ev.damage > 0 then fx_sys.hit(self, e.x, e.y, ev.color, ev.elements and ev.elements[2]) end
 	if ev.infused then
 		sfx.play("fusion", { x = e.x, gain = 0.6 })
 		fx_sys.ring(self, e.x, e.y, ev.infused[#ev.infused].color, 24)

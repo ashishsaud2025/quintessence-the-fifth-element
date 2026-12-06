@@ -31,10 +31,12 @@ function M.cast(self, x, y, color)
 	add(self, particles.pulse(x, y, color, 0.14, "glow", 0.35, 0.1, 0.9))
 end
 
-function M.hit(self, x, y, color)
+local HIT_FRAGMENTS = { earth = "fx_debris", water = "fx_drop" }
+
+function M.hit(self, x, y, color, element)
 	add(self, particles.pulse(x, y, color, 0.2, "glow", 0.4, 0.1, 0.9))
-	add(self, particles.pulse(x, y, WHITE, 0.16, "particle_star", 0.5, 0.8, 0.9))
-	add_all(self, particles.fan(x, y, color, 4, 110, 260, 0.3, "glow", 0.3, RANDOM))
+	add(self, particles.pulse(x, y, WHITE, 0.16, element == "water" and "fx_splash" or "particle_star", 0.5, 0.8, 0.9))
+	add_all(self, particles.fan(x, y, color, 4, 110, 260, 0.3, HIT_FRAGMENTS[element] or "glow", 0.3, RANDOM))
 end
 
 function M.kill(self, x, y)

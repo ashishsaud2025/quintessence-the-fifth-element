@@ -30,7 +30,7 @@ end
 -- Shown when the chest is opened (the boss only drops one ingredient).
 function M.chest_pages()
     return {
-        { title = "THE CHEST OPENS", body = "Inside you find the " .. M.INGREDIENTS[1] .. "!\n\nThe cure is still incomplete." },
+        { title = "THE CHEST OPENS", art = "chest", body = "Inside you find the " .. M.INGREDIENTS[1] .. "!\n\nThe cure is still incomplete." },
     }
 end
 
