@@ -16,10 +16,18 @@ function M.is_boss(number)
 end
 
 -- wave 1 spawns right away, wave 2 when wave 1 is dead
-function M.split_waves(lv)
+function M.split_waves(lv, shuffle)
 	local wave1, wave2 = {}, {}
 	for _, spawn in ipairs(lv.spawns) do
 		table.insert(spawn.wave == 2 and wave2 or wave1, spawn)
+	end
+	if shuffle then
+		for _, wave in ipairs({ wave1, wave2 }) do
+			for i = #wave, 2, -1 do
+				local j = math.random(i)
+				wave[i].type, wave[j].type = wave[j].type, wave[i].type
+			end
+		end
 	end
 	return wave1, wave2
 end

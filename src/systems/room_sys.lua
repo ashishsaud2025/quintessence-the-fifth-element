@@ -40,13 +40,15 @@ function M.enter(self, number)
 	if self.room then M.clear(self) end
 
 	local def = rooms.get(number)
-	local lv = level.parse(def.rows)
+	local rows = def.rows
+	if def.alternate_rows and math.random(2) == 2 then rows = def.alternate_rows end
+	local lv = level.parse(rows)
 	local entry, exit = rooms.doors(lv, number, def)
-	local wave1, wave2 = rooms.split_waves(lv)
+	local wave1, wave2 = rooms.split_waves(lv, number > 1 and number <= T.ROOM_COUNT)
 
 	local room = {
 		number = number, def = def, level = lv,
-		tiles = visuals.build_level(lv),
+		tiles = visuals.build_level(lv, number),
 		queue = {}, wave2 = wave2,
 		total = #wave1 + #wave2,
 		cleared = false, clear_timer = nil, exit_open = false,

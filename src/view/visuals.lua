@@ -5,15 +5,17 @@ local T, L, R = data.TUNING, data.LAYERS, data.RENDER
 local M = {}
 
 local WHITE = { r = 1, g = 1, b = 1 }
-local WALL_COLOR = { r = 0.28, g = 0.26, b = 0.36 }
-local PILLAR_COLOR = { r = 0.52, g = 0.48, b = 0.58 }
-local FLAME_COLOR = { r = 1.0, g = 0.6, b = 0.2 }
+-- Floor tints progress from slate to mossy stone and finally plum-black.
+local FLOOR_TINTS = {
+	{ r = 0.23, g = 0.27, b = 0.34 },
+	{ r = 0.22, g = 0.30, b = 0.27 },
+	{ r = 0.30, g = 0.23, b = 0.32 },
+}
 local RING_COLOR = { r = 1.0, g = 0.35, b = 0.25 }
 local ENEMY_BOLT_COLOR = { r = 1.0, g = 0.4, b = 0.72 }
 local DOOR_COLORS = {
 	sealed = { r = 0.4, g = 0.4, b = 0.45 },
-	closed = { r = 0.6, g = 0.3, b = 0.3 },
-	open = { r = 1.0, g = 0.85, b = 0.4 },
+	closed = { r = 0.84, g = 0.74, b = 0.68 },
 }
 local TINT_ORDER = { "stun", "root", "burn", "slow", "blind", "confuse", "pull", "push" }
 
@@ -52,22 +54,25 @@ function M.remove_all(ids)
 end
 
 -- one picture per cell; returns the ids so the room can delete them
-function M.build_level(lv)
+function M.build_level(lv, number)
 	local ids = {}
-	local s = level.TS / R.TILE_PX
+	local stone_scale = level.TS / 16
+	local floor_tint = FLOOR_TINTS[math.min(3, math.ceil(number / 3))]
 	for r = 1, level.ROWS do
 		for c = 1, level.COLS do
 			local x, y = level.cell_center(c, r)
 			local ch = level.char(lv, c, r)
 			if level.SOLID[ch] and ch ~= "O" then
-				ids[#ids + 1] = M.make("square", x, y, L.WALL, s, WALL_COLOR)
+				local face = not level.SOLID[level.char(lv, c, r + 1)]
+				ids[#ids + 1] = M.make(face and "td_wall_face" or "td_wall_top", x, y, L.WALL, stone_scale)
 				if ch == "T" then
-					ids[#ids + 1] = M.make("circle", x, y, L.WALL + 0.01, 0.3, FLAME_COLOR)
+					ids[#ids + 1] = M.make("tile_torch", x, y, L.WALL + 0.001, level.TS / 48)
 				end
 			else
-				ids[#ids + 1] = M.make("floor", x, y, L.FLOOR, s)
+				local worn = (c * 7 + r * 11 + c * r) % 9 < 2
+				ids[#ids + 1] = M.make(worn and "tile_floor_b" or "tile_floor_a", x, y, L.FLOOR, level.TS / 48, floor_tint)
 				if ch == "O" then
-					ids[#ids + 1] = M.make("circle", x, y, L.WALL, s * 0.76, PILLAR_COLOR)
+					ids[#ids + 1] = M.make("rune_pillar", x, y, L.WALL, stone_scale)
 				end
 			end
 		end
@@ -77,11 +82,13 @@ end
 
 -- state is "sealed" (the way you came in) or "closed" (the exit, until the room is cleared)
 function M.make_door(x, y, state)
-	return M.make("square", x, y, L.DOOR, level.TS / R.TILE_PX * 0.9, DOOR_COLORS[state])
+	return M.make("door", x, y, L.DOOR, level.TS / 48, DOOR_COLORS[state])
 end
 
 function M.open_door(id)
-	set_tint(id, DOOR_COLORS.open, 1)
+	sprite.play_flipbook(msg.url(nil, id, "sprite"), hash("stair_exit"))
+	go.set_scale(level.TS / 16, id)
+	set_tint(id, WHITE, 1)
 end
 
 -- the warning mark where an enemy is about to appear; progress goes from 0 to 1
