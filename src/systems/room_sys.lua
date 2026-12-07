@@ -55,6 +55,15 @@ function M.enter(self, number)
 	}
 	if entry then room.entry_id = visuals.make_door(entry.x, entry.y, "sealed") end
 	if exit then room.exit = { x = exit.x, y = exit.y, id = visuals.make_door(exit.x, exit.y, "closed") } end
+	if def.altar then
+		local x, y = level.cell_center(def.altar.c, def.altar.r)
+		room.altar = { x = x, y = y }
+		room.tiles[#room.tiles + 1] = visuals.make("altar", x, y, data.LAYERS.DOOR, 0.8)
+	end
+	if def.door then
+		local x, y = level.cell_center(def.door.c, def.door.r)
+		room.exit = { x = x, y = y, id = visuals.make_door(x, y, "closed") }
+	end
 	self.room = room
 
 	local pl = self.player

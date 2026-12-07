@@ -8,11 +8,12 @@ local M = {}
 local EXIT_SIDES = { "top", "right", "left", "top", "right", "left", "top", "left" }
 
 function M.get(number)
+	if number == 0 then return require "src.levels.home" end
 	return defs[number]
 end
 
 function M.is_boss(number)
-	return number > T.ROOM_COUNT
+	return number == T.ROOM_COUNT + 1
 end
 
 -- wave 1 spawns right away, wave 2 when wave 1 is dead

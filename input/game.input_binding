@@ -58,3 +58,4 @@ key_trigger {
   input: KEY_4
   action: "pick_4"
 }
+key_trigger { input: KEY_E action: "interact" }

@@ -24,7 +24,11 @@ end
 
 function M.update(self)
 	local m = { screen = self.state }
-	if self.state == "reward" then
+	if self.state == "editor" then
+		local r = self.loadout[self.edit_slot]
+		m.slot, m.first, m.second = self.edit_slot, r[1], r[2]
+		m.shape, m.quirk = data.SHAPES[r[3]].name, data.QUIRKS[r[4]].label
+	elseif self.state == "reward" then
 		m.cards = self.reward
 	elseif self.state == "cauldron" then
 		m.brew = cauldron(self)
@@ -34,6 +38,11 @@ function M.update(self)
 		m.room = room.number
 		m.room_title = rooms.is_boss(room.number) and "Boss" or ("Room " .. room.number .. " of " .. data.TUNING.ROOM_COUNT)
 		m.room_name, m.exit_open = room.def.name, room.exit_open
+		if room.number == 0 then
+			m.room_title, m.room_name = "Lantern Hall", "E at altar or north door"
+		elseif room.def.altar then
+			m.room_title, m.room_name = "Practice", "E at altar to edit spells"
+		end
 		m.elements = self.inventory.elements
 		m.boss_hp, m.boss_max = 0, 0
 		for _, e in ipairs(self.enemies) do

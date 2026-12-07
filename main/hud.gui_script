@@ -312,6 +312,15 @@ local function draw(self, m)
 	elseif m.screen == "title" then
 		if self.page then hall_page(self, self.page) else hall(self) end
 	elseif m.screen == "playing" then hud(self, m)
+	elseif m.screen == "editor" then
+		background(self, true)
+		label(self, 480, 85, "The Spell Altar", 48, gold, true)
+		button(self, 480, 170, 360, "Slot   /   " .. ({"Q", "R", "Mouse"})[m.slot], "slot")
+		button(self, 480, 245, 360, "First element   /   " .. title_case(m.first), "first")
+		button(self, 480, 305, 360, "Second element   /   " .. title_case(m.second), "second")
+		if m.slot ~= 3 then button(self, 480, 365, 360, "Shape   /   " .. m.shape, "shape") end
+		button(self, 480, 425, 360, "Quirk   /   " .. m.quirk, "quirk")
+		button(self, 480, 545, 240, "Done", "done", "restart", true)
 	elseif m.screen == "reward" then reward(self, m)
 	elseif m.screen == "cauldron" then brewing(self, m)
 	else ending(self, m.screen == "won") end

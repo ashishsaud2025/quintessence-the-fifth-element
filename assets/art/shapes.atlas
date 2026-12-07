@@ -82,4 +82,5 @@ images {
 images { image: "/assets/art/particles/fx_debris.png" }
 images { image: "/assets/art/particles/fx_splash.png" }
 images { image: "/assets/art/particles/fx_drop.png" }
+images { image: "/assets/art/dungeon/altar.png" }
 extrude_borders: 2

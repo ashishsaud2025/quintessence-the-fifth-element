@@ -7,7 +7,6 @@ local fx_sys = require "src.systems.fx_sys"
 local run = require "src.systems.run"
 local input_sys = require "src.systems.input_sys"
 local player_sys = require "src.systems.player_sys"
-local bolt_sys = require "src.systems.bolt_sys"
 local room_sys = require "src.systems.room_sys"
 local status_sys = require "src.systems.status_sys"
 local enemy_sys = require "src.systems.enemy_sys"
@@ -40,15 +39,34 @@ function init(self)
 	self.state = "title"
 end
 
-local function start(self)
-	run.new_run(self)
+local function start(self, number)
+	run.new_run(self, number)
 	if self.player_id then return end
 	self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
 	self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
 		{ r = 1, g = 1, b = 0.4 })
 end
 
+local function near(self, point)
+	if not point then return false end
+	local dx, dy = self.player.x - point.x, self.player.y - point.y
+	return dx * dx + dy * dy <= 72 * 72
+end
+
+local function interact(self)
+	if near(self, self.room.altar) then
+		self.state, self.edit_slot = "editor", 1
+	elseif self.room.number == 0 and near(self, self.room.exit) then
+		room_sys.enter(self, T.START_ROOM)
+	end
+	hud_sys.update(self)
+end
+
 function on_input(self, action_id, action)
+	if self.state == "playing" and action_id == hash("interact") and action.pressed then
+		interact(self)
+		return
+	end
 	if self.state == "playing" or not action_id or action.released then
 		input_sys.handle(self, action_id, action)
 	elseif action_id == hash("name_text") and action.text then
@@ -66,9 +84,22 @@ function on_message(self, id, m)
 		self.state = "title"
 	elseif self.state == "title" or self.state == "dead" or self.state == "won" then
 		if m.command ~= "start" or not data.ELEMENTS[m.element] then return end
+		if self.primary_element ~= m.element then self.loadout = nil end
 		self.primary_element = m.element
-		start(self)
+		start(self, 0)
 		sfx.play("ui_click")
+	elseif self.state == "editor" then
+		local loadout = require "src.game.loadout"
+		if m.command == "done" then
+			self.state = "playing"
+		elseif m.command == "slot" then
+			self.edit_slot = self.edit_slot % 3 + 1
+		else
+			local i = self.edit_slot
+			loadout.cycle(self.loadout[i], m.command, i == 3)
+			local slot = loadout.slot(self.loadout[i], i == 3)
+			if i == 3 then self.basic = slot else self.slots[i] = slot end
+		end
 	else
 		reward_sys.handle(self, hash(m.command), { pressed = true })
 	end
@@ -82,12 +113,14 @@ function update(self, dt)
 	if self.state ~= "playing" then return end
 	player_sys.update(self, dt)
 	visuals.draw_reticle(self.reticle_id, self.aim)
-	bolt_sys.fire(self, dt)
+	if self.room.number == 0 then
+		hud_sys.update(self)
+		return
+	end
 	room_sys.update(self, dt)
 	reward_sys.update(self)
 	status_sys.update(self, dt)
 	enemy_sys.update(self, dt)
-	bolt_sys.update(self, dt)
 	spell_sys.update(self, dt)
 	interaction_sys.update(self, dt)
 	enemy_bolt_sys.update(self, dt)

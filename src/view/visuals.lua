@@ -57,7 +57,7 @@ end
 function M.build_level(lv, number)
 	local ids = {}
 	local stone_scale = level.TS / 16
-	local floor_tint = FLOOR_TINTS[math.min(3, math.ceil(number / 3))]
+	local floor_tint = FLOOR_TINTS[math.min(3, math.max(1, math.ceil(number / 3)))]
 	for r = 1, level.ROWS do
 		for c = 1, level.COLS do
 			local x, y = level.cell_center(c, r)

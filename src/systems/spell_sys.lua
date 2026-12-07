@@ -40,7 +40,7 @@ local function build_and_add(self, skill, cast, opts)
 end
 
 local function try_cast(self, index)
-	local slot = self.slots[index]
+	local slot = index == 3 and self.basic or self.slots[index]
 	if not slot then return end
 
 	if not spells.slot_ready(slot) then
@@ -83,6 +83,7 @@ local function try_cast(self, index)
 		schedule(self, skill, cast, base, plan.repeat_delay)
 	end
 
+	if index == 3 then return end
 	self.cast_count = self.cast_count + 1
 	local echo = relics.echo_strength(self.relics, self.cast_count)
 	if echo then
@@ -134,6 +135,9 @@ function M.update(self, dt)
 	for _, slot in ipairs(self.slots) do
 		spells.tick_slot(slot, dt)
 	end
+
+	spells.tick_slot(self.basic, dt)
+	if self.keys.fire and spells.slot_ready(self.basic) then try_cast(self, 3) end
 
 	if self.cast_request then
 		local index = self.cast_request

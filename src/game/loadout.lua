@@ -1,0 +1,36 @@
+local data = require "src.core.data"
+local skillgen = require "src.core.skillgen"
+local spells = require "src.game.spells"
+
+local M = {}
+local fields = { first = 1, second = 2, shape = 3, quirk = 4 }
+local choices = { first = data.ELEMENT_ORDER, second = data.ELEMENT_ORDER, shape = data.SHAPE_ORDER, quirk = data.QUIRK_ROLL_IDS }
+
+function M.new(element)
+	return {
+		{ element, element, "projectile", "split_in_two" },
+		{ "fire", "wind", "cone", "bigger_slower" },
+		{ element, element, "projectile", "leaves_trail" },
+	}
+end
+
+function M.cycle(recipe, field, basic)
+	local index, options = fields[field], choices[field]
+	if not index or (basic and field == "shape") then return end
+	local current = 1
+	while options[current] ~= recipe[index] and current < #options do current = current + 1 end
+	local next_id = options[current % #options + 1]
+	if basic and next_id == "health_cost" then next_id = options[1] end
+	recipe[index] = next_id
+end
+
+function M.slot(recipe, basic)
+	local skill = skillgen.make(recipe[1], recipe[2], recipe[3], "", recipe[4])
+	if basic then
+		skill.cooldown = data.TUNING.BASIC_COOLDOWN
+		skill.power = data.TUNING.BASIC_POWER
+	end
+	return spells.new_slot(skill, recipe[4])
+end
+
+return M
