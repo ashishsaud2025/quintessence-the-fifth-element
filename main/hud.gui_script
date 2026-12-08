@@ -1,4 +1,5 @@
 local data = require "src.core.data"
+local controls = require "src.core.controls"
 local story = require "src.core.story"
 
 local function rgb(hex)
@@ -104,10 +105,6 @@ local function hall_page(self, page)
 	label(self, 480, 102, title_case(page), 48, ivory, true)
 	if page == "credits" then
 		label(self, 480, 300, "Ashish Saud & Avinash Joshi", 30, gold, true)
-	elseif page == "settings" then
-		button(self, 480, 260, 280, self.muted and "Sound   /   Off" or "Sound   /   On", "mute")
-		label(self, 480, 356, "WASD   Move       Mouse   Aim and fire", 21, muted)
-		label(self, 480, 391, "Q / R   Cast spells       Space   Dash", 21, muted)
 	else
 		local row = 0
 		for _, key in ipairs(self.compounds) do
@@ -221,7 +218,7 @@ local function hud(self, m)
 		local rim
 		if slot then rim = icon(self, x, 583, 136, 78, "slot_frame", white) end
 		icon(self, x - 39, 564, 25, 25, slot and slot.element or "dash", slot and colors[slot.element] or ivory)
-		label(self, x + 45, 564, key, 16, gold)
+		label(self, x + 45, 564, controls.keys[slot_actions[i] or "dash"], 16, gold)
 		label(self, x, 588, slot and slot.name or "Dash", 19, ivory, true)
 		label(self, x, 609, slot and slot.quirk or "", 15, muted)
 		self.slots[i] = {
@@ -312,6 +309,28 @@ local function draw(self, m)
 	elseif m.screen == "title" then
 		if self.page then hall_page(self, self.page) else hall(self) end
 	elseif m.screen == "playing" then hud(self, m)
+	elseif m.screen == "paused" then
+		background(self)
+		label(self, 480, 145, "Paused", 56, gold, true)
+		button(self, 480, 250, 260, "Resume", "resume", "restart", true)
+		button(self, 480, 315, 260, "Settings", "settings")
+		button(self, 480, 380, 260, "Return to title", "hall")
+		button(self, 480, 445, 260, "Quit game", "quit")
+	elseif m.screen == "settings" then
+		background(self)
+		label(self, 480, 65, "Settings", 48, gold, true)
+		for i, bus in ipairs({"master", "sfx", "music"}) do
+			local y = 170 + (i-1)*84
+			label(self, 230, y, title_case(bus) .. "  " .. controls.volume[bus]*10 .. "%", 24)
+			button(self, 100, y, 48, "-", bus .. "_dec")
+			button(self, 365, y, 48, "+", bus .. "_inc")
+		end
+		for i, action in ipairs(controls.order) do
+			local text = controls.labels[action] .. "   /   " .. controls.keys[action]
+			if action == m.capture then text = "Press a key or mouse button" end
+			button(self, 665, 122+(i-1)*50, 375, text, action)
+		end
+		button(self, 480, 590, 240, "Back", "return", "restart")
 	elseif m.screen == "editor" then
 		background(self, true)
 		label(self, 480, 85, "The Spell Altar", 48, gold, true)
@@ -357,12 +376,9 @@ local function activate(self, command)
 		self.step = nil
 		msg.post("/game#script", "menu_action", { screen = self.screen, command = "start", element = command })
 		return
-	elseif command == "mute" then
-		self.muted = not self.muted
-		sound.set_group_gain(hash("master"), self.muted and 0 or 1)
 	elseif command == "back" then
 		self.page = nil
-	elseif command == "credits" or command == "combos" or command == "settings" then
+	elseif command == "credits" or command == "combos" then
 		self.page = command
 	else
 		self.page = nil

@@ -59,3 +59,29 @@ key_trigger {
   action: "pick_4"
 }
 key_trigger { input: KEY_E action: "interact" }
+key_trigger { input: KEY_ESC action: "pause" }
+mouse_trigger { input: MOUSE_BUTTON_2 action: "secondary" }
+key_trigger { input: KEY_B action: "key_B" }
+key_trigger { input: KEY_C action: "key_C" }
+key_trigger { input: KEY_F action: "key_F" }
+key_trigger { input: KEY_G action: "key_G" }
+key_trigger { input: KEY_H action: "key_H" }
+key_trigger { input: KEY_I action: "key_I" }
+key_trigger { input: KEY_J action: "key_J" }
+key_trigger { input: KEY_K action: "key_K" }
+key_trigger { input: KEY_L action: "key_L" }
+key_trigger { input: KEY_M action: "key_M" }
+key_trigger { input: KEY_N action: "key_N" }
+key_trigger { input: KEY_O action: "key_O" }
+key_trigger { input: KEY_P action: "key_P" }
+key_trigger { input: KEY_T action: "key_T" }
+key_trigger { input: KEY_U action: "key_U" }
+key_trigger { input: KEY_V action: "key_V" }
+key_trigger { input: KEY_X action: "key_X" }
+key_trigger { input: KEY_Y action: "key_Y" }
+key_trigger { input: KEY_Z action: "key_Z" }
+key_trigger { input: KEY_UP action: "key_UP" }
+key_trigger { input: KEY_LEFT action: "key_LEFT" }
+key_trigger { input: KEY_DOWN action: "key_DOWN" }
+key_trigger { input: KEY_RIGHT action: "key_RIGHT" }
+key_trigger { input: KEY_TAB action: "key_TAB" }

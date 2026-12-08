@@ -23,7 +23,7 @@ local function cauldron(self)
 end
 
 function M.update(self)
-	local m = { screen = self.state }
+	local m = { screen = self.state, capture = self.capture }
 	if self.state == "editor" then
 		local r = self.loadout[self.edit_slot]
 		m.slot, m.first, m.second = self.edit_slot, r[1], r[2]
