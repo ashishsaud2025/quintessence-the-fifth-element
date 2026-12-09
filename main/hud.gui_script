@@ -96,7 +96,8 @@ local function hall(self)
 	button(self, 480, 341, 280, "Begin the Descent", "start", "restart", true)
 	button(self, 480, 402, 280, "Combos", "combos")
 	button(self, 480, 463, 280, "Settings", "settings")
-	button(self, 480, 524, 280, "Credits", "credits")
+	button(self, 330, 524, 260, "Credits", "credits")
+	button(self, 630, 524, 260, "Training Arena", "practice")
 	label(self, 480, 616, "Ashish Saud & Avinash Joshi", 15, muted)
 end
 
@@ -239,7 +240,7 @@ end
 local function refresh_hud(self, m)
 	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
 	gui.set_size(self.hp, vmath.vector3(268 * math.max(0, math.min(1, m.hp / m.max_hp)), 12, 0))
-	changed(self, self.room_name, m.exit_open and "The exit is open" or m.room_name)
+	changed(self, self.room_name, m.exit_open and m.boss_chest ~= true and "The exit is open" or m.room_name)
 	gui.set_enabled(self.boss, m.boss_max > 0)
 	gui.set_enabled(self.boss_bg, m.boss_max > 0)
 	if m.boss_max > 0 then
@@ -271,6 +272,7 @@ local function ending(self, won)
 	label(self, 480, 301, won and "The Archmage's Sanctum is clear." or "The Dungeon of Lucas keeps its secrets.\nValerie still waits.", 22, muted)
 	button(self, 480, 387, 280, won and "Play Again" or "Try Again", "start", "restart", true)
 	button(self, 480, 450, 280, "Return to the Hall", "hall")
+	if won then label(self, 480, 546, "Created by Ashish Saud and Avinash Joshi", 22, gold) end
 end
 
 local function journey(self)
@@ -309,6 +311,13 @@ local function draw(self, m)
 	elseif m.screen == "title" then
 		if self.page then hall_page(self, self.page) else hall(self) end
 	elseif m.screen == "playing" then hud(self, m)
+	elseif m.screen == "loot" then
+		local page = story.chest_pages()[1]
+		background(self, true)
+		label(self, 480, 125, page.title, 43, gold, true)
+		icon(self, 480, 220, 88, 88, page.art, white)
+		label(self, 480, 320, page.body, 25)
+		button(self, 480, 530, 260, "Continue", "done", "restart")
 	elseif m.screen == "paused" then
 		background(self)
 		label(self, 480, 145, "Paused", 56, gold, true)
@@ -346,7 +355,9 @@ local function draw(self, m)
 end
 
 function init(self)
-	self.wizard = ""
+	self.name_file = sys.get_save_file("quintessence", "wizard")
+	local saved = sys.load(self.name_file)
+	self.wizard = type(saved.name) == "string" and saved.name or ""
 	self.compounds = {}
 	for key in pairs(data.COMPOUNDS) do table.insert(self.compounds, key) end
 	table.sort(self.compounds)
@@ -359,6 +370,7 @@ local function activate(self, command)
 	elseif command == "confirm_name" then
 		self.wizard = self.wizard:match("^%s*(.-)%s*$")
 		if self.wizard == "" then gui.set_text(self.name_node, "_"); return end
+		sys.save(self.name_file, { name = self.wizard })
 		self.step = "loading"
 		timer.delay(0.6, false, function()
 			self.pages, self.page_number = story.intro(self.wizard), 1
@@ -391,8 +403,7 @@ end
 function on_message(self, id, m)
 	if id == hash("state") then
 		if m.screen == "won" and self.screen ~= "won" then
-			self.pages = story.chest_pages()
-			table.insert(self.pages, story.ENDING[1])
+			self.pages = story.ENDING
 			self.step, self.page_number = "story", 1
 		end
 		if m.screen ~= "playing" or self.screen ~= m.screen or self.room ~= m.room then draw(self, m) end

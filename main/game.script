@@ -55,7 +55,15 @@ local function near(self, point)
 end
 
 local function interact(self)
-	if near(self, self.room.altar) then
+	local room = self.room
+	if room.chest and not room.chest.opened and near(self, room.chest) then
+		room.chest.opened = true
+		self.state = "loot"
+		room_sys.open_exit(self)
+	elseif room.chest and room.exit_open and near(self, room.exit) then
+		self.state = "won"
+		sfx.play("state_win")
+	elseif near(self, self.room.altar) then
 		for key in pairs(self.keys) do self.keys[key] = false end
 		self.state, self.edit_slot = "editor", 1
 	elseif self.room.number == 0 and near(self, self.room.exit) then
@@ -130,12 +138,16 @@ function on_message(self, id, m)
 		sfx.stop("pl_lowhp")
 		sfx.play("state_title")
 		self.state = "title"
+	elseif self.state == "title" and m.command == "practice" then
+		start(self, 10)
 	elseif self.state == "title" or self.state == "dead" or self.state == "won" then
 		if m.command ~= "start" or not data.ELEMENTS[m.element] then return end
 		if self.primary_element ~= m.element then self.loadout = nil end
 		self.primary_element = m.element
 		start(self, 0)
 		sfx.play("ui_click")
+	elseif self.state == "loot" and m.command == "done" then
+		self.state = "playing"
 	elseif self.state == "editor" then
 		local loadout = require "src.game.loadout"
 		if m.command == "done" then
@@ -161,7 +173,7 @@ function update(self, dt)
 	if self.state ~= "playing" then return end
 	player_sys.update(self, dt)
 	visuals.draw_reticle(self.reticle_id, self.aim)
-	if self.room.number == 0 then
+	if self.room.number == 0 or self.room.chest then
 		hud_sys.update(self)
 		return
 	end

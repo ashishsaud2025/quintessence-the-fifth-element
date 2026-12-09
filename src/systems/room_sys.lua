@@ -132,16 +132,18 @@ function M.update(self, dt)
 		if room.clear_timer <= 0 then
 			room.clear_timer = nil
 			if rooms.is_boss(room.number) then
-				self.state = "won"
-				sfx.play("state_win", { x = self.player.x })
-				print("Victory! Press Enter to play again")
+				local x, y = level.free_point_near(room.level, 480, 320, 18)
+				room.chest = { x=x, y=y }
+				room.tiles[#room.tiles + 1] = visuals.make("chest", x, y, data.LAYERS.DOOR, 1)
+				local dx, dy = level.cell_center(10, 1)
+				room.exit = { x=dx, y=dy, id=visuals.make_door(dx, dy, "closed") }
 			else
 				room.reward_due = true
 			end
 		end
 	end
 
-	if room.exit_open and room.exit then
+	if room.exit_open and room.exit and not room.chest then
 		local pl = self.player
 		local dx, dy = pl.x - room.exit.x, pl.y - room.exit.y
 		if dx * dx + dy * dy < T.EXIT_RANGE * T.EXIT_RANGE then

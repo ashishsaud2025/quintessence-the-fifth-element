@@ -43,6 +43,8 @@ function M.update(self)
 		elseif room.def.altar then
 			m.room_title, m.room_name = "Practice", "E at altar to edit spells"
 		end
+		m.boss_chest = room.chest ~= nil
+		if room.chest then m.room_name = room.chest.opened and "Leave by the north door" or "Open the chest in the centre" end
 		m.elements = self.inventory.elements
 		m.boss_hp, m.boss_max = 0, 0
 		for _, e in ipairs(self.enemies) do
