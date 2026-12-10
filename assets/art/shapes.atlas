@@ -85,3 +85,11 @@ images { image: "/assets/art/particles/fx_drop.png" }
 images { image: "/assets/art/dungeon/altar.png" }
 images { image: "/assets/ui/chest.png" }
 extrude_borders: 2
+animations {
+  id: "cast_flash"
+  images { image: "/assets/art/particles/particle_spark.png" }
+  images { image: "/assets/art/particles/particle_star.png" }
+  images { image: "/assets/art/particles/particle_circle.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 16
+}

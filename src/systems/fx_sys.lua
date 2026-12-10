@@ -27,8 +27,12 @@ function M.clear(self)
 	self.particles = {}
 end
 
+function M.notice(x, y, text)
+	msg.post("/hud#gui", "combat_text", { x=x, y=y, text=text })
+end
+
 function M.cast(self, x, y, color)
-	add(self, particles.pulse(x, y, color, 0.14, "glow", 0.35, 0.1, 0.9))
+	add(self, particles.pulse(x, y, color, 0.20, "cast_flash", 0.35, 0.1, 0.9))
 end
 
 local HIT_FRAGMENTS = { earth = "fx_debris", water = "fx_drop" }

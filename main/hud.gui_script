@@ -94,7 +94,8 @@ local function hall(self)
 	label(self, 480, 226, "T H E   F I F T H   E L E M E N T", 23, gold, true)
 	label(self, 480, 269, "Mix two elements. Pick a shape. Survive.", 19, muted)
 	button(self, 480, 341, 280, "Begin the Descent", "start", "restart", true)
-	button(self, 480, 402, 280, "Combos", "combos")
+	button(self, 330, 402, 260, "Combos", "combos")
+	button(self, 630, 402, 260, "How to play", "guide")
 	button(self, 480, 463, 280, "Settings", "settings")
 	button(self, 330, 524, 260, "Credits", "credits")
 	button(self, 630, 524, 260, "Training Arena", "practice")
@@ -103,9 +104,19 @@ end
 
 local function hall_page(self, page)
 	background(self, true)
-	label(self, 480, 102, title_case(page), 48, ivory, true)
+	label(self, 480, 102, page == "guide" and "How to play" or title_case(page), 48, ivory, true)
 	if page == "credits" then
 		label(self, 480, 300, "Ashish Saud & Avinash Joshi", 30, gold, true)
+	elseif page == "guide" then
+		local k = controls.keys
+		for i, line in ipairs({
+			"Move with " .. table.concat({k.up,k.left,k.down,k.right}, "/") .. ". Aim with the pointer.",
+			"Hold " .. k.basic .. " for bolts. Cast spells with " .. k.skill_1 .. " and " .. k.skill_2 .. ".",
+			"Dash with " .. k.dash .. ". Use " .. k.interact .. " at the altar, chest or hall door.",
+			"Clear each room, choose a reward, then craft at the cauldron.",
+			"Overlap elemental effects to trigger reactions. Try recipes in Training.",
+			"Defeat the guardian in room nine and carry the Bone through the exit.",
+		}) do label(self, 480, 160+i*45, line, 21) end
 	else
 		local row = 0
 		for _, key in ipairs(self.compounds) do
@@ -211,6 +222,7 @@ local function hud(self, m)
 		self.ingredients[id] = icon(self, x, 35, 25, 25, id, colors[id])
 		label(self, x + 13, 51, tostring(m.elements[id]), 14, muted)
 	end
+	self.relic_text = label(self, 25, 82, "", 15, gold, false, gui.PIVOT_W)
 	self.slots = {}
 	for i, key in ipairs(keys) do
 		local x = 480 + (i - 2) * 144
@@ -238,6 +250,7 @@ local function changed(self, node, text)
 end
 
 local function refresh_hud(self, m)
+	changed(self, self.relic_text, m.relic_text)
 	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
 	gui.set_size(self.hp, vmath.vector3(268 * math.max(0, math.min(1, m.hp / m.max_hp)), 12, 0))
 	changed(self, self.room_name, m.exit_open and m.boss_chest ~= true and "The exit is open" or m.room_name)
@@ -305,7 +318,7 @@ end
 local function draw(self, m)
 	if self.root then gui.delete_node(self.root) end
 	self.root = gui.new_box_node(vmath.vector3(), vmath.vector3())
-	self.controls, self.shown = {}, {}
+	self.controls, self.shown, self.float_count = {}, {}, 0
 	self.screen, self.room = m.screen, m.room
 	if self.step then journey(self)
 	elseif m.screen == "title" then
@@ -390,7 +403,7 @@ local function activate(self, command)
 		return
 	elseif command == "back" then
 		self.page = nil
-	elseif command == "credits" or command == "combos" then
+	elseif command == "credits" or command == "combos" or command == "guide" then
 		self.page = command
 	else
 		self.page = nil
@@ -401,7 +414,15 @@ local function activate(self, command)
 end
 
 function on_message(self, id, m)
-	if id == hash("state") then
+	if id == hash("combat_text") then
+		if self.screen ~= "playing" or self.float_count >= 12 then return end
+		self.float_count = self.float_count + 1
+		local node = label(self, m.x, 622-m.y, m.text, 17, gold)
+		gui.animate(node, "position.y", m.y+44, gui.EASING_OUTQUAD, 0.55, 0, function()
+			gui.delete_node(node)
+			self.float_count = self.float_count - 1
+		end)
+	elseif id == hash("state") then
 		if m.screen == "won" and self.screen ~= "won" then
 			self.pages = story.ENDING
 			self.step, self.page_number = "story", 1

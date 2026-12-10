@@ -88,7 +88,7 @@ local function try_cast(self, index)
 	local echo = relics.echo_strength(self.relics, self.cast_count)
 	if echo then
 		schedule(self, skill, cast, util.merge(base, { power_mul = base.power_mul * echo }), ECHO.delay)
-		print("ECHO")
+		fx_sys.notice(pl.x, pl.y, "Echo")
 	end
 
 	print(string.format("Cast slot %d: %s %s, %s (power %d)",
@@ -122,6 +122,10 @@ end
 
 local function hit_feedback(self, ev, fresh)
 	local e = ev.enemy
+	local text = ev.damage > 0 and tostring(math.ceil(ev.damage)) or ""
+	if fresh then text = text .. " " .. fresh:gsub("_", " ") end
+	if ev.infused then text = text .. " + " .. ev.infused[#ev.infused].compound end
+	if text ~= "" then fx_sys.notice(e.x, e.y, text) end
 	if ev.elements then sfx.hit(ev.elements, e.x) end
 	if fresh then sfx.status(fresh, e.x) end
 	if ev.damage > 0 then fx_sys.hit(self, e.x, e.y, ev.color, ev.elements and ev.elements[2]) end

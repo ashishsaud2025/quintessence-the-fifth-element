@@ -50,6 +50,17 @@ function M.update(self)
 		for _, e in ipairs(self.enemies) do
 			if e.type == "boss" and e.alive then m.boss_hp, m.boss_max = e.hp, e.max_hp end
 		end
+		local owned = {}
+		for _, id in ipairs(data.RELIC_ORDER) do
+			if self.relics[id] then
+				local name = data.RELICS[id].name
+				if id == "echoing_crystal" then
+					name = name .. " " .. self.cast_count % data.RELICS[id].every .. "/" .. data.RELICS[id].every
+				end
+				owned[#owned+1] = name
+			end
+		end
+		m.relic_text = table.concat(owned, "  /  ")
 		m.dash = pl.dash.cd
 	end
 	if self.state == "playing" or self.state == "cauldron" then

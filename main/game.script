@@ -172,6 +172,7 @@ function update(self, dt)
 	fx_sys.update(self, dt)
 	if self.state ~= "playing" then return end
 	player_sys.update(self, dt)
+	visuals.draw_player(self.player, self.player_id)
 	visuals.draw_reticle(self.reticle_id, self.aim)
 	if self.room.number == 0 or self.room.chest then
 		hud_sys.update(self)
@@ -185,6 +186,5 @@ function update(self, dt)
 	interaction_sys.update(self, dt)
 	enemy_bolt_sys.update(self, dt)
 	contact_sys.update(self)
-	visuals.draw_player(self.player, self.player_id)
 	hud_sys.update(self)
 end

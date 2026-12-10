@@ -60,7 +60,7 @@ local function react(self, pool, area)
 	if not r then return end
 	reaction.start(pool, r)
 	pool.tint = util.mix_color(pool.color, data.ELEMENTS[r.source].color, 0.5)
-	print(data.REACTION_NAMES[r.id])
+	fx_sys.notice(pool.x, pool.y, data.REACTION_NAMES[r.id])
 	sfx.play(REACTION_SOUNDS[r.id], { x = pool.x })
 	fx_sys.ring(self, pool.x, pool.y, pool.tint, pool.radius)
 end
@@ -68,14 +68,14 @@ end
 local function ignite(self, pool)
 	if not combo.ignite(pool) then return end
 	pool.tint = util.mix_color(pool.color, FIRE_TINT, 0.5)
-	print(data.COMBO_NAMES.burning_mud)
+	fx_sys.notice(pool.x, pool.y, data.COMBO_NAMES.burning_mud)
 	sfx.play("rx_flare", { x = pool.x })
 	fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius)
 end
 
 local function cyclone(self, pool, area)
 	if combo.cyclone_touch(pool, area.wind) == "started" then
-		print(data.COMBO_NAMES.fire_cyclone)
+		fx_sys.notice(pool.x, pool.y, data.COMBO_NAMES.fire_cyclone)
 		sfx.play("rx_whirl", { x = pool.x })
 		fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius)
 	end
@@ -95,7 +95,7 @@ local function mix_cloud(self, a, b)
 	local cloud = combo.dense_cloud((a.x + b.x) / 2, (a.y + b.y) / 2)
 	visuals.make_effect(cloud)
 	table.insert(self.effects, cloud)
-	print(data.COMBO_NAMES.dense_cloud)
+	fx_sys.notice(cloud.x, cloud.y, data.COMBO_NAMES.dense_cloud)
 	sfx.play("rx_steam", { x = cloud.x })
 	fx_sys.ring(self, cloud.x, cloud.y, CLOUD_COLOR, cloud.radius)
 end
