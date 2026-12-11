@@ -85,3 +85,5 @@ key_trigger { input: KEY_LEFT action: "key_LEFT" }
 key_trigger { input: KEY_DOWN action: "key_DOWN" }
 key_trigger { input: KEY_RIGHT action: "key_RIGHT" }
 key_trigger { input: KEY_TAB action: "key_TAB" }
+
+touch_trigger { input: TOUCH_MULTI action: "multitouch" }

@@ -1,3 +1,4 @@
+local touch = require "src.systems.touch_sys"
 local data = require "src.core.data"
 local controls = require "src.core.controls"
 local story = require "src.core.story"
@@ -205,6 +206,15 @@ local function meter(self, x, y, w, h, color)
 end
 
 local function hud(self, m)
+	if touch.mobile then
+		for _, b in ipairs(touch.buttons) do
+			if b.action == "interact" or b.action == "pause" then
+				frame(self, b.x, 640-b.y, b.w, b.h)
+				label(self, b.x, 640-b.y, b.label, 19)
+			end
+		end
+		label(self, 125, 584, "Drag left to move", 16, muted)
+	end
 	frame(self, 160, 39, 288, 54)
 	label(self, 26, 26, "H E A L T H", 15, muted, false, gui.PIVOT_W)
 	self.hp_text = label(self, 293, 26, "", 17, ivory, false, gui.PIVOT_E)
@@ -356,7 +366,7 @@ local function draw(self, m)
 	elseif m.screen == "editor" then
 		background(self, true)
 		label(self, 480, 85, "The Spell Altar", 48, gold, true)
-		button(self, 480, 170, 360, "Slot   /   " .. ({"Q", "R", "Mouse"})[m.slot], "slot")
+		button(self, 480, 170, 360, "Slot   /   " .. controls.keys[({"skill_1", "skill_2", "basic"})[m.slot]], "slot")
 		button(self, 480, 245, 360, "First element   /   " .. title_case(m.first), "first")
 		button(self, 480, 305, 360, "Second element   /   " .. title_case(m.second), "second")
 		if m.slot ~= 3 then button(self, 480, 365, 360, "Shape   /   " .. m.shape, "shape") end
@@ -380,9 +390,11 @@ end
 local function activate(self, command)
 	if command == "start" then
 		self.step = self.screen == "title" and "name" or "element"
+		if touch.mobile and self.step == "name" then gui.show_keyboard(gui.KEYBOARD_TYPE_DEFAULT, false) end
 	elseif command == "confirm_name" then
 		self.wizard = self.wizard:match("^%s*(.-)%s*$")
 		if self.wizard == "" then gui.set_text(self.name_node, "_"); return end
+		if touch.mobile then gui.hide_keyboard() end
 		sys.save(self.name_file, { name = self.wizard })
 		self.step = "loading"
 		timer.delay(0.6, false, function()

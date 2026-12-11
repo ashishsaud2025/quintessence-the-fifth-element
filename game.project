@@ -1,4 +1,5 @@
 [bootstrap]
+render = /main/letterbox.renderc
 main_collection = /main/main.collectionc
 
 [script]
