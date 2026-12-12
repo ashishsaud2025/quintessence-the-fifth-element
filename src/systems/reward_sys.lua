@@ -52,6 +52,8 @@ end
 local function begin(self)
 	self.reward = rewards.offer(self.room.number, self.relics, math.random)
 	self.state = "reward"
+	for key in pairs(self.keys) do self.keys[key] = false end
+	self.stick, self.pointer = nil, nil
 	self.cast_request, self.dash_request = nil, nil
 	sfx.play("ui_card")
 	print("Reward: press 1, 2 or 3")

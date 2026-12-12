@@ -1,13 +1,27 @@
-# Welcome to Defold
+# Quintessence — The Fifth Element
 
-This project was created from the "empty" project template.
+Open `game.project` in Defold and choose **Project → Build**. Begin the Descent opens the wizard name field, the prologue and the primary element choice. In the Lantern Hall, approach the altar to edit your spells or use the north door to start the run. Training Arena on the title screen opens a practice room with the same altar.
 
-The settings in ["game.project"](defold://open?path=/game.project) are all the default. A bootstrap empty ["main.collection"](defold://open?path=/main/main.collection) is included.
+Move with WASD, aim with the mouse, hold the left button to fire, use Q/R for spells, Space to dash and E to interact. Escape pauses the run. Settings lets you rebind gameplay controls and adjust master, music and effects volume. On Android, drag on the left to move and hold on the right to aim and fire. Tap the spell slots, Dash, Use or Pause to activate them.
 
-Check out [the documentation pages](https://defold.com/learn) for examples, tutorials, manuals and API docs.
+Clear eight rooms, choose rewards and use the cauldron when you have ingredients. Defeat the guardian in room nine, open the chest and leave through the north door to complete the story.
 
-If you run into trouble, help is available in [our forum](https://forum.defold.com).
+## Building a bundle
 
-Happy Defolding!
+In Defold choose **Project → Bundle** and select your platform. With Bob, run the following from the repository root, replacing the platform and output path as needed.
 
----
+```sh
+bob --platform arm64-macos --variant release --archive --bundle-output /tmp/quintessence build bundle
+```
+
+Other targets include `x86_64-linux`, `x86_64-win32`, `wasm-web` and `arm64-android`. For a single-architecture bundle pass the same value to `--architectures`. For Android distribution configure your release keystore and signing credentials in the bundle dialog.
+
+## Checking progression
+
+Run the regression with a matching Bob executable and desktop dmengine. It builds a temporary copy, runs the project's mechanics checks, loads practice, tests pause and the altar, advances every campaign encounter, claims the chest, exits, dies and starts again. It accelerates time and defeats enemies automatically.
+
+```sh
+python3 tools/smoke.py --bob /absolute/path/to/bob --engine /absolute/path/to/dmengine --platform arm64-macos
+```
+
+For a playtest, enter a name with the target platform's keyboard, choose an element, move and cast together in practice, and resize the window while aiming. Check touch input and the soft keyboard on physical Android hardware before distributing the mobile build. See [asset credits](CREDITS.md) for attribution and the outstanding chest provenance check.

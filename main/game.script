@@ -25,7 +25,7 @@ function init(self)
 	msg.post(".", "acquire_input_focus")
 	math.randomseed(os.time())
 	math.random(); math.random()
-	debug_sys.check_skill_data()
+	if sys.get_config_int("quintessence.self_checks", 0) == 1 then debug_sys.check_skill_data() end
 
 	self.keys = { up = false, down = false, left = false, right = false, fire = false }
 	self.aim = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }

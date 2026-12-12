@@ -107,7 +107,10 @@ local function hall_page(self, page)
 	background(self, true)
 	label(self, 480, 102, page == "guide" and "How to play" or title_case(page), 48, ivory, true)
 	if page == "credits" then
-		label(self, 480, 300, "Ashish Saud & Avinash Joshi", 30, gold, true)
+		label(self, 480, 225, "Ashish Saud & Avinash Joshi", 30, gold, true)
+		label(self, 480, 292, "Dungeon, creatures and particles: Kenney and Clint Bellanger", 20)
+		label(self, 480, 335, "Element icons: sbed and Lorc (Game-icons.net, CC BY 3.0)", 20)
+		label(self, 480, 378, "Type: Alegreya Sans and IM FELL (SIL Open Font License)", 20)
 	elseif page == "guide" then
 		local k = controls.keys
 		for i, line in ipairs({
@@ -315,7 +318,7 @@ local function journey(self)
 		button(self, 480, 534, 260, "Continue   [Enter]", "advance", "restart", true)
 	elseif self.step == "element" then
 		label(self, 480, 142, "Choose your primary element", 44, gold, true)
-		label(self, 480, 205, "Your choice becomes your starting bolt on Q.", 23, muted)
+		label(self, 480, 205, "Your choice becomes your starting bolt on " .. controls.keys.skill_1 .. ".", 23, muted)
 		for i, id in ipairs(data.ELEMENT_ORDER) do
 			local x = 150 + (i - 1) * 220
 			seal(self, x, 315, 76, id)
@@ -435,6 +438,9 @@ function on_message(self, id, m)
 			self.float_count = self.float_count - 1
 		end)
 	elseif id == hash("state") then
+		if self.screen ~= m.screen then
+			self.step, self.page, self.pages = nil, nil, nil
+		end
 		if m.screen == "won" and self.screen ~= "won" then
 			self.pages = story.ENDING
 			self.step, self.page_number = "story", 1

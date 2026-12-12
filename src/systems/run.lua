@@ -10,6 +10,8 @@ local M = {}
 
 function M.new_run(self, number)
 	audio_sys.reset()
+	for key in pairs(self.keys) do self.keys[key] = false end
+	self.stick, self.pointer = nil, nil
 	self.cast_request = nil
 	self.dash_request = nil
 
