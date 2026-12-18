@@ -7,4 +7,7 @@ images { image: "/assets/ui/cauldron.png" }
 images { image: "/assets/ui/slot_frame.png" }
 images { image: "/assets/ui/slot_frame_ready.png" }
 images { image: "/assets/ui/chest.png" }
+images { image: "/assets/ui/portrait.png" }
+images { image: "/assets/ui/bar_bg.png" }
+images { image: "/assets/ui/bar_fill.png" }
 extrude_borders: 2

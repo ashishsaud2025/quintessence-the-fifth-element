@@ -35,7 +35,7 @@ function M.cast(self, x, y, color)
 	add(self, particles.pulse(x, y, color, 0.20, "cast_flash", 0.35, 0.1, 0.9))
 end
 
-local HIT_FRAGMENTS = { earth = "fx_debris", water = "fx_drop" }
+local HIT_FRAGMENTS = { earth = "fx_debris", water = "fx_drop", fire = "fx_flame", wind = "fx_streak" }
 
 function M.hit(self, x, y, color, element)
 	add(self, particles.pulse(x, y, color, 0.2, "glow", 0.4, 0.1, 0.9))

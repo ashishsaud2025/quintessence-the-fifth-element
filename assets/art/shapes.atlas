@@ -84,6 +84,9 @@ images { image: "/assets/art/particles/fx_splash.png" }
 images { image: "/assets/art/particles/fx_drop.png" }
 images { image: "/assets/art/dungeon/altar.png" }
 images { image: "/assets/ui/chest.png" }
+images { image: "/assets/art/dungeon/bed.png" }
+images { image: "/assets/art/particles/fx_flame.png" }
+images { image: "/assets/art/particles/fx_streak.png" }
 extrude_borders: 2
 animations {
   id: "cast_flash"

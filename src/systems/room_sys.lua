@@ -60,6 +60,10 @@ function M.enter(self, number)
 		room.altar = { x = x, y = y }
 		room.tiles[#room.tiles + 1] = visuals.make("altar", x, y, data.LAYERS.DOOR, 0.8)
 	end
+	if number == 0 then
+		local x, y = level.cell_center(17, 3)
+		room.tiles[#room.tiles + 1] = visuals.make("bed", x, y, data.LAYERS.DOOR, 1)
+	end
 	if def.door then
 		local x, y = level.cell_center(def.door.c, def.door.r)
 		room.exit = { x = x, y = y, id = visuals.make_door(x, y, "closed") }
