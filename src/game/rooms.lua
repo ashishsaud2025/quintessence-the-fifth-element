@@ -8,18 +8,27 @@ local M = {}
 local EXIT_SIDES = { "top", "right", "left", "top", "right", "left", "top", "left" }
 
 function M.get(number)
+	if number == 0 then return require "src.levels.home" end
 	return defs[number]
 end
 
 function M.is_boss(number)
-	return number > T.ROOM_COUNT
+	return number == T.ROOM_COUNT + 1
 end
 
 -- wave 1 spawns right away, wave 2 when wave 1 is dead
-function M.split_waves(lv)
+function M.split_waves(lv, shuffle)
 	local wave1, wave2 = {}, {}
 	for _, spawn in ipairs(lv.spawns) do
 		table.insert(spawn.wave == 2 and wave2 or wave1, spawn)
+	end
+	if shuffle then
+		for _, wave in ipairs({ wave1, wave2 }) do
+			for i = #wave, 2, -1 do
+				local j = math.random(i)
+				wave[i].type, wave[j].type = wave[j].type, wave[i].type
+			end
+		end
 	end
 	return wave1, wave2
 end

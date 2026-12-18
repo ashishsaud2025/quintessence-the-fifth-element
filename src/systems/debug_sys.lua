@@ -369,6 +369,14 @@ local function check_rooms()
 	local wave1, wave2 = rooms.split_waves(cross)
 	expect("a room splits into two waves", #wave1 == 4 and #wave2 == 3, true)
 
+	local alternate = level.parse(rooms.get(2).alternate_rows)
+	local alt_wave1, alt_wave2 = rooms.split_waves(alternate)
+	expect("both Crossroads layouts have four enemies then three", #alt_wave1 == 4 and #alt_wave2 == 3, true)
+	local _, alt_exit = rooms.doors(alternate, 2, rooms.get(2))
+	level.update_flow(alternate, alternate.start.x, alternate.start.y)
+	local ec, er = level.cell_at(alt_exit.x, alt_exit.y)
+	expect("the alternate Crossroads exit has a reachable approach", alternate.dist[er][ec - 1] ~= nil, true)
+
 	local lv = level.parse(rooms.get(1).rows)
 	local entry, exit = rooms.doors(lv, 1, rooms.get(1))
 	expect("the player starts above the entry door", entry ~= nil and lv.start.y == 80 and entry.y == 32, true)
@@ -380,7 +388,7 @@ end
 local function check_enemies()
 	local count = 0
 	for _ in pairs(enemies.ENEMY_TYPES) do count = count + 1 end
-	expect("there are 7 enemy types", count, 7)
+	expect("there are 8 enemy types", count, 8)
 
 	local w = { player = { x = 600, y = 128 }, level = HALL, hidden = false }
 

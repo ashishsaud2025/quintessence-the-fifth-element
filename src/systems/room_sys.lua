@@ -40,19 +40,30 @@ function M.enter(self, number)
 	if self.room then M.clear(self) end
 
 	local def = rooms.get(number)
-	local lv = level.parse(def.rows)
+	local rows = def.rows
+	if def.alternate_rows and math.random(2) == 2 then rows = def.alternate_rows end
+	local lv = level.parse(rows)
 	local entry, exit = rooms.doors(lv, number, def)
-	local wave1, wave2 = rooms.split_waves(lv)
+	local wave1, wave2 = rooms.split_waves(lv, number > 1 and number <= T.ROOM_COUNT)
 
 	local room = {
 		number = number, def = def, level = lv,
-		tiles = visuals.build_level(lv),
+		tiles = visuals.build_level(lv, number),
 		queue = {}, wave2 = wave2,
 		total = #wave1 + #wave2,
 		cleared = false, clear_timer = nil, exit_open = false,
 	}
 	if entry then room.entry_id = visuals.make_door(entry.x, entry.y, "sealed") end
 	if exit then room.exit = { x = exit.x, y = exit.y, id = visuals.make_door(exit.x, exit.y, "closed") } end
+	if def.altar then
+		local x, y = level.cell_center(def.altar.c, def.altar.r)
+		room.altar = { x = x, y = y }
+		room.tiles[#room.tiles + 1] = visuals.make("altar", x, y, data.LAYERS.DOOR, 0.8)
+	end
+	if def.door then
+		local x, y = level.cell_center(def.door.c, def.door.r)
+		room.exit = { x = x, y = y, id = visuals.make_door(x, y, "closed") }
+	end
 	self.room = room
 
 	local pl = self.player
@@ -121,16 +132,18 @@ function M.update(self, dt)
 		if room.clear_timer <= 0 then
 			room.clear_timer = nil
 			if rooms.is_boss(room.number) then
-				self.state = "won"
-				sfx.play("state_win", { x = self.player.x })
-				print("Victory! Press Enter to play again")
+				local x, y = level.free_point_near(room.level, 480, 320, 18)
+				room.chest = { x=x, y=y }
+				room.tiles[#room.tiles + 1] = visuals.make("chest", x, y, data.LAYERS.DOOR, 1)
+				local dx, dy = level.cell_center(10, 1)
+				room.exit = { x=dx, y=dy, id=visuals.make_door(dx, dy, "closed") }
 			else
 				room.reward_due = true
 			end
 		end
 	end
 
-	if room.exit_open and room.exit then
+	if room.exit_open and room.exit and not room.chest then
 		local pl = self.player
 		local dx, dy = pl.x - room.exit.x, pl.y - room.exit.y
 		if dx * dx + dy * dy < T.EXIT_RANGE * T.EXIT_RANGE then

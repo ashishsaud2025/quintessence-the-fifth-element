@@ -1,4 +1,5 @@
 local data = require "src.core.data"
+local controls = require "src.core.controls"
 local rooms = require "src.game.rooms"
 local inventory = require "src.game.inventory"
 local skillgen = require "src.core.skillgen"
@@ -23,8 +24,12 @@ local function cauldron(self)
 end
 
 function M.update(self)
-	local m = { screen = self.state }
-	if self.state == "reward" then
+	local m = { screen = self.state, capture = self.capture }
+	if self.state == "editor" then
+		local r = self.loadout[self.edit_slot]
+		m.slot, m.first, m.second = self.edit_slot, r[1], r[2]
+		m.shape, m.quirk = data.SHAPES[r[3]].name, data.QUIRKS[r[4]].label
+	elseif self.state == "reward" then
 		m.cards = self.reward
 	elseif self.state == "cauldron" then
 		m.brew = cauldron(self)
@@ -34,11 +39,29 @@ function M.update(self)
 		m.room = room.number
 		m.room_title = rooms.is_boss(room.number) and "Boss" or ("Room " .. room.number .. " of " .. data.TUNING.ROOM_COUNT)
 		m.room_name, m.exit_open = room.def.name, room.exit_open
+		if room.number == 0 then
+			m.room_title, m.room_name = "Lantern Hall", controls.keys.interact .. " at altar or north door"
+		elseif room.def.altar then
+			m.room_title, m.room_name = "Practice", controls.keys.interact .. " at altar to edit spells"
+		end
+		m.boss_chest = room.chest ~= nil
+		if room.chest then m.room_name = room.chest.opened and "Leave by the north door" or "Open the chest in the centre" end
 		m.elements = self.inventory.elements
 		m.boss_hp, m.boss_max = 0, 0
 		for _, e in ipairs(self.enemies) do
 			if e.type == "boss" and e.alive then m.boss_hp, m.boss_max = e.hp, e.max_hp end
 		end
+		local owned = {}
+		for _, id in ipairs(data.RELIC_ORDER) do
+			if self.relics[id] then
+				local name = data.RELICS[id].name
+				if id == "echoing_crystal" then
+					name = name .. " " .. self.cast_count % data.RELICS[id].every .. "/" .. data.RELICS[id].every
+				end
+				owned[#owned+1] = name
+			end
+		end
+		m.relic_text = table.concat(owned, "  /  ")
 		m.dash = pl.dash.cd
 	end
 	if self.state == "playing" or self.state == "cauldron" then

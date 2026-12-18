@@ -4,4 +4,7 @@ images { image: "/assets/ui/wind.png" }
 images { image: "/assets/ui/earth.png" }
 images { image: "/assets/ui/dash.png" }
 images { image: "/assets/ui/cauldron.png" }
+images { image: "/assets/ui/slot_frame.png" }
+images { image: "/assets/ui/slot_frame_ready.png" }
+images { image: "/assets/ui/chest.png" }
 extrude_borders: 2

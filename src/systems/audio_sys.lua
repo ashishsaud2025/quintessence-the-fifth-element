@@ -33,7 +33,9 @@ function M.update(self, dt)
 	local playing = self.state == "playing"
 
 	if playing then
-		if rooms.is_boss(self.room.number) then
+		if self.room.number == 0 then
+			music.set_state("CAULDRON")
+		elseif rooms.is_boss(self.room.number) then
 			music.set_state("BOSS")
 		else
 			music.set_state("ROOM")
