@@ -12,6 +12,19 @@ function M.get(number)
 	return defs[number]
 end
 
+local function near(player, point)
+	if not point then return false end
+	local dx, dy = player.x - point.x, player.y - point.y
+	return dx*dx + dy*dy <= 72*72
+end
+
+function M.interaction(room, player)
+	if room.chest and not room.chest.opened and near(player, room.chest) then return "chest" end
+	if room.chest and room.exit_open and near(player, room.exit) then return "exit" end
+	if near(player, room.altar) then return "altar" end
+	if room.number == 0 and near(player, room.exit) then return "descent" end
+end
+
 function M.is_boss(number)
 	return number == T.ROOM_COUNT + 1
 end

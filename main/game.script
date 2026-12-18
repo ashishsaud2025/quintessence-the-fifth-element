@@ -1,3 +1,4 @@
+local rooms = require "src.game.rooms"
 local touch = require "src.systems.touch_sys"
 local data = require "src.core.data"
 local visuals = require "src.view.visuals"
@@ -49,26 +50,21 @@ local function start(self, number)
 		{ r = 1, g = 1, b = 0.4 })
 end
 
-local function near(self, point)
-	if not point then return false end
-	local dx, dy = self.player.x - point.x, self.player.y - point.y
-	return dx * dx + dy * dy <= 72 * 72
-end
-
 local function interact(self)
 	local room = self.room
-	if room.chest and not room.chest.opened and near(self, room.chest) then
+	local target = rooms.interaction(room, self.player)
+	if target == "chest" then
 		room.chest.opened = true
 		self.state = "loot"
 		room_sys.open_exit(self)
-	elseif room.chest and room.exit_open and near(self, room.exit) then
+	elseif target == "exit" then
 		self.state = "won"
 		sfx.play("state_win")
-	elseif near(self, self.room.altar) then
+	elseif target == "altar" then
 		self.stick, self.pointer = nil, nil
 		for key in pairs(self.keys) do self.keys[key] = false end
 		self.state, self.edit_slot = "editor", 1
-	elseif self.room.number == 0 and near(self, self.room.exit) then
+	elseif target == "descent" then
 		room_sys.enter(self, T.START_ROOM)
 	end
 	hud_sys.update(self)
@@ -166,11 +162,12 @@ function on_message(self, id, m)
 		local loadout = require "src.game.loadout"
 		if m.command == "done" then
 			self.state = "playing"
-		elseif m.command == "slot" then
-			self.edit_slot = self.edit_slot % 3 + 1
+		elseif m.command:match("^slot_[123]$") then
+			self.edit_slot = tonumber(m.command:sub(-1))
 		else
 			local i = self.edit_slot
-			loadout.cycle(self.loadout[i], m.command, i == 3)
+			local previous = m.command:match("^previous_(%w+)$")
+			loadout.cycle(self.loadout[i], previous or m.command, i == 3, previous and -1 or 1)
 			local slot = loadout.slot(self.loadout[i], i == 3)
 			if i == 3 then self.basic = slot else self.slots[i] = slot end
 		end

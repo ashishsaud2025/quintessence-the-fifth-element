@@ -14,14 +14,16 @@ function M.new(element)
 	}
 end
 
-function M.cycle(recipe, field, basic)
+function M.cycle(recipe, field, basic, direction)
 	local index, options = fields[field], choices[field]
 	if not index or (basic and field == "shape") then return end
 	local current = 1
 	while options[current] ~= recipe[index] and current < #options do current = current + 1 end
-	local next_id = options[current % #options + 1]
-	if basic and next_id == "health_cost" then next_id = options[1] end
-	recipe[index] = next_id
+	local step = direction == -1 and -1 or 1
+	repeat
+		current = (current-1+step) % #options + 1
+	until not basic or options[current] ~= "health_cost"
+	recipe[index] = options[current]
 end
 
 function M.slot(recipe, basic)

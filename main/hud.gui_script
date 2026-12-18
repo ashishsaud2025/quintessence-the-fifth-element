@@ -3,104 +3,38 @@ local data = require "src.core.data"
 local controls = require "src.core.controls"
 local story = require "src.core.story"
 
-local function rgb(hex)
-	return vmath.vector4(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255,
-		tonumber(hex:sub(5, 6), 16) / 255, 1)
-end
-
-local ink, grid, panel = rgb("120e0d"), rgb("1c1613"), rgb("1d1714")
-local ivory, muted, gold = rgb("eadfc6"), rgb("b3a487"), rgb("c79a4a")
-local brass, inset, red = rgb("6b5230"), rgb("46341f"), rgb("d8504d")
-local colors = { fire = rgb("ff6a3d"), water = rgb("4a90ff"), wind = rgb("d6f0e6"), earth = rgb("b9843a") }
-local white = rgb("ffffff")
-local keys = { "Q", "R", "Space" }
-local slot_actions = { "skill_1", "skill_2" }
-local function title_case(s) return s:sub(1, 1):upper() .. s:sub(2) end
-
--- Coordinates follow the reference's 960 x 640 artboard, measured from its top edge.
-local function box(self, x, y, w, h, color)
-	local node = gui.new_box_node(vmath.vector3(x, 640 - y, 0), vmath.vector3(w, h, 0))
-	gui.set_parent(node, self.root)
-	gui.set_color(node, color)
-	return node
-end
-
-local function label(self, x, y, text, size, color, display, pivot)
-	local node = gui.new_text_node(vmath.vector3(x, 640 - y, 0), text)
-	gui.set_parent(node, self.root)
-	gui.set_font(node, display and "display" or "body")
-	local scale = size / (display and 80 or 32)
-	gui.set_scale(node, vmath.vector3(scale, scale, 1))
-	gui.set_color(node, color or ivory)
-	gui.set_pivot(node, pivot or gui.PIVOT_CENTER)
-	return node
-end
-
-local function frame(self, x, y, w, h, double)
-	local node = box(self, x, y, w, h, brass)
-	box(self, x, y, w - 2, h - 2, panel)
-	if double then
-		box(self, x, y, w - 10, h - 10, inset)
-		box(self, x, y, w - 12, h - 12, panel)
-	end
-	return node
-end
-
-local function icon(self, x, y, w, h, id, color)
-	local node = box(self, x, y, w, h, color or ivory)
-	gui.set_texture(node, "symbols")
-	gui.play_flipbook(node, hash(id))
-	return node
-end
-
-local function seal(self, x, y, size, id)
-	local color = colors[id] or gold
-	for i = 0, 1 do
-		local diameter = size - 2 * i
-		local n = gui.new_pie_node(vmath.vector3(x, 640 - y, 0), vmath.vector3(diameter, diameter, 0))
-		gui.set_parent(n, self.root)
-		gui.set_perimeter_vertices(n, 64)
-		gui.set_color(n, i == 0 and color or ink)
-	end
-	if colors[id] then
-		icon(self, x, y, size / 2, size / 2, id, color)
-	else
-		label(self, x, y, data.SHAPES[id] and data.SHAPES[id].name or "*", size / 3, gold, true)
-	end
-end
-
-local function control(self, node, command, key)
-	self.controls[#self.controls + 1] = { node = node, command = command, key = key and hash(key) }
-end
-
-local function button(self, x, y, w, text, command, key, primary)
-	local node = frame(self, x, y, w, 48)
-	if primary then box(self, x, y, w - 2, 46, gold) end
-	label(self, x, y, text, 22, primary and ink or ivory, true)
-	control(self, node, command, key)
-end
-
-local function background(self, lined)
-	box(self, 480, 320, 960, 640, ink)
-	if lined then
-		for x = 0, 960, 48 do box(self, x, 320, 1, 640, grid) end
-		for y = 0, 640, 48 do box(self, 480, y, 960, 1, grid) end
-	end
-end
+local ui = require "src.view.interface"
+local box, label, frame, icon, seal = ui.box, ui.label, ui.frame, ui.icon, ui.seal
+local control, button, background, title_case = ui.control, ui.button, ui.background, ui.title_case
+local colors, ink, ivory, muted, gold = ui.colors, ui.ink, ui.ivory, ui.muted, ui.gold
+local inset, red, white = ui.inset, ui.red, ui.white
+local slot_actions = { "skill_1", "skill_2", "dash" }
 
 local function hall(self)
-	background(self, true)
-	for i, id in ipairs(data.ELEMENT_ORDER) do seal(self, 480 + (i - 2.5) * 68, 79, 52, id) end
-	label(self, 480, 165, "Quintessence", 88, ivory, true)
-	label(self, 480, 226, "T H E   F I F T H   E L E M E N T", 23, gold, true)
-	label(self, 480, 269, "Mix two elements. Pick a shape. Survive.", 19, muted)
-	button(self, 480, 341, 280, "Begin the Descent", "start", "restart", true)
-	button(self, 330, 402, 260, "Combos", "combos")
-	button(self, 630, 402, 260, "How to play", "guide")
-	button(self, 480, 463, 280, "Settings", "settings")
-	button(self, 330, 524, 260, "Credits", "credits")
-	button(self, 630, 524, 260, "Training Arena", "practice")
-	label(self, 480, 616, "Ashish Saud & Avinash Joshi", 15, muted)
+	background(self)
+	local cx, cy = 292, 316
+	for i = 3, 1, -1 do
+		local side = 152 + i * 34
+		local outline = box(self, cx, cy, side, side, inset)
+		local inside = box(self, cx, cy, side-3, side-3, ink)
+		local angle = vmath.quat_rotation_z(math.rad(15*i))
+		gui.set_rotation(outline, angle)
+		gui.set_rotation(inside, angle)
+	end
+	for i, element in ipairs(data.ELEMENT_ORDER) do
+		local angle = (i-1)*math.pi/2
+		seal(self, cx+154*math.cos(angle), cy+154*math.sin(angle), 56, element)
+	end
+	label(self, cx, cy, "V", 94, gold, true)
+	box(self, 505, 320, 1, 464, inset)
+	label(self, 725, 100, "THE FIFTH ELEMENT", 21, gold)
+	label(self, 725, 157, "Quintessence", 61, ivory, true)
+	button(self, 725, 253, 326, "Begin the Descent", "start", "restart", true)
+	button(self, 725, 317, 326, "Training Arena", "practice")
+	button(self, 639, 404, 154, "How to play", "guide")
+	button(self, 811, 404, 154, "Combos", "combos")
+	button(self, 639, 469, 154, "Settings", "settings")
+	button(self, 811, 469, 154, "Credits", "credits")
 end
 
 local function hall_page(self, page)
@@ -173,7 +107,7 @@ local function brewing(self, m)
 	end
 	inventory_rows(data.ELEMENT_ORDER, c.elements, 150, "Elements")
 	inventory_rows(data.SHAPE_ORDER, c.shapes, 329, "Shapes")
-	icon(self, 503, 183, 190, 133, "cauldron", vmath.vector4(1, 1, 1, 1))
+	icon(self, 503, 183, 110, 110, "cauldron", vmath.vector4(1, 1, 1, 1))
 	for i, id in ipairs({ c.ea, c.eb, c.shape }) do
 		local x = 503 + (i - 2) * 154
 		local n = frame(self, x, 317, 136, 118)
@@ -194,7 +128,7 @@ local function brewing(self, m)
 	for i, slot in ipairs(m.slots) do
 		local y = 337 + (i - 1) * 150
 		local n = frame(self, 848, y, 184, 132, true)
-		label(self, 848, y - 34, keys[i] .. "   /   Slot " .. i, 19, gold, true)
+		label(self, 848, y - 34, controls.keys[slot_actions[i]] .. "   /   Slot " .. i, 19, gold, true)
 		label(self, 848, y, slot.name, 20)
 		label(self, 848, y + 29, slot.quirk, 16, muted)
 		control(self, n, slot_actions[i], slot_actions[i])
@@ -219,34 +153,32 @@ local function hud(self, m)
 		label(self, 125, 584, "Drag left to move", 16, muted)
 	end
 	frame(self, 160, 39, 288, 54)
-	icon(self, 43, 39, 42, 42, "portrait", white)
-	label(self, 72, 26, "H E A L T H", 15, muted, false, gui.PIVOT_W)
+	box(self, 27, 39, 4, 34, red)
+	label(self, 41, 26, "Vitality", 15, muted, false, gui.PIVOT_W)
 	self.hp_text = label(self, 293, 26, "", 17, ivory, false, gui.PIVOT_E)
-	icon(self, 182, 51, 224, 18, "bar_bg", white)
-	self.hp = icon(self, 72, 51, 220, 14, "bar_fill", white)
-	gui.set_pivot(self.hp, gui.PIVOT_W)
+	box(self, 166, 51, 252, 6, inset)
+	self.hp = meter(self, 40, 51, 252, 6, red)
 	frame(self, 480, 39, 220, 54)
 	label(self, 480, 28, m.room_title, 24, ivory, true)
 	self.room_name = label(self, 480, 53, "", 16, muted)
-	self.boss_bg = box(self, 480, 78, 218, 8, panel)
+	self.boss_bg = box(self, 480, 78, 218, 8, inset)
 	self.boss = meter(self, 372, 78, 216, 6, red)
-	self.ingredients = {}
+	self.ingredients, self.counts = {}, {}
 	for i, id in ipairs(data.ELEMENT_ORDER) do
 		local x = 760 + (i - 1) * 52
 		frame(self, x, 39, 44, 44)
 		self.ingredients[id] = icon(self, x, 35, 25, 25, id, colors[id])
-		label(self, x + 13, 51, tostring(m.elements[id]), 14, muted)
+		self.counts[id] = label(self, x + 13, 51, "", 14, muted)
 	end
 	self.relic_text = label(self, 25, 82, "", 15, gold, false, gui.PIVOT_W)
 	self.slots = {}
-	for i, key in ipairs(keys) do
+	for i, action in ipairs(slot_actions) do
 		local x = 480 + (i - 2) * 144
 		frame(self, x, 583, 136, 78)
 		local slot = m.slots[i]
-		local rim
-		if slot then rim = icon(self, x, 583, 136, 78, "slot_frame", white) end
+		local rim = box(self, x, 546, 132, 4, inset)
 		icon(self, x - 39, 564, 25, 25, slot and slot.element or "dash", slot and colors[slot.element] or ivory)
-		label(self, x + 45, 564, controls.keys[slot_actions[i] or "dash"], 16, gold)
+		label(self, x + 45, 564, controls.keys[action], 16, gold)
 		label(self, x, 588, slot and slot.name or "Dash", 19, ivory, true)
 		label(self, x, 609, slot and slot.quirk or "", 15, muted)
 		self.slots[i] = {
@@ -267,7 +199,7 @@ end
 local function refresh_hud(self, m)
 	changed(self, self.relic_text, m.relic_text)
 	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
-	gui.set_size(self.hp, vmath.vector3(220 * math.max(0, math.min(1, m.hp / m.max_hp)), 14, 0))
+	gui.set_size(self.hp, vmath.vector3(252 * math.max(0, math.min(1, m.hp / m.max_hp)), 6, 0))
 	changed(self, self.room_name, m.exit_open and m.boss_chest ~= true and "The exit is open" or m.room_name)
 	gui.set_enabled(self.boss, m.boss_max > 0)
 	gui.set_enabled(self.boss_bg, m.boss_max > 0)
@@ -275,6 +207,7 @@ local function refresh_hud(self, m)
 		gui.set_size(self.boss, vmath.vector3(216 * math.max(0, m.boss_hp / m.boss_max), 6, 0))
 	end
 	for id, n in pairs(self.ingredients) do
+		changed(self, self.counts[id], tostring(m.elements[id]))
 		local c = colors[id]
 		gui.set_color(n, vmath.vector4(c.x, c.y, c.z, m.elements[id] > 0 and 1 or 0.35))
 	end
@@ -285,7 +218,7 @@ local function refresh_hud(self, m)
 			cd, max = slot.cd, slot.max
 			local ready = cd <= 0
 			if ready ~= nodes.ready then
-				gui.play_flipbook(nodes.rim, hash(ready and "slot_frame_ready" or "slot_frame"))
+				gui.set_color(nodes.rim, ready and colors[slot.element] or inset)
 				nodes.ready = ready
 			end
 		end
@@ -371,11 +304,19 @@ local function draw(self, m)
 	elseif m.screen == "editor" then
 		background(self, true)
 		label(self, 480, 85, "The Spell Altar", 48, gold, true)
-		button(self, 480, 170, 360, "Slot   /   " .. controls.keys[({"skill_1", "skill_2", "basic"})[m.slot]], "slot")
-		button(self, 480, 245, 360, "First element   /   " .. title_case(m.first), "first")
-		button(self, 480, 305, 360, "Second element   /   " .. title_case(m.second), "second")
-		if m.slot ~= 3 then button(self, 480, 365, 360, "Shape   /   " .. m.shape, "shape") end
-		button(self, 480, 425, 360, "Quirk   /   " .. m.quirk, "quirk")
+		for i, action in ipairs({"skill_1", "skill_2", "basic"}) do
+			button(self, 480+(i-2)*160, 168, 146, controls.keys[action], "slot_" .. i, "pick_" .. i, i == m.slot)
+		end
+		local function selector(y, field, name, value)
+			label(self, 235, y, name, 21, muted, false, gui.PIVOT_W)
+			button(self, 464, y, 52, "<", "previous_" .. field)
+			label(self, 615, y, value, 22, ivory)
+			button(self, 766, y, 52, ">", field)
+		end
+		selector(253, "first", "First element", title_case(m.first))
+		selector(320, "second", "Second element", title_case(m.second))
+		if m.slot ~= 3 then selector(387, "shape", "Shape", m.shape) end
+		selector(454, "quirk", "Quirk", m.quirk)
 		button(self, 480, 545, 240, "Done", "done", "restart", true)
 	elseif m.screen == "reward" then reward(self, m)
 	elseif m.screen == "cauldron" then brewing(self, m)
