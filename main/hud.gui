@@ -2,6 +2,238 @@ script: "/main/hud.gui_script"
 fonts { name: "display" font: "/assets/ui/display.font" }
 fonts { name: "body" font: "/assets/ui/body.font" }
 textures { name: "symbols" texture: "/assets/ui/symbols.atlas" }
+nodes {
+  position { x: 480 y: 320 }
+  size { x: 960 y: 640 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/backdrop"
+  id: "backdrop"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_STRETCH
+  inherit_alpha: true
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 0 y: 0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  id: "screen"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  visible: false
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 640 }
+  size { x: 0 y: 0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  id: "hud_top_left"
+  xanchor: XANCHOR_LEFT
+  yanchor: YANCHOR_TOP
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  visible: false
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 960 y: 640 }
+  size { x: 0 y: 0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  id: "hud_top_right"
+  xanchor: XANCHOR_RIGHT
+  yanchor: YANCHOR_TOP
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  visible: false
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 0 y: 0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  id: "hud_bottom_left"
+  xanchor: XANCHOR_LEFT
+  yanchor: YANCHOR_BOTTOM
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  visible: false
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 960 y: 0 }
+  size { x: 0 y: 0 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  id: "hud_bottom_right"
+  xanchor: XANCHOR_RIGHT
+  yanchor: YANCHOR_BOTTOM
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  visible: false
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 240 y: 160 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/panel"
+  id: "panel"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 12 y: 12 z: 12 w: 12 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 240 y: 160 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/panel_quiet"
+  id: "panel_quiet"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 12 y: 12 z: 12 w: 12 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 240 y: 48 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/button"
+  id: "button"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 12 y: 12 z: 12 w: 12 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 240 y: 48 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/button_quiet"
+  id: "button_quiet"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 12 y: 12 z: 12 w: 12 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 184 y: 40 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/plate"
+  id: "plate"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 8 y: 8 z: 8 w: 8 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 224 y: 16 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/bar_back"
+  id: "bar_back"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 4 y: 4 z: 4 w: 4 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 220 y: 12 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/bar_fill"
+  id: "bar_fill"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_W
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 4 y: 4 z: 4 w: 4 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
+nodes {
+  position { x: 0 y: 0 }
+  size { x: 24 y: 24 }
+  color { x: 1.0 y: 1.0 z: 1.0 w: 1.0 }
+  type: TYPE_BOX
+  blend_mode: BLEND_MODE_ALPHA
+  texture: "symbols/keycap"
+  id: "keycap"
+  xanchor: XANCHOR_NONE
+  yanchor: YANCHOR_NONE
+  pivot: PIVOT_CENTER
+  adjust_mode: ADJUST_MODE_FIT
+  inherit_alpha: true
+  slice9 { x: 8 y: 8 z: 8 w: 8 }
+  size_mode: SIZE_MODE_MANUAL
+  enabled: false
+}
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
-max_nodes: 384
+max_nodes: 1024

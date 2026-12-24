@@ -8,4 +8,18 @@ images { image: "/assets/ui/chest.png" }
 images { image: "/assets/ui/portraits/valerie.png" }
 images { image: "/assets/ui/portraits/wizard.png" }
 images { image: "/assets/ui/portraits/guardian.png" }
+images { image: "/assets/ui/skin/panel.png" }
+images { image: "/assets/ui/skin/panel_hot.png" }
+images { image: "/assets/ui/skin/panel_quiet.png" }
+images { image: "/assets/ui/skin/button.png" }
+images { image: "/assets/ui/skin/button_hot.png" }
+images { image: "/assets/ui/skin/button_quiet.png" }
+images { image: "/assets/ui/skin/button_quiet_hot.png" }
+images { image: "/assets/ui/skin/plate.png" }
+images { image: "/assets/ui/skin/bar_back.png" }
+images { image: "/assets/ui/skin/bar_fill.png" }
+images { image: "/assets/ui/skin/keycap.png" }
+images { image: "/assets/ui/skin/gem.png" }
+images { image: "/assets/ui/skin/backdrop.png" }
+images { image: "/assets/ui/skin/workshop.png" }
 extrude_borders: 2

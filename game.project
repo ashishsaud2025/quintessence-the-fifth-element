@@ -60,3 +60,4 @@ app_icon = /assets/icons/app.icns
 
 [quintessence]
 self_checks = 0
+reduced_motion = 0

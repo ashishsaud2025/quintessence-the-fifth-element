@@ -2,3 +2,5 @@ font: "/assets/ui/IMFeENsc28P.ttf"
 material: "/builtins/fonts/font-df.material"
 size: 80
 output_format: TYPE_DISTANCE_FIELD
+outline_alpha: 1.0
+outline_width: 4.0
