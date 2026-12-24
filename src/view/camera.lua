@@ -30,9 +30,14 @@ function M.target(px, py, doors)
 	return x, y
 end
 
+-- looks straight at a point; the slide between two rooms moves the camera itself
+function M.look_at(x, y)
+	base_x, base_y = x, y
+	M.x, M.y, shake = x, y, 0
+end
+
 function M.snap(px, py, doors)
-	base_x, base_y = M.target(px, py, doors)
-	M.x, M.y, shake = base_x, base_y, 0
+	M.look_at(M.target(px, py, doors))
 end
 
 -- strength is in pixels; a weaker shake never cuts a stronger one short

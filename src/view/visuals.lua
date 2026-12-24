@@ -81,6 +81,18 @@ function M.open_door(id)
 	set_tint(id, WHITE, 1)
 end
 
+-- closes the door the player has just come through
+function M.seal_door(id)
+	sprite.play_flipbook(sprite_url(id), hash("door"))
+	set_scale(id, level.TS / 48)
+	set_tint(id, DOOR_COLORS.sealed, 1)
+end
+
+function M.shift(id, dx, dy)
+	local p = go.get_position(id)
+	place(id, p.x + dx, p.y + dy, p.z)
+end
+
 -- the guardian, lying on its side
 function M.make_fallen(x, y)
 	local id = M.make("tc_boss", x, y - 10, L.DOOR, 5, FALLEN_COLOR)

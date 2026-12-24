@@ -11,11 +11,20 @@ local T = data.TUNING
 
 local M = {}
 
-function M.clear(self)
+local OUTWARD = { bottom = { x = 0, y = -1 }, left = { x = -1, y = 0 }, right = { x = 1, y = 0 } }
+
+-- takes away the room that slid out of sight
+local function end_slide(self)
+	if not self.slide then return end
+	visuals.remove_all(self.slide.ids)
+	visuals.seal_door(self.room.entry_id)
+	self.slide = nil
+	self.cast_request, self.dash_request = nil, nil
+end
+
+-- everything in the room but its walls, floor and doors
+local function clear_contents(self)
 	local room = self.room
-	visuals.remove_all(room.view.ids)
-	if room.entry_id then visuals.remove(room.entry_id) end
-	if room.exit then visuals.remove(room.exit.id) end
 	if room.fallen then visuals.remove(room.fallen.id) end
 	for _, q in ipairs(room.queue) do visuals.remove(q.ring) end
 	for _, e in ipairs(self.enemies) do visuals.remove(e.id) end
@@ -24,6 +33,20 @@ function M.clear(self)
 	for _, fx in ipairs(self.effects) do visuals.remove_effect(fx) end
 	self.enemies, self.bolts, self.enemy_bolts, self.effects, self.pending = {}, {}, {}, {}, {}
 	fx_sys.clear(self)
+end
+
+-- the picture of the room with both its doors
+local function picture(room)
+	local ids = room.view.ids
+	if room.entry_id then ids[#ids + 1] = room.entry_id end
+	if room.exit then ids[#ids + 1] = room.exit.id end
+	return ids
+end
+
+function M.clear(self)
+	end_slide(self)
+	clear_contents(self)
+	visuals.remove_all(picture(self.room))
 end
 
 local function queue_spawn(self, spec, delay)
@@ -52,14 +75,60 @@ function M.doors(room)
 	return doors
 end
 
-function M.enter(self, number)
-	if self.room then M.clear(self) end
+-- Puts the old room next to the new one, door against door, and starts the camera where it
+-- was. The new room is already in its place, so nothing in it has to move.
+local function begin_slide(self, old, ids)
+	local room, pl = self.room, self.player
+	local out = OUTWARD[rooms.entry_side(room.number)]
+	local dx = room.entry.x + out.x * level.TS - old.exit.x
+	local dy = room.entry.y + out.y * level.TS - old.exit.y
+	for _, id in ipairs(ids) do visuals.shift(id, dx, dy) end
+	visuals.open_door(room.entry_id)
+	self.slide = {
+		ids = ids, time = 0,
+		px = old.px + dx, py = old.py + dy,
+		cx = old.cx + dx, cy = old.cy + dy,
+	}
+	pl.x, pl.y = self.slide.px, self.slide.py
+	camera.look_at(self.slide.cx, self.slide.cy)
+end
+
+-- the wizard walks through the doors while the camera follows into the new room
+function M.update_slide(self, dt)
+	local s, room, pl = self.slide, self.room, self.player
+	s.time = s.time + dt
+	local t = math.min(1, s.time / T.SLIDE_TIME)
+	local k = t * t * (3 - 2 * t)
+	local start = room.level.start
+	local tx, ty = camera.target(start.x, start.y, M.doors(room))
+	pl.x, pl.y = s.px + (start.x - s.px) * k, s.py + (start.y - s.py) * k
+	camera.look_at(s.cx + (tx - s.cx) * k, s.cy + (ty - s.cy) * k)
+	if t == 1 then end_slide(self) end
+end
+
+-- walk through the open exit into the next room
+function M.next_room(self)
+	M.enter(self, self.room.number + 1, true)
+end
+
+-- through: the player walked here, so the room before slides away instead of vanishing
+function M.enter(self, number, through)
+	local old, old_ids
+	if self.room and through then
+		end_slide(self)
+		clear_contents(self)
+		old = { exit = self.room.exit, px = self.player.x, py = self.player.y, cx = camera.x, cy = camera.y }
+		room_view.drop_vignette(self.room.view)
+		old_ids = picture(self.room)
+	elseif self.room then
+		M.clear(self)
+	end
 
 	local def = rooms.get(number)
 	local rows = def.rows
 	if def.alternate_rows and math.random(2) == 2 then rows = def.alternate_rows end
 	local lv = level.parse(rows)
-	local entry, exit = rooms.doors(lv, number, def)
+	local entry, exit = rooms.doors(lv, number, def, old and old.exit)
 	local wave1, wave2 = rooms.split_waves(lv, number > 1 and number <= T.ROOM_COUNT)
 
 	local room = {
@@ -92,7 +161,7 @@ function M.enter(self, number)
 	local pl = self.player
 	pl.x, pl.y = lv.start.x, lv.start.y
 	pl.dash.time = 0
-	camera.snap(pl.x, pl.y, M.doors(room))
+	if old then begin_slide(self, old, old_ids) else camera.snap(pl.x, pl.y, M.doors(room)) end
 
 	queue_wave(self, wave1, T.TELEGRAPH)
 	print(string.format("Room %d: %s (%d enemies)", number, def.name, room.total))
@@ -185,7 +254,7 @@ function M.update(self, dt)
 		local pl = self.player
 		local dx, dy = pl.x - room.exit.x, pl.y - room.exit.y
 		if dx * dx + dy * dy < T.EXIT_RANGE * T.EXIT_RANGE then
-			M.enter(self, room.number + 1)
+			M.next_room(self)
 		end
 	end
 end

@@ -92,10 +92,11 @@ function M.build(lv, number)
 		end
 	end
 
-	-- stone beyond the walls, for when the camera leans past them
+	-- stone beyond the walls, for when the camera leans past them. It lies under everything, so
+	-- a neighbouring room covers it.
 	for r = 0, level.ROWS + 1 do
 		for c = 0, level.COLS + 1 do
-			if r == 0 or r > level.ROWS or c == 0 or c > level.COLS then stone("wall_top", "td_wall_top", c, r, L.WALL) end
+			if r == 0 or r > level.ROWS or c == 0 or c > level.COLS then stone("wall_top", "td_wall_top", c, r, L.FLOOR - 0.01) end
 		end
 	end
 
@@ -121,6 +122,13 @@ function M.beacon(view, x, y, z)
 	local id = visuals.make_glow("glow", x, y, (z or L.DOOR) + 0.002, 1.6, LANTERN, 0.5)
 	view.ids[#view.ids + 1] = id
 	view.beacons[#view.beacons + 1] = id
+end
+
+function M.drop_vignette(view)
+	for i, id in ipairs(view.ids) do
+		if id == view.vignette then table.remove(view.ids, i); break end
+	end
+	visuals.remove(view.vignette)
 end
 
 -- the dark edges belong to the picture, so they move with the camera

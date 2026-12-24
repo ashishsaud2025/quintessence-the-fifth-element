@@ -50,7 +50,7 @@ local function draw_player(self, dt)
 	local keys = self.keys
 	visuals.draw_player(self.player, self.player_view, {
 		aim = self.aim, aiming = self.state == "playing", color = self.slots[1].skill.color,
-		moving = keys.left ~= keys.right or keys.up ~= keys.down,
+		moving = self.slide ~= nil or keys.left ~= keys.right or keys.up ~= keys.down,
 	}, dt)
 end
 
@@ -68,6 +68,7 @@ local function freeze_input(self)
 end
 
 local function interact(self)
+	if self.slide then return end
 	local room = self.room
 	local target = rooms.interaction(room, self.player)
 	if target == "chest" then
@@ -83,7 +84,7 @@ local function interact(self)
 		for key in pairs(self.keys) do self.keys[key] = false end
 		self.state, self.edit_slot = "editor", 1
 	elseif target == "descent" then
-		room_sys.enter(self, T.START_ROOM)
+		room_sys.next_room(self)
 	end
 	hud_sys.update(self)
 end
@@ -205,13 +206,19 @@ function update(self, dt)
 	fx_sys.update(self, dt)
 	if self.room then
 		room_view.update(self.room.view, dt)
-		camera.update(dt, self.player.x, self.player.y, room_sys.doors(self.room))
+		if self.slide then room_sys.update_slide(self, dt)
+		else camera.update(dt, self.player.x, self.player.y, room_sys.doors(self.room)) end
 		camera.apply()
 		room_view.follow(self.room.view, camera.x, camera.y)
 		if self.cursor then self.aim.x, self.aim.y = camera.to_world(self.cursor.x, self.cursor.y) end
 	end
 	if self.state == "home_dialog" or self.state == "finale" then draw_player(self, dt) end
 	if self.state ~= "playing" then return end
+	if self.slide then
+		draw_player(self, dt)
+		hud_sys.update(self)
+		return
+	end
 	player_sys.update(self, dt)
 	draw_player(self, dt)
 	if self.room.number == 0 or self.room.chest then

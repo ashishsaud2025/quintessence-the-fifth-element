@@ -397,12 +397,29 @@ local function check_rooms()
 	local _, alt_exit = rooms.doors(alternate, 2, rooms.get(2))
 	level.update_flow(alternate, alternate.start.x, alternate.start.y)
 	local ec, er = level.cell_at(alt_exit.x, alt_exit.y)
-	expect("the alternate Crossroads exit has a reachable approach", alternate.dist[er][ec - 1] ~= nil, true)
+	expect("the alternate Crossroads exit has a reachable approach", alternate.dist[er + 1][ec] ~= nil, true)
 
 	local lv = level.parse(rooms.get(1).rows)
 	local entry, exit = rooms.doors(lv, 1, rooms.get(1))
-	expect("the player starts above the entry door", entry ~= nil and lv.start.y == 80 and entry.y == 32, true)
-	expect("room 1 has its exit at the top", exit ~= nil and exit.y == 608 and exit.x == 456, true)
+	expect("the player starts above the entry door", entry.y == 32 and lv.start.y == 80 and lv.start.x == entry.x, true)
+	expect("room 1 has its exit on the right", exit.x == 936 and exit.y == 320, true)
+	local facing, apart = true, 0
+	local before = exit
+	for n = 2, 13 do
+		local here = level.parse(rooms.get(n).rows)
+		local way_in, way_out = rooms.doors(here, n, rooms.get(n), before)
+		local side = rooms.entry_side(n)
+		if side == "bottom" then
+			facing = facing and before.y == 608 and way_in.y == 32
+			apart = math.max(apart, math.abs(before.x - way_in.x))
+		else
+			facing = facing and math.abs(before.x - way_in.x) == 912
+			apart = math.max(apart, math.abs(before.y - way_in.y))
+		end
+		before = way_out
+	end
+	expect("each entry faces the exit before it", facing, true)
+	expect("and is at most one tile out of line", apart <= 48, true)
 	local arena_entry, arena_exit = rooms.doors(level.parse(rooms.get(14).rows), 14, rooms.get(14))
 	expect("the training arena has no doors", arena_entry == nil and arena_exit == nil, true)
 end

@@ -151,6 +151,15 @@ local function walkthrough(self)
 	assert(self.basic.skill.cooldown == 0.4)
 	menu("done")
 	use(self.room.exit)
+	assert(self.slide and self.room.number == 1, "the hall slides into the first room")
+	-- leaving halfway through a slide takes both rooms down
+	coroutine.yield()
+	pause(self)
+	menu("hall")
+	menu("start","water")
+	assert(not self.slide and self.room.number == 0)
+	menu("done")
+	use(self.room.exit)
 	local last = T.ROOM_COUNT + 1
 	for n = 1, last do
 		assert(self.room.number == n)
@@ -164,7 +173,11 @@ local function walkthrough(self)
 			if self.state == "cauldron" then menu("restart") end
 			assert(self.room.exit_open)
 			self.player.x, self.player.y = self.room.exit.x, self.room.exit.y
+			coroutine.yield()
+			assert(self.slide and self.room.number == n + 1, "the camera slides into the next room")
 			settle()
+			local start = self.room.level.start
+			assert(not self.slide and self.player.x == start.x and self.player.y == start.y, "the slide ends inside the door")
 		end
 	end
 	assert(self.state == "finale" and self.room.fallen and not self.room.chest, "the guardian speaks before the chest appears")
