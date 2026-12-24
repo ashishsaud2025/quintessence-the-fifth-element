@@ -270,22 +270,22 @@ function SYNC.bolt(fx)
 	sync_flame(fx.ids, 1, fx.x, fx.y, fx.elements[1], fx.color, fx.tint, 1)
 end
 
--- orbs take turns between the two elements, so a mixed spell shows both
-local function orb_element(fx, i)
-	return fx.elements[(i - 1) % 2 + 1]
+-- orbs take turns around the circle, so a mixed spell shows both elements
+local function orb_element(fx, orb)
+	return fx.elements[(orb.place - 1) % 2 + 1]
 end
 
 function MAKE.orbit(fx)
 	fx.ids = {}
 	for i, orb in ipairs(fx.orbs) do
-		make_flame(fx.ids, "orbflame", orb_element(fx, i), orb.x, orb.y, fx.color, 0.1, 0.55, 40)
+		make_flame(fx.ids, "orbflame", orb_element(fx, orb), orb.x, orb.y, fx.color, 0.1, 0.55, 40)
 	end
 end
 
 function SYNC.orbit(fx)
 	local alpha = clamp01(fx.duration / 0.5)
 	for i, orb in ipairs(fx.orbs) do
-		sync_flame(fx.ids, i * 3 - 2, orb.x, orb.y, orb_element(fx, i), fx.color, orb.tint, alpha)
+		sync_flame(fx.ids, i * 3 - 2, orb.x, orb.y, orb_element(fx, orb), fx.color, orb.tint, alpha)
 	end
 end
 

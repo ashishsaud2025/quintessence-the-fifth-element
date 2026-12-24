@@ -228,6 +228,23 @@ local function check_spells()
 	expect("orbit lasts 6 s", frames, 24)
 end
 
+-- every orb of the orbits sits on one circle, with the same gap to the next orb
+local function evenly_on_circle(rings, x, y, radius)
+	local angles = {}
+	for _, ring in ipairs(rings) do
+		for _, orb in ipairs(ring.orbs) do
+			if not near(dist(orb.x, orb.y, x, y), radius) then return false end
+			angles[#angles + 1] = math.atan2(orb.y - y, orb.x - x) % (2 * math.pi)
+		end
+	end
+	table.sort(angles)
+	for i, angle in ipairs(angles) do
+		local after = angles[i + 1] or angles[1] + 2 * math.pi
+		if not near(after - angle, 2 * math.pi / #angles) then return false end
+	end
+	return true
+end
+
 local function check_quirks()
 	local plain = quirks.plain()
 	local split = plan_opts("split_in_two")
@@ -258,8 +275,12 @@ local function check_quirks()
 	local tide = skillgen.make("water", "water", "orbit", "")
 	local rings = spells.build_effects(tide, cast_at(480, 320, 0, 0), split)
 	expect("split makes two orbits", #rings, 2)
-	expect("split shares the orbs 1 and 2", #rings[1].orbs == 1 and #rings[2].orbs == 2, true)
-	expect("split orbits use two ring sizes", near(rings[1].ring, 70 * 0.85) and near(rings[2].ring, 70 * 1.15), true)
+	expect("split doubles the orbs", #rings[1].orbs + #rings[2].orbs, 6)
+	expect("split orbits carry 60% power", near(rings[1].power, tide.power * 0.6), true)
+	for _, half in ipairs(rings) do
+		spells.update_effect(half, 0.1, world({}, { x = 480, y = 320 }))
+	end
+	expect("split orbs share one evenly spaced circle", evenly_on_circle(rings, 480, 320, 70), true)
 
 	local nova_skill = skillgen.make("fire", "fire", "burst", "")
 	local first, later = spells.build_effects(nova_skill, cast_at(480, 320, 0, 0), split)
@@ -599,7 +620,8 @@ local function check_progression()
 	local crown = util.merge(quirks.plain(), { extra_orbs = 1 })
 	expect("the crown gives a fourth orb", #build(tide, 480, 320, 0, 0, crown).orbs, 4)
 	local halves = spells.build_effects(tide, cast_at(480, 320, 0, 0), util.merge(crown, { split = true }))
-	expect("a split crowned orbit shares its orbs 2 and 2", #halves[1].orbs == 2 and #halves[2].orbs == 2, true)
+	expect("a split crowned orbit has 8 orbs", #halves[1].orbs + #halves[2].orbs, 8)
+	expect("and they share one circle too", evenly_on_circle(halves, 480, 320, 70), true)
 
 	local burning = enemy_at(100, 128)
 	status.apply(burning, { "burn" }, 1.2)

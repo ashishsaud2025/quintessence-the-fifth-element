@@ -1,0 +1,5 @@
+images { image: "/assets/ui/elements/painted_fire.png" }
+images { image: "/assets/ui/elements/painted_water.png" }
+images { image: "/assets/ui/elements/painted_wind.png" }
+images { image: "/assets/ui/elements/painted_earth.png" }
+extrude_borders: 2

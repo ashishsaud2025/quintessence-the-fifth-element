@@ -129,7 +129,7 @@ M.QUIRKS = {
 M.QUIRK_DATA = {
 	split_in_two = {
 		strength = 0.6, angle_deg = 15, cone_angle_deg = 20,
-		pool_offset = 0.6, pool_scale = 0.72, orbit_inner = 0.85, orbit_outer = 1.15, burst_delay = 0.3,
+		pool_offset = 0.6, pool_scale = 0.72, burst_delay = 0.3,
 	},
 	leaves_trail = {
 		patch_life = 0.9, patch_radius = 18, patch_power = 0.5, cap = 24,

@@ -24,20 +24,30 @@ local function circle(self, x, y, d, tint, inner, angle, turn, height)
 	return node
 end
 
+-- an element as a smooth painting, which the pixel art around it is not
+local function painting(self, x, y, size, id)
+	local node = box(self, x, y, size, size, white)
+	gui.set_texture(node, "elements")
+	gui.set_material(node, "smooth")
+	gui.play_flipbook(node, hash("painted_" .. id))
+end
+
 -- The four elements around the V. While the wizard chooses, they are what is clicked:
--- the first two chosen light up and ring the V with their colors.
+-- a chosen one lights up, twice as wide when it is chosen twice, and the two ring the V.
 local function elements(self, picks)
 	local cx, cy = 262, 320
 	for i, id in ipairs(data.ELEMENT_ORDER) do
 		local angle = (i - 1) * math.pi / 2
 		local x, y = cx + 158 * math.cos(angle), cy + 158 * math.sin(angle)
-		local picked = picks and (picks[1] == id or picks[2] == id)
-		circle(self, x, y, 108, colors[id])
-		if not picked then circle(self, x, y, 102, ink) end
-		icon(self, x, y, 56, 56, id, picked and ink or colors[id])
+		local count = 0
+		for _, pick in ipairs(picks or {}) do if pick == id then count = count + 1 end end
+		local tint = colors[id]
+		circle(self, x, y, 112, tint)
+		circle(self, x, y, 108 - 6 * count, count > 0 and ink * 0.72 + tint * 0.28 or panel)
+		painting(self, x, y, 76, id)
 		if picks then
-			local name = title_case(id) .. (touch.mobile and "" or "   [" .. i .. "]")
-			label(self, x, id == "earth" and y - 72 or y + 74, name, 23, picked and ivory or muted)
+			local name = title_case(id) .. (count == 2 and " x2" or touch.mobile and "" or "   [" .. i .. "]")
+			label(self, x, id == "earth" and y - 74 or y + 76, name, 23, count > 0 and ivory or muted)
 			control(self, box(self, x, y, 116, 116, vmath.vector4(0, 0, 0, 0)), id, "pick_" .. i)
 		end
 	end
@@ -57,11 +67,14 @@ local function choosing(self)
 	label(self, 725, 160, "Together they make your " .. controls.keys.skill_1 .. " bolt.", 19, muted)
 	for i, name in ipairs({ "First", "Second" }) do
 		local id, y = self.picks[i], 170 + i * 58
-		frame(self, 725, y, 362, 48)
+		local row = frame(self, 725, y, 362, 48)
 		label(self, 560, y, name, 19, muted, gui.PIVOT_W)
 		if id then
-			icon(self, 674, y, 28, 28, id, colors[id])
+			painting(self, 674, y, 34, id)
 			label(self, 698, y, data.ELEMENTS[id].desc, 22, ivory, gui.PIVOT_W)
+			-- a click on the row takes the choice back, and Backspace the last one
+			label(self, 886, y, "x", 22, muted)
+			control(self, row, "undo_" .. i, i == #self.picks and "erase" or nil)
 		end
 	end
 	if second then
@@ -70,7 +83,7 @@ local function choosing(self)
 		label(self, 725, 388, title_case(table.concat(compound.statuses, ", "):gsub("_", " ")), 19, muted)
 		button(self, 725, 460, 326, touch.mobile and "Continue" or "Continue   [Enter]", "chosen", "restart", true)
 	else
-		label(self, 725, 366, first and "Now choose the second one" or (touch.mobile and "Tap" or "Click") .. " them in the picture", 19, muted)
+		label(self, 725, 366, first and "Now the second one.\nThe same one again doubles it." or (touch.mobile and "Tap" or "Click") .. " them in the picture", 19, muted)
 	end
 	button(self, 725, 524, 326, "Back", "back")
 end
@@ -634,14 +647,11 @@ local function activate(self, command)
 			self.step = nil
 		end
 	elseif self.step == "element" and data.ELEMENTS[command] then
-		-- clicking a chosen element again takes it back, and a third pushes out the older one
-		local picks = self.picks
-		if picks[1] == command then table.remove(picks, 1)
-		elseif picks[2] == command then table.remove(picks, 2)
-		else
-			if #picks == 2 then table.remove(picks, 1) end
-			picks[#picks + 1] = command
-		end
+		-- the same element twice is a double, and a third choice pushes out the oldest
+		if #self.picks == 2 then table.remove(self.picks, 1) end
+		self.picks[#self.picks + 1] = command
+	elseif command == "undo_1" or command == "undo_2" then
+		table.remove(self.picks, tonumber(command:sub(-1)))
 	elseif command == "back" then
 		if self.step == "name" then
 			if touch.mobile then gui.hide_keyboard() end

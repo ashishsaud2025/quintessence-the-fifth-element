@@ -1,6 +1,6 @@
 # Quintessence — The Fifth Element
 
-Open `game.project` in Defold and choose **Project → Build**. Begin the Descent lets you choose two different elements by clicking them in the title picture, then asks for the wizard's name, followed by the conversation with Valerie in the Lantern Hall. In the Lantern Hall, approach the altar to edit your spells or use the north door to start the run. Training Arena on the title screen opens a practice room with the same altar.
+Open `game.project` in Defold and choose **Project → Build**. Begin the Descent lets you choose two elements, or the same one twice, by clicking them in the title picture, then asks for the wizard's name, followed by the conversation with Valerie in the Lantern Hall. In the Lantern Hall, approach the altar to edit your spells or use the north door to start the run. Training Arena on the title screen opens a practice room with the same altar.
 
 Move with WASD, aim with the mouse, hold the left button to fire, use Q/R for spells, Space to dash and E to interact. Escape pauses the run. Settings lets you rebind gameplay controls and adjust master, music and effects volume. On Android, drag on the left to move and hold on the right to aim and fire. Tap the spell slots, Dash, Use or Pause to activate them.
 
