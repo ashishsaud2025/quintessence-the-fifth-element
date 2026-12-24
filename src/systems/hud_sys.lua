@@ -5,6 +5,7 @@ local inventory = require "src.game.inventory"
 local skillgen = require "src.core.skillgen"
 
 local touch = require "src.systems.touch_sys"
+local camera = require "src.view.camera"
 local M = {}
 local prompts = { chest="Open chest", exit="Leave sanctum", altar="Edit spells", descent="Enter dungeon" }
 
@@ -48,7 +49,7 @@ function M.update(self)
 		end
 		m.boss_chest = room.chest ~= nil
 		if room.chest then m.room_name = room.chest.opened and "Leave north" or "Open the chest" end
-		m.prompt, m.px, m.py = "", pl.x, pl.y
+		m.prompt, m.px, m.py = "", camera.to_screen(pl.x, pl.y)
 		local target = rooms.interaction(room, pl)
 		if target then
 			m.prompt = (touch.mobile and "Use" or controls.keys.interact) .. "  /  " .. prompts[target]

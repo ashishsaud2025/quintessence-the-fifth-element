@@ -1,5 +1,6 @@
 local data = require "src.core.data"
 local particles = require "src.game.particles"
+local camera = require "src.view.camera"
 local visuals = require "src.view.visuals"
 local spell_art = require "src.view.spell_art"
 local T, R, L = data.TUNING, data.RENDER, data.LAYERS
@@ -49,6 +50,7 @@ function M.clear(self)
 end
 
 function M.notice(x, y, text)
+	x, y = camera.to_screen(x, y)
 	msg.post("/hud#gui", "combat_text", { x=x, y=y, text=text })
 end
 
@@ -84,6 +86,22 @@ function M.player_hit(self)
 	local pl = self.player
 	add(self, particles.pulse(pl.x, pl.y, RED, 0.35, "particle_circle", 0.4, 2.2, 1))
 	add(self, particles.pulse(pl.x, pl.y, RED, 0.25, "glow", 1.2, 0.3, 0.8))
+end
+
+-- the line the boss is about to charge along
+function M.charge_warning(self, e, reach, time)
+	add(self, particles.pulse(e.x, e.y, RED, time, "particle_circle", 2.4, 1.0, 1))
+	for d = 24, reach + e.radius, 24 do
+		add(self, particles.new({ x = e.x + e.charge_vx * d, y = e.y + e.charge_vy * d, life = time,
+			color = RED, alpha = 1, scale = 0.9, end_scale = 0.4, art = "glow" }))
+	end
+end
+
+function M.rage(self, x, y)
+	M.announce(self, "THE GUARDIAN IS ENRAGED", RED)
+	add(self, particles.pulse(x, y, RED, 0.6, "particle_circle", 0.6, 5, 1))
+	add_all(self, particles.fan(x, y, RED, 14, 120, 320, 0.6, "glow", 0.6, RANDOM))
+	camera.shake(8)
 end
 
 function M.spawn(self, x, y)

@@ -1,6 +1,7 @@
 local rooms = require "src.game.rooms"
 local touch = require "src.systems.touch_sys"
 local data = require "src.core.data"
+local camera = require "src.view.camera"
 local visuals = require "src.view.visuals"
 local room_view = require "src.view.room_view"
 local sfx = require "src.core.sfx"
@@ -30,6 +31,8 @@ function init(self)
 	if sys.get_config_int("quintessence.self_checks", 0) == 1 then debug_sys.check_skill_data() end
 
 	self.keys = { up = false, down = false, left = false, right = false, fire = false }
+	-- the pointer on the screen, and the spot in the room under it
+	self.cursor = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }
 	self.aim = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }
 	self.enemies = {}
 	self.bolts = {}
@@ -58,12 +61,19 @@ local function start(self, number)
 	draw_player(self, 0)
 end
 
+local function freeze_input(self)
+	for key in pairs(self.keys) do self.keys[key] = false end
+	self.cast_request, self.dash_request = nil, nil
+	self.stick, self.pointer = nil, nil
+end
+
 local function interact(self)
 	local room = self.room
 	local target = rooms.interaction(room, self.player)
 	if target == "chest" then
 		room.chest.opened = true
 		self.state = "loot"
+		freeze_input(self)
 		room_sys.open_exit(self)
 	elseif target == "exit" then
 		self.state = "won"
@@ -76,12 +86,6 @@ local function interact(self)
 		room_sys.enter(self, T.START_ROOM)
 	end
 	hud_sys.update(self)
-end
-
-local function freeze_input(self)
-	for key in pairs(self.keys) do self.keys[key] = false end
-	self.cast_request, self.dash_request = nil, nil
-	self.stick, self.pointer = nil, nil
 end
 
 local function pause(self)
@@ -99,7 +103,8 @@ function on_input(self, action_id, action)
 	if self.state == "playing" then
 		if touch.mobile and (not action_id or action_id == hash("basic")) then return end
 		if not action_id and action.x then
-			self.aim.x, self.aim.y = touch.screen(action.x, action.y)
+			local x, y = touch.screen(action.x, action.y)
+			self.cursor = { x = x, y = y }
 			return
 		end
 	end
@@ -135,7 +140,7 @@ function on_input(self, action_id, action)
 		msg.post("/hud#gui", "name_text", { text = action.text })
 	elseif action.pressed or (action_id == hash("erase") and action.repeated) then
 		-- the conversation also moves on with whatever Interact and Dash are bound to
-		if self.state == "home_dialog" and action_id ~= hash("basic") then
+		if (self.state == "home_dialog" or self.state == "finale") and action_id ~= hash("basic") then
 			action_id = controls.action(action_id) or action_id
 		end
 		msg.post("/hud#gui", "menu_input", { key = action_id, x = action.x, y = action.y, screen = self.state })
@@ -161,7 +166,7 @@ function on_message(self, id, m)
 		sfx.play("state_title")
 		self.state = "title"
 	elseif self.state == "title" and m.command == "practice" then
-		start(self, 10)
+		start(self, rooms.PRACTICE)
 	elseif self.state == "title" or self.state == "dead" or self.state == "won" then
 		if m.command ~= "start" or not data.ELEMENTS[m.element] then return end
 		if self.primary_element ~= m.element then self.loadout = nil end
@@ -170,6 +175,9 @@ function on_message(self, id, m)
 		sfx.play("ui_click")
 	elseif self.state == "home_dialog" and m.command == "done" then
 		self.state = "playing"
+	elseif self.state == "finale" and m.command == "done" then
+		self.state = "playing"
+		room_sys.end_finale(self)
 	elseif self.state == "loot" and m.command == "done" then
 		self.state = "playing"
 	elseif self.state == "editor" then
@@ -195,8 +203,14 @@ function update(self, dt)
 	if self.state == "title" or self.state == "paused" or self.state == "settings" then return end
 	audio_sys.update(self, dt)
 	fx_sys.update(self, dt)
-	if self.room then room_view.update(self.room.view, dt) end
-	if self.state == "home_dialog" then draw_player(self, dt) end
+	if self.room then
+		room_view.update(self.room.view, dt)
+		camera.update(dt, self.player.x, self.player.y, room_sys.doors(self.room))
+		camera.apply()
+		room_view.follow(self.room.view, camera.x, camera.y)
+		if self.cursor then self.aim.x, self.aim.y = camera.to_world(self.cursor.x, self.cursor.y) end
+	end
+	if self.state == "home_dialog" or self.state == "finale" then draw_player(self, dt) end
 	if self.state ~= "playing" then return end
 	player_sys.update(self, dt)
 	draw_player(self, dt)
@@ -205,6 +219,13 @@ function update(self, dt)
 		return
 	end
 	room_sys.update(self, dt)
+	if self.room.finale_due then
+		self.room.finale_due = nil
+		self.state = "finale"
+		freeze_input(self)
+		hud_sys.update(self)
+		return
+	end
 	reward_sys.update(self)
 	status_sys.update(self, dt)
 	enemy_sys.update(self, dt)

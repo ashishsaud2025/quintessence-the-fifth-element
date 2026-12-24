@@ -30,7 +30,9 @@ local function reactions(self)
 		for i = #self.effects, 1, -1 do visuals.remove_effect(table.remove(self.effects, i)) end
 	end
 	clear()
-	self.aim = { x = self.player.x + 60, y = self.player.y }
+	-- aim at a spot in the room, not under the pointer
+	local cursor = self.cursor
+	self.cursor, self.aim = nil, { x = self.player.x + 60, y = self.player.y }
 	cast("water", "water", "puddle")
 	cast("fire", "fire", "burst")
 	assert(pool().reaction and pool().reaction.id == "steam_vent" and has(pool().statuses, "blind"), "fire on a Tide pool vents steam")
@@ -76,7 +78,7 @@ local function reactions(self)
 		clear()
 	end
 	sfx.play, sfx.cast = play, cast_sound
-	self.slots, self.aim = loadout_slots, aim
+	self.slots, self.aim, self.cursor = loadout_slots, aim, cursor
 	self.cast_count = 1
 	print("REACTIONS PASSED")
 end
@@ -115,7 +117,7 @@ local function walkthrough(self)
 	menu("hall")
 	menu("practice")
 	settle()
-	assert(self.room.number == 10 and #self.enemies > 0)
+	assert(self.room.number == rooms.PRACTICE and #self.enemies > 0)
 	touch.handle(self, {{id=1, x=120, y=200, pressed=true}, {id=2, x=800, y=320, pressed=true}}, interact, pause)
 	touch.handle(self, {{id=1, x=160, y=200}, {id=2, x=810, y=315}}, interact, pause)
 	assert(self.keys.right and self.keys.fire)
@@ -149,13 +151,14 @@ local function walkthrough(self)
 	assert(self.basic.skill.cooldown == 0.4)
 	menu("done")
 	use(self.room.exit)
-	for n = 1, 9 do
+	local last = T.ROOM_COUNT + 1
+	for n = 1, last do
 		assert(self.room.number == n)
-		while self.state == "playing" and not self.room.chest do
+		while self.state == "playing" do
 			for _, e in ipairs(self.enemies) do e.alive = false end
 			coroutine.yield()
 		end
-		if n < 9 then
+		if n < last then
 			assert(self.state == "reward")
 			menu("pick_1")
 			if self.state == "cauldron" then menu("restart") end
@@ -164,6 +167,12 @@ local function walkthrough(self)
 			settle()
 		end
 	end
+	assert(self.state == "finale" and self.room.fallen and not self.room.chest, "the guardian speaks before the chest appears")
+	for page = 1, 4 do
+		assert(self.state == "finale", "the last conversation has four pages")
+		press("interact")
+	end
+	assert(self.state == "playing" and self.room.chest and not self.room.fallen)
 	use(self.room.chest)
 	assert(self.state == "loot" and self.room.exit_open)
 	menu("done")

@@ -6,7 +6,7 @@ local M = {}
 
 function M.handle(self, action_id, action)
 	if action_id == nil and action.x then
-		self.aim.x, self.aim.y = action.x, action.y
+		self.cursor = { x = action.x, y = action.y }
 		return
 	end
 

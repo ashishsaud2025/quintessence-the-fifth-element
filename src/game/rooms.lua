@@ -5,7 +5,9 @@ local T = data.TUNING
 
 local M = {}
 
-local EXIT_SIDES = { "top", "right", "left", "top", "right", "left", "top", "left" }
+local EXIT_SIDES = { "top", "right", "left", "top", "right", "left", "top", "left",
+	"right", "top", "left", "right" }
+M.PRACTICE = T.ROOM_COUNT + 2
 
 function M.get(number)
 	if number == 0 then return require "src.levels.home" end
@@ -27,6 +29,13 @@ end
 
 function M.is_boss(number)
 	return number == T.ROOM_COUNT + 1
+end
+
+-- how much more health and damage the enemies of a room have
+function M.toughness(number)
+	if number > T.ROOM_COUNT then return 1, 1 end
+	local steps = math.max(0, number - T.TOUGH_AFTER)
+	return 1 + T.TOUGH_HP * steps, 1 + T.TOUGH_DAMAGE * steps
 end
 
 -- wave 1 spawns right away, wave 2 when wave 1 is dead

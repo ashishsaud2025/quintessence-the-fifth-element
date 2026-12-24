@@ -23,6 +23,10 @@ M.PALETTES = {
 	{ floor = rgb(0.46, 0.34, 0.20), accent = rgb(1.00, 0.75, 0.30) }, -- amber
 	{ floor = rgb(0.44, 0.22, 0.44), accent = rgb(1.00, 0.45, 0.95) }, -- magenta
 	{ floor = rgb(0.30, 0.34, 0.40), accent = rgb(0.75, 0.90, 1.00) }, -- steel
+	{ floor = rgb(0.18, 0.38, 0.34), accent = rgb(0.35, 1.00, 0.75) }, -- jade
+	{ floor = rgb(0.42, 0.26, 0.18), accent = rgb(1.00, 0.55, 0.25) }, -- rust
+	{ floor = rgb(0.32, 0.20, 0.44), accent = rgb(0.80, 0.40, 1.00) }, -- amethyst
+	{ floor = rgb(0.22, 0.22, 0.30), accent = rgb(0.95, 0.90, 0.70) }, -- ash
 	{ floor = rgb(0.30, 0.12, 0.16), accent = rgb(1.00, 0.25, 0.30) }, -- the boss
 }
 local SHADE = { floor = 0.90, wall_face = 0.75, wall_top = 0.50, pillar = 1.00 }
@@ -88,6 +92,13 @@ function M.build(lv, number)
 		end
 	end
 
+	-- stone beyond the walls, for when the camera leans past them
+	for r = 0, level.ROWS + 1 do
+		for c = 0, level.COLS + 1 do
+			if r == 0 or r > level.ROWS or c == 0 or c > level.COLS then stone("wall_top", "td_wall_top", c, r, L.WALL) end
+		end
+	end
+
 	local cx, cy = T.ARENA_W / 2, T.ARENA_H / 2
 	add(visuals.make_glow("particle_circle", cx, cy, L.SIGIL, 6, accent, 0.10))
 	local rune = add(visuals.make_glow("icon_rune", cx, cy, L.SIGIL + 0.001, 3.4, accent, 0.08))
@@ -100,8 +111,8 @@ function M.build(lv, number)
 		view.motes[i] = m
 	end
 
-	local vignette = add(visuals.make("vignette", cx, cy, L.VIGNETTE, 1))
-	go.set_scale(vmath.vector3(T.ARENA_W / 256, T.ARENA_H / 256, 1), vignette)
+	view.vignette = add(visuals.make("vignette", cx, cy, L.VIGNETTE, 1))
+	go.set_scale(vmath.vector3(T.ARENA_W / 256, T.ARENA_H / 256, 1), view.vignette)
 	return view
 end
 
@@ -110,6 +121,11 @@ function M.beacon(view, x, y, z)
 	local id = visuals.make_glow("glow", x, y, (z or L.DOOR) + 0.002, 1.6, LANTERN, 0.5)
 	view.ids[#view.ids + 1] = id
 	view.beacons[#view.beacons + 1] = id
+end
+
+-- the dark edges belong to the picture, so they move with the camera
+function M.follow(view, x, y)
+	go.set_position(vmath.vector3(x, y, L.VIGNETTE), view.vignette)
 end
 
 function M.update(view, dt)

@@ -9,6 +9,8 @@ local L, R = data.LAYERS, data.RENDER
 local M = {}
 
 local WHITE = { r = 1, g = 1, b = 1 }
+local RAGE_COLOR = { r = 1.0, g = 0.55, b = 0.55 }
+local FALLEN_COLOR = { r = 0.45, g = 0.45, b = 0.55 }
 local RING_COLOR = { r = 1.0, g = 0.35, b = 0.25 }
 local ENEMY_BOLT_COLOR = { r = 0.9, g = 0.15, b = 0.8 }
 local DOOR_COLORS = {
@@ -79,6 +81,13 @@ function M.open_door(id)
 	set_tint(id, WHITE, 1)
 end
 
+-- the guardian, lying on its side
+function M.make_fallen(x, y)
+	local id = M.make("tc_boss", x, y - 10, L.DOOR, 5, FALLEN_COLOR)
+	go.set_rotation(vmath.quat_rotation_z(-math.pi / 2), id)
+	return id
+end
+
 -- the warning ring where an enemy is about to appear; progress goes from 0 to 1
 function M.make_ring(x, y, big)
 	return M.make_glow("particle_circle", x, y, L.RING, big and 1.6 or 0.9, RING_COLOR, 0.9)
@@ -122,10 +131,10 @@ end
 
 -- seen is what the enemy looks at, usually the player
 function M.sync_enemy(e, def, seen, dt)
-	local name = status_tint(e)
+	local name = status_tint(e) or (e.enraged and "rage")
 	if name ~= e.tint_name then
 		e.tint_name = name
-		set_tint(e.id, name and data.STATUSES[name].color or WHITE, 1)
+		set_tint(e.id, name == "rage" and RAGE_COLOR or name and data.STATUSES[name].color or WHITE, 1)
 	end
 
 	local view = e.view

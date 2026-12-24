@@ -42,7 +42,7 @@ function M.handle(self, touches, interact, pause)
 			self.keys.down, self.keys.up = not t.released and dy < -10, not t.released and dy > 10
 			if t.released then self.stick = nil end
 		elseif self.pointer == t.id then
-			self.aim.x, self.aim.y = x, y
+			self.cursor = { x = x, y = y }
 			self.keys.fire = not t.released
 			if t.released then self.pointer = nil end
 		end

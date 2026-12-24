@@ -4,6 +4,7 @@ local level = require "src.game.level"
 local rooms = require "src.game.rooms"
 local sfx = require "src.core.sfx"
 local spawn = require "src.systems.spawn"
+local camera = require "src.view.camera"
 local room_view = require "src.view.room_view"
 local visuals = require "src.view.visuals"
 local T = data.TUNING
@@ -15,6 +16,7 @@ function M.clear(self)
 	visuals.remove_all(room.view.ids)
 	if room.entry_id then visuals.remove(room.entry_id) end
 	if room.exit then visuals.remove(room.exit.id) end
+	if room.fallen then visuals.remove(room.fallen.id) end
 	for _, q in ipairs(room.queue) do visuals.remove(q.ring) end
 	for _, e in ipairs(self.enemies) do visuals.remove(e.id) end
 	for _, b in ipairs(self.bolts) do visuals.remove(b.id) end
@@ -42,6 +44,14 @@ local function add_prop(room, art, x, y)
 	ids[#ids + 1] = visuals.make(art, x, y, data.LAYERS.DOOR, 1)
 end
 
+-- the doors the camera has to keep in view
+function M.doors(room)
+	local doors = {}
+	if room.entry then doors[1] = room.entry end
+	if room.exit then doors[#doors + 1] = room.exit end
+	return doors
+end
+
 function M.enter(self, number)
 	if self.room then M.clear(self) end
 
@@ -59,6 +69,7 @@ function M.enter(self, number)
 		total = #wave1 + #wave2,
 		cleared = false, clear_timer = nil, exit_open = false,
 	}
+	room.entry = entry
 	if entry then room.entry_id = visuals.make_door(entry.x, entry.y, "sealed") end
 	if exit then room.exit = { x = exit.x, y = exit.y, id = visuals.make_door(exit.x, exit.y, "closed") } end
 	if def.altar then
@@ -81,6 +92,7 @@ function M.enter(self, number)
 	local pl = self.player
 	pl.x, pl.y = lv.start.x, lv.start.y
 	pl.dash.time = 0
+	camera.snap(pl.x, pl.y, M.doors(room))
 
 	queue_wave(self, wave1, T.TELEGRAPH)
 	print(string.format("Room %d: %s (%d enemies)", number, def.name, room.total))
@@ -107,6 +119,20 @@ local function anything_left(self)
 		if e.alive and not e.immortal then return true end
 	end
 	return false
+end
+
+-- once the guardian has had its say it is gone, and what it guarded is there to take
+function M.end_finale(self)
+	local room = self.room
+	fx_sys.kill(self, room.fallen.x, room.fallen.y)
+	visuals.remove(room.fallen.id)
+	room.fallen = nil
+	local x, y = level.free_point_near(room.level, 480, 320, 18)
+	room.chest = { x=x, y=y }
+	add_prop(room, "chest", x, y)
+	room_view.beacon(room.view, x, y)
+	local dx, dy = level.cell_center(10, 1)
+	room.exit = { x=dx, y=dy, id=visuals.make_door(dx, dy, "closed") }
 end
 
 function M.open_exit(self)
@@ -148,12 +174,7 @@ function M.update(self, dt)
 		if room.clear_timer <= 0 then
 			room.clear_timer = nil
 			if rooms.is_boss(room.number) then
-				local x, y = level.free_point_near(room.level, 480, 320, 18)
-				room.chest = { x=x, y=y }
-				add_prop(room, "chest", x, y)
-				room_view.beacon(room.view, x, y)
-				local dx, dy = level.cell_center(10, 1)
-				room.exit = { x=dx, y=dy, id=visuals.make_door(dx, dy, "closed") }
+				room.finale_due = true
 			else
 				room.reward_due = true
 			end

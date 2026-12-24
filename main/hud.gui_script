@@ -57,7 +57,7 @@ local function hall_page(self, page)
 			"Dash with " .. k.dash .. ". Use " .. k.interact .. " at the altar, chest or hall door.",
 			"Clear each room, choose a reward, then craft at the cauldron.",
 			"Overlap elemental effects to trigger reactions. Try recipes in Training.",
-			"Defeat the guardian in room nine and carry the Bone through the exit.",
+			"Defeat the guardian past room twelve and carry the Bone through the exit.",
 		}) do label(self, 480, 160+i*45, line, 21) end
 	else
 		local row = 0
@@ -300,8 +300,10 @@ end
 
 -- a slim conversation strip, as tall as its text, with the hall in view above it.
 -- Whoever is speaking stands at its left, with their name on a tab over the text.
-local function home_dialog(self)
-	local page = self.home_pages[self.home_page]
+local DIALOGS = { home_dialog = story.intro, finale = story.finale }
+
+local function dialog(self)
+	local page = self.dialog_pages[self.dialog_page]
 	local _, breaks = page.body:gsub("\n", "")
 	local h = 74 + 24 * (breaks + 1)
 	local top, left = 626 - h, 268
@@ -316,12 +318,12 @@ local function home_dialog(self)
 	label(self, left + 16, top, page.title, 24, gold, true, gui.PIVOT_W)
 	label(self, left + 16, top + 34, page.body, 21, ivory, false, gui.PIVOT_NW)
 	local hint = touch.mobile and "Tap" or ("Click, " .. controls.keys.interact .. " or " .. controls.keys.dash)
-	label(self, 884, top + h - 17, string.format("%s to continue   %d / %d", hint, self.home_page, #self.home_pages),
+	label(self, 884, top + h - 17, string.format("%s to continue   %d / %d", hint, self.dialog_page, #self.dialog_pages),
 		15, muted, false, gui.PIVOT_E)
 	-- anywhere on the screen moves the conversation on
 	local all = box(self, 480, 320, 960, 640, vmath.vector4(0, 0, 0, 0))
 	for _, key in ipairs({ "restart", "interact", "dash" }) do
-		control(self, all, "home_next", key)
+		control(self, all, "dialog_next", key)
 	end
 end
 
@@ -333,7 +335,7 @@ local function draw(self, m)
 	if self.step then journey(self)
 	elseif m.screen == "title" then
 		if self.page then hall_page(self, self.page) else hall(self) end
-	elseif m.screen == "home_dialog" then home_dialog(self)
+	elseif DIALOGS[m.screen] then dialog(self)
 	elseif m.screen == "playing" then hud(self, m)
 	elseif m.screen == "loot" then
 		local page = story.chest_pages()[1]
@@ -400,9 +402,9 @@ local function activate(self, command)
 	if command == "start" then
 		self.step = self.screen == "title" and "name" or "element"
 		if touch.mobile and self.step == "name" then gui.show_keyboard(gui.KEYBOARD_TYPE_DEFAULT, false) end
-	elseif command == "home_next" then
-		if self.home_page < #self.home_pages then
-			self.home_page = self.home_page + 1
+	elseif command == "dialog_next" then
+		if self.dialog_page < #self.dialog_pages then
+			self.dialog_page = self.dialog_page + 1
 		else
 			msg.post("/game#script", "menu_action", { screen = self.screen, command = "done" })
 			return
@@ -458,8 +460,8 @@ function on_message(self, id, m)
 	elseif id == hash("state") then
 		if self.screen ~= m.screen then
 			self.step, self.page, self.pages = nil, nil, nil
-			if m.screen == "home_dialog" then
-				self.home_pages, self.home_page = story.intro(self.wizard ~= "" and self.wizard or "Wizard"), 1
+			if DIALOGS[m.screen] then
+				self.dialog_pages, self.dialog_page = DIALOGS[m.screen](self.wizard ~= "" and self.wizard or "Wizard"), 1
 			end
 		end
 		if m.screen == "won" and self.screen ~= "won" then

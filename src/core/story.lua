@@ -28,6 +28,17 @@ function M.intro(wizard)
     }
 end
 
+-- Spoken when the guardian of the last room falls: the hope, and then the truth.
+function M.finale(wizard)
+    wizard = wizard or "Wizard"
+    return {
+        { title = wizard, portrait = "wizard", body = "It is over. The guardian has fallen.\nValerie... I can finally save you!" },
+        { title = "The Guardian", portrait = "guardian", body = "Save her? Heh... foolish wizard.\nI guard but one piece of the cure. There are five." },
+        { title = wizard, portrait = "wizard", body = "No... she cannot wait that long.\nTell me where the others are!" },
+        { title = "The Guardian", portrait = "guardian", body = "Deeper than any wizard has ever walked.\nYou thought this was the end? Your journey has only just begun." },
+    }
+end
+
 -- Shown when the chest is opened (the boss only drops one ingredient).
 function M.chest_pages()
     return {
