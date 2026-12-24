@@ -49,12 +49,7 @@ function update(self)
     local scale = math.min(ww / dw, wh / dh)
     local vw, vh = math.floor(dw * scale + 0.5), math.floor(dh * scale + 0.5)
     local left, bottom = math.floor((ww - vw) / 2), math.floor((wh - vh) / 2)
-    -- Reserve the top and bottom of the artboard for the HUD.
-    local world_scale = math.min(vw / dw, vh * 472 / 640 / dh)
-    local world_w = math.floor(dw * world_scale + 0.5)
-    local world_h = math.floor(dh * world_scale + 0.5)
-    render.set_viewport(left + math.floor((vw - world_w) / 2),
-        bottom + math.floor(vh * 84 / 640), world_w, world_h)
+    render.set_viewport(left, bottom, vw, vh)
     render.set_view(self.view)
     render.set_projection(vmath.matrix4_orthographic(0, dw, 0, dh, -1, 1))
 

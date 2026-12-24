@@ -12,6 +12,6 @@ The previous game's complete asset tree and its credits are preserved in [the so
 
 ## Archived spell animations
 
-The spell animations and restored dungeon and creature sprites come from the source archive linked above. The creature sprites follow its actor mapping. The additional crypt guard uses the archived slinger sprite at a larger scale. Run `python3 tools/restore_art.py` to restore the sprites and rebuild the animation entries.
+The spell animations and restored dungeon and creature sprites come from the source archive linked above. The creature sprites, their poses, the room palettes and the choice of animation for each compound follow the original game. Run `python3 tools/restore_art.py` to restore the sprites and rebuild the animation entries.
 
 The source credits identify devkidd's Pixel fire asset pack and Sentient Dream Studio's Pixel Holy Effects Pack 01. They also list Effect and FX Pixel All Free, RPG Effect All Free, and Free Smoke Fx Pixel 2 without confirmed authors or licences. Confirm the applicable licences before a public release.

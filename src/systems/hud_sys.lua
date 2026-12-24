@@ -42,15 +42,16 @@ function M.update(self)
 		m.room_title = rooms.is_boss(room.number) and "Boss" or ("Room " .. room.number .. " of " .. data.TUNING.ROOM_COUNT)
 		m.room_name, m.exit_open = room.def.name, room.exit_open
 		if room.number == 0 then
-			m.room_title, m.room_name = "Lantern Hall", "Altar or north door"
+			m.room_title, m.room_name = "Lantern Hall", ""
 		elseif room.def.altar then
 			m.room_title, m.room_name = "Practice", "Spell altar"
 		end
 		m.boss_chest = room.chest ~= nil
-		if room.chest then m.room_name = room.chest.opened and "Leave by the north door" or "Open the chest in the centre" end
+		if room.chest then m.room_name = room.chest.opened and "Leave north" or "Open the chest" end
+		m.prompt, m.px, m.py = "", pl.x, pl.y
 		local target = rooms.interaction(room, pl)
 		if target then
-			m.room_name = (touch.mobile and "Use" or controls.keys.interact) .. "  /  " .. prompts[target]
+			m.prompt = (touch.mobile and "Use" or controls.keys.interact) .. "  /  " .. prompts[target]
 		end
 		m.elements = self.inventory.elements
 		m.boss_hp, m.boss_max = 0, 0

@@ -76,24 +76,24 @@ local function react(self, pool, area)
 	if not r then return end
 	reaction.start(pool, r)
 	pool.tint = util.mix_color(pool.color, data.ELEMENTS[r.source].color, 0.5)
-	fx_sys.notice(pool.x, pool.y, data.REACTION_NAMES[r.id])
+	fx_sys.announce(self, data.REACTION_NAMES[r.id], data.ELEMENTS[r.source].color)
 	sfx.play(REACTION_SOUNDS[r.id], { x = pool.x })
-	fx_sys.ring(self, pool.x, pool.y, pool.tint, pool.radius)
+	fx_sys.ring(self, pool.x, pool.y, data.ELEMENTS[r.source].color, pool.radius, r.source)
 end
 
 local function ignite(self, pool)
 	if not combo.ignite(pool) then return end
 	pool.tint = util.mix_color(pool.color, FIRE_TINT, 0.5)
-	fx_sys.notice(pool.x, pool.y, data.COMBO_NAMES.burning_mud)
+	fx_sys.announce(self, data.COMBO_NAMES.burning_mud, FIRE_TINT)
 	sfx.play("rx_flare", { x = pool.x })
-	fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius)
+	fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius, "fire")
 end
 
 local function cyclone(self, pool, area)
 	if combo.cyclone_touch(pool, area.wind) == "started" then
-		fx_sys.notice(pool.x, pool.y, data.COMBO_NAMES.fire_cyclone)
+		fx_sys.announce(self, data.COMBO_NAMES.fire_cyclone, FIRE_TINT)
 		sfx.play("rx_whirl", { x = pool.x })
-		fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius)
+		fx_sys.ring(self, pool.x, pool.y, FIRE_TINT, pool.radius, "fire")
 	end
 end
 
@@ -111,9 +111,25 @@ local function mix_cloud(self, a, b)
 	local cloud = combo.dense_cloud((a.x + b.x) / 2, (a.y + b.y) / 2)
 	visuals.make_effect(cloud)
 	table.insert(self.effects, cloud)
-	fx_sys.notice(cloud.x, cloud.y, data.COMBO_NAMES.dense_cloud)
+	fx_sys.announce(self, data.COMBO_NAMES.dense_cloud, CLOUD_COLOR)
+	fx_sys.dense_cloud(self, cloud)
 	sfx.play("rx_steam", { x = cloud.x })
 	fx_sys.ring(self, cloud.x, cloud.y, CLOUD_COLOR, cloud.radius)
+end
+
+local function touch(self, pool, area)
+	if has_element(area, "fire") then ignite(self, pool) end
+	if has_element(area, "wind") then cyclone(self, pool, area) end
+	if reaction.eligible(pool) and not pool.reaction then react(self, pool, area) end
+end
+
+-- A bolt can cross a pool, or hit something and vanish, between two ticks.
+-- spell_sys calls this every time a bolt moves, while the bolt still exists.
+function M.bolt_moved(self, bolt)
+	local area = area_of(bolt)
+	for _, pool in ipairs(self.effects) do
+		if pool.kind == "puddle" and overlap(area, pool) then touch(self, pool, area) end
+	end
 end
 
 function M.update(self, dt)

@@ -290,7 +290,7 @@ local function event(fx, enemy, damage, infused)
 	end
 	return {
 		enemy = enemy, damage = damage, statuses = statuses, sx = fx.x, sy = fx.y,
-		infused = infused, elements = fx.elements, color = fx.color,
+		infused = infused, elements = fx.elements, compound = fx.compound, kind = fx.kind, color = fx.color,
 	}
 end
 

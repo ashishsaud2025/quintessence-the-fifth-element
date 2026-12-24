@@ -9,6 +9,10 @@ local control, button, background, title_case = ui.control, ui.button, ui.backgr
 local colors, ink, ivory, muted, gold = ui.colors, ui.ink, ui.ivory, ui.muted, ui.gold
 local inset, red, white = ui.inset, ui.red, ui.white
 local slot_actions = { "skill_1", "skill_2", "dash" }
+-- measured from the bottom left corner, like the touch buttons
+local desktop_slots = {
+	{ x = 90, y = 26, w = 168, h = 36 }, { x = 264, y = 26, w = 168, h = 36 }, { x = 696, y = 26, w = 168, h = 36 },
+}
 
 local function hall(self)
 	background(self)
@@ -142,60 +146,74 @@ local function meter(self, x, y, w, h, color)
 	return node
 end
 
+-- a see-through plate, so the stone behind it still reads
+local function plate(self, x, y, w, h)
+	return box(self, x, y, w, h, vmath.vector4(ink.x, ink.y, ink.z, 0.82))
+end
+
+-- The room fills the artboard. The HUD only sits on the wall tiles in the four corners: the
+-- doors open near the middle of a wall, so the middle of every side stays clear.
 local function hud(self, m)
-	-- The world occupies the middle of the artboard. Keep all controls in the margins.
-	box(self, 480, 42, 960, 84, ink)
-	box(self, 480, 83, 960, 2, inset)
-	box(self, 480, 598, 960, 84, ink)
-	box(self, 480, 556, 960, 2, inset)
-	frame(self, 151, 40, 282, 62)
-	label(self, 28, 25, "Vitality", 16, muted, false, gui.PIVOT_W)
-	self.hp_text = label(self, 281, 25, "", 17, ivory, false, gui.PIVOT_E)
-	box(self, 154, 53, 252, 7, inset)
-	self.hp = meter(self, 28, 53, 252, 7, red)
-	frame(self, 480, 40, 350, 62)
-	label(self, 480, 23, m.room_title, 22, ivory, true)
-	self.room_name = label(self, 480, 48, "", 16, muted)
-	self.boss_bg = box(self, 480, 71, 300, 6, inset)
-	self.boss = meter(self, 330, 71, 300, 6, red)
+	local E, W = gui.PIVOT_E, gui.PIVOT_W
+	plate(self, 122, 26, 232, 44)
+	box(self, 122, 19, 216, 12, inset)
+	self.hp = meter(self, 14, 19, 216, 12, red)
+	self.hp_text = label(self, 122, 19, "", 14, ivory)
+	label(self, 14, 37, m.room_title, 16, gold, true, W)
+	self.room_name = label(self, 230, 37, "", 14, muted, false, E)
+
 	self.ingredients, self.counts = {}, {}
+	local right = touch.mobile and 872 or 954
+	plate(self, right - 92, 26, 184, 44)
 	for i, id in ipairs(data.ELEMENT_ORDER) do
-		local x = 704 + (i - 1) * (touch.mobile and 42 or 58)
-		frame(self, x, 40, 38, 44)
-		self.ingredients[id] = icon(self, x, 35, 22, 22, id, colors[id])
-		self.counts[id] = label(self, x + 10, 52, "", 13, muted)
+		local x = right - 162 + (i - 1) * 45
+		self.ingredients[id] = icon(self, x, 26, 24, 24, id, colors[id])
+		self.counts[id] = label(self, x + 20, 26, "", 16, ivory)
 	end
-	self.relic_text = label(self, 26, 74, "", 13, gold, false, gui.PIVOT_W)
+	self.relic_text = label(self, 950, 614, "", 13, gold, false, E)
+
+	self.boss_bg = box(self, 480, 62, 304, 10, ink)
+	self.boss = meter(self, 330, 62, 300, 6, red)
+
 	self.slots = {}
 	for i, action in ipairs(slot_actions) do
-		local x = touch.mobile and (336 + (i-1)*144) or (260 + (i-1)*220)
-		local w = touch.mobile and 136 or 206
-		frame(self, x, 583, w, 72)
-		local rim = box(self, x, 549, w-4, 3, inset)
+		local place = touch.mobile and touch.buttons[i] or desktop_slots[i]
+		local x, y, w, h = place.x, 640 - place.y, place.w, place.h
+		plate(self, x, y, w, h)
+		local rim = box(self, x, y - h / 2 + 1, w, 2, inset)
 		local slot = m.slots[i]
-		local key = controls.keys[action]
-		label(self, x, 563, touch.mobile and (i == 3 and "Dash" or "Spell " .. i) or key, 16, gold)
-		label(self, x, 584, slot and slot.name or "Dash", touch.mobile and 15 or 19, ivory, true)
+		local left = x - w / 2
+		if touch.mobile then
+			label(self, x, y - 8, slot and slot.name:match("^%S+") or "Dash", 17, ivory, true)
+		else
+			label(self, left + 9, y, controls.keys[action], 17, gold, true, W)
+			label(self, left + (slot and 38 or 74), y, slot and slot.name or "Dash", 17, ivory, true, W)
+		end
 		self.slots[i] = {
-			rim = rim, ready = false,
-			time = label(self, x, 604, "", 14, muted),
-			fill = meter(self, x-w/2+3, 617, 0, 2, gold), width = w-6,
+			rim = rim, ready = false, width = w,
+			time = touch.mobile and label(self, x, y + 13, "", 14, muted) or label(self, x + w / 2 - 8, y, "", 14, muted, false, E),
+			fill = meter(self, left, y + h / 2 - 1, 0, 2, gold),
 		}
 	end
 	if touch.mobile then
 		for _, b in ipairs(touch.buttons) do
 			if b.action == "interact" or b.action == "pause" then
-				frame(self, b.x, 640-b.y, b.w, b.h)
-				label(self, b.x, 640-b.y, b.label, 18)
+				plate(self, b.x, 640 - b.y, b.w, b.h)
+				label(self, b.x, 640 - b.y, b.label, 18)
 			end
 		end
-		label(self, 112, 585, "Drag to move", 16, muted)
-	else
-		label(self, 83, 581, "LMB", 18, gold, true)
-		label(self, 83, 604, "Fire", 15, muted)
-		label(self, 874, 581, controls.keys.interact, 18, gold, true)
-		label(self, 874, 604, "Interact", 15, muted)
 	end
+
+	-- follows the player whenever there is something to use
+	self.prompt_bg = plate(self, 480, 320, 0, 26)
+	self.prompt = label(self, 480, 320, "", 17, gold)
+	self.banner_bg = plate(self, 480, 124, 0, 44)
+	self.banner = label(self, 480, 124, "", 34, gold, true)
+end
+
+local function text_width(node)
+	local font = gui.get_font_resource(gui.get_font(node))
+	return resource.get_text_metrics(font, gui.get_text(node)).width * gui.get_scale(node).x
 end
 
 local function changed(self, node, text)
@@ -208,8 +226,16 @@ end
 local function refresh_hud(self, m)
 	changed(self, self.relic_text, m.relic_text)
 	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
-	gui.set_size(self.hp, vmath.vector3(252 * math.max(0, math.min(1, m.hp / m.max_hp)), 6, 0))
+	gui.set_size(self.hp, vmath.vector3(216 * math.max(0, math.min(1, m.hp / m.max_hp)), 12, 0))
 	changed(self, self.room_name, m.room_name)
+	if self.shown[self.prompt] ~= m.prompt then
+		changed(self, self.prompt, m.prompt)
+		gui.set_size(self.prompt_bg, vmath.vector3(m.prompt == "" and 0 or text_width(self.prompt) + 22, 26, 0))
+	end
+	-- under the player, so it never hides the door in the wall above
+	local at = vmath.vector3(math.max(110, math.min(850, m.px)), math.max(70, m.py - 46), 0)
+	gui.set_position(self.prompt, at)
+	gui.set_position(self.prompt_bg, at)
 	gui.set_enabled(self.boss, m.boss_max > 0)
 	gui.set_enabled(self.boss_bg, m.boss_max > 0)
 	if m.boss_max > 0 then
@@ -272,16 +298,24 @@ local function journey(self)
 	end
 end
 
+-- a slim conversation strip, as tall as its text, with the whole hall in view above it
 local function home_dialog(self)
 	local page = self.home_pages[self.home_page]
-	-- Leave the hall visible above the conversation panel.
-	frame(self, 480, 530, 900, 190, true)
-	label(self, 60, 465, page.title, 26, gold, true, gui.PIVOT_W)
-	label(self, 60, 521, page.body, 23, ivory, false, gui.PIVOT_W)
-	label(self, 60, 599, string.format("Lantern Hall   /   %d of %d", self.home_page, #self.home_pages),
-		16, muted, false, gui.PIVOT_W)
-	button(self, 803, 595, 190, self.home_page == #self.home_pages and "Enter hall" or "Continue",
-		"home_next", "restart", true)
+	local _, breaks = page.body:gsub("\n", "")
+	local h = 74 + 24 * (breaks + 1)
+	local top = 626 - h
+	frame(self, 480, top + h / 2, 860, h)
+	box(self, 480, top + 1, 860, 2, gold)
+	label(self, 76, top + 24, page.title, 24, gold, true, gui.PIVOT_W)
+	label(self, 76, top + 42, page.body, 21, ivory, false, gui.PIVOT_NW)
+	local hint = touch.mobile and "Tap" or ("Click, " .. controls.keys.interact .. " or " .. controls.keys.dash)
+	label(self, 884, top + h - 17, string.format("%s to continue   %d / %d", hint, self.home_page, #self.home_pages),
+		15, muted, false, gui.PIVOT_E)
+	-- anywhere on the screen moves the conversation on
+	local all = box(self, 480, 320, 960, 640, vmath.vector4(0, 0, 0, 0))
+	for _, key in ipairs({ "restart", "interact", "dash" }) do
+		control(self, all, "home_next", key)
+	end
 end
 
 local function draw(self, m)
@@ -399,14 +433,21 @@ function on_message(self, id, m)
 	if id == hash("combat_text") then
 		if self.screen ~= "playing" or self.float_count >= 12 then return end
 		self.float_count = self.float_count + 1
-		local scale = 472 / 640
-		local x = (960 - 960*scale)/2 + m.x*scale
-		local y = 640 - (84 + m.y*scale)
-		local node = label(self, x, y, m.text, 17, gold)
-		gui.animate(node, "position.y", 640-y+35, gui.EASING_OUTQUAD, 0.55, 0, function()
+		local node = label(self, m.x, 640 - m.y, m.text, 18, gold)
+		gui.animate(node, "position.y", m.y + 40, gui.EASING_OUTQUAD, 0.55, 0, function()
 			gui.delete_node(node)
 			self.float_count = self.float_count - 1
 		end)
+	elseif id == hash("banner") then
+		if self.screen ~= "playing" then return end
+		gui.set_text(self.banner, m.text)
+		local width = text_width(self.banner)
+		gui.set_size(self.banner_bg, vmath.vector3(width + 44, 44, 0))
+		for node, color in pairs({ [self.banner] = m.color, [self.banner_bg] = vmath.vector4(ink.x, ink.y, ink.z, 0.82) }) do
+			gui.cancel_animations(node, "color.w")
+			gui.set_color(node, color)
+			gui.animate(node, "color.w", 0, gui.EASING_INCUBIC, m.time)
+		end
 	elseif id == hash("state") then
 		if self.screen ~= m.screen then
 			self.step, self.page, self.pages = nil, nil, nil

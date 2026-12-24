@@ -14,7 +14,7 @@ local DEATH_SOUNDS = { splitter = "en_splitter_pop", boss = "boss_die" }
 local function apply_request(self, r)
 	if r.kind == "bolt" then
 		local b = combat.new_enemy_bolt(r.x, r.y, r.tx, r.ty, r.speed, r.damage)
-		b.id = visuals.make_enemy_bolt(b)
+		visuals.make_enemy_bolt(b)
 		table.insert(self.enemy_bolts, b)
 	elseif r.kind == "summon" then
 		sfx.play("boss_summon", { x = r.x })
@@ -37,7 +37,8 @@ function M.update(self, dt)
 				apply_request(self, r)
 			end
 			e.flash_timer = math.max(0, e.flash_timer - dt)
-			visuals.sync_enemy(e, enemies.ENEMY_TYPES[e.type].scale)
+			e.recoil = math.max(0, e.recoil - dt)
+			visuals.sync_enemy(e, enemies.ENEMY_TYPES[e.type], pl, dt)
 		else
 			if e.type == "splitter" then
 				spawn.enemy(self, "wisp", e.x - 8, e.y)

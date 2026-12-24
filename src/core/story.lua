@@ -17,11 +17,13 @@ M.INGREDIENTS = {
 function M.intro(wizard)
     wizard = wizard or "Wizard"
     return {
-        { title = "Valerie", body = "You're home. I tried to get up when I heard the door.\nMy strength is nearly gone." },
-        { title = wizard, body = "Stay warm, my love. I found a cure in the old tomes.\nThe ingredients are scattered across the dungeon." },
-        { title = wizard, body = "The first is a Fire Dragon's Bone. The guardian of the\nDungeon of Lucas may be our only hope of finding it." },
-        { title = "Valerie", body = "No one returns from that place. Please, promise me\nyou'll find your way back." },
-        { title = wizard, body = "I promise. I'll take my spells to the altar, then leave\nthrough the north door. Wait for me, Valerie." },
+        { title = "Valerie", body = "*cough* ... Is that you, my love?\nI am so tired. I can barely lift my head." },
+        { title = wizard, body = "Rest, my dear. I have read the old tomes all night.\nThere is a cure, but the ingredients are rare." },
+        { title = wizard, body = "I need the " .. M.INGREDIENTS[1] .. ", the " .. M.INGREDIENTS[2] .. ",\nthe "
+            .. M.INGREDIENTS[3] .. ", an " .. M.INGREDIENTS[4] .. "\nand the " .. M.INGREDIENTS[5] .. "." },
+        { title = "Valerie", body = "But those can only be found in...\nthe Dungeon of Lucas? Nobody ever returns from there!" },
+        { title = wizard, body = "Then I will be the first.\nI will enter the Dungeon of Lucas tonight and bring them back." },
+        { title = "Valerie", body = "Please... come back to me." },
     }
 end
 

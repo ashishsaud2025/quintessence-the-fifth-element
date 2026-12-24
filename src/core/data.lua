@@ -47,20 +47,23 @@ M.TUNING = {
 	DENSE_CLOUD_RADIUS = 80,
 	DENSE_CLOUD_TICK = 0.5,
 	MAX_CLOUDS = 6,
-	MAX_PARTICLES = 200,
+	MAX_PARTICLES = 260,
+	MAX_ANIMS = 90,
+	BANNER_TIME = 1.6,
+	MINOR_BANNER_TIME = 0.9,
 }
 
 M.LAYERS = {
-	FLOOR = -0.5, WALL = -0.45, DOOR = -0.44, EFFECT = -0.3, RING = -0.25,
-	ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, PARTICLE = 0.1, RETICLE = 0.2,
+	FLOOR = -0.5, SIGIL = -0.48, WALL = -0.45, DOOR = -0.44, EFFECT = -0.3, RING = -0.25,
+	ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, MOTE = 0.08, PARTICLE = 0.1, RETICLE = 0.2, VIGNETTE = 0.9, EXIT = 0.92,
 }
-M.RENDER = { TILE_PX = 64, PLAYER_SCALE = 2, BOLT_SCALE = 0.25, RETICLE_SCALE = 0.2, CIRCLE_PX = 64 }
+M.RENDER = { TILE_PX = 64, PLAYER_SCALE = 3, BOLT_SCALE = 0.25, RETICLE_SCALE = 0.4, CIRCLE_PX = 64 }
 
 M.ELEMENTS = {
-	fire  = { color = { r = 1.0, g = 0.3, b = 0.4 }, desc = "Fire burns" },
-	water = { color = { r = 0.2, g = 0.3, b = 1.0 }, desc = "Water pulls" },
-	wind  = { color = { r = 1.0, g = 1.0, b = 0.8 }, desc = "Wind pushes" },
-	earth = { color = { r = 1.0, g = 0.7, b = 0.5 }, desc = "Earth stuns" },
+	fire  = { color = { r = 1.0, g = 0.3, b = 0.15 }, desc = "Fire burns" },
+	water = { color = { r = 0.2, g = 0.5, b = 1.0 }, desc = "Water pulls" },
+	wind  = { color = { r = 0.85, g = 0.95, b = 0.9 }, desc = "Wind pushes" },
+	earth = { color = { r = 0.65, g = 0.45, b = 0.2 }, desc = "Earth stuns" },
 }
 
 M.STATUSES = {

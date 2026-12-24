@@ -4,6 +4,83 @@ local function settle()
 	for _ = 1, 4 do coroutine.yield() end
 end
 
+-- casts real spells in the practice room and checks what they do to each other
+local function reactions(self)
+	local loadout_slots, aim = self.slots, self.aim
+	-- casts here come far faster than anyone can play them, so without the sound
+	local sfx = require "src.core.sfx"
+	local play, cast_sound = sfx.play, sfx.cast
+	sfx.play, sfx.cast = function() end, function() end
+	local skillgen, spells = require "src.core.skillgen", require "src.game.spells"
+	local function cast(first, second, shape)
+		self.slots = { spells.new_slot(skillgen.make(first, second, shape, "", "bigger_slower"), "bigger_slower"), loadout_slots[2] }
+		self.cast_request = 1
+		coroutine.yield()
+	end
+	local function pool()
+		for _, fx in ipairs(self.effects) do
+			if fx.kind == "puddle" then return fx end
+		end
+	end
+	local function has(names, name)
+		for _, n in ipairs(names) do if n == name then return true end end
+		return false
+	end
+	local function clear()
+		for i = #self.effects, 1, -1 do visuals.remove_effect(table.remove(self.effects, i)) end
+	end
+	clear()
+	self.aim = { x = self.player.x + 60, y = self.player.y }
+	cast("water", "water", "puddle")
+	cast("fire", "fire", "burst")
+	assert(pool().reaction and pool().reaction.id == "steam_vent" and has(pool().statuses, "blind"), "fire on a Tide pool vents steam")
+	local infused = false
+	for _, fx in ipairs(self.effects) do
+		if fx.kind == "burst" then infused = fx.infused and fx.infused[1].compound == "Tide" and fx.infusion_shown end
+	end
+	assert(infused, "a nova inside a pool is infused")
+	clear()
+	cast("earth", "water", "puddle")
+	cast("fire", "fire", "burst")
+	assert(pool().burning and has(pool().statuses, "burn"), "fire ignites mud")
+	clear()
+	cast("fire", "fire", "puddle")
+	cast("wind", "wind", "burst")
+	assert(pool().cyclone, "wind on a fire pool starts a cyclone")
+	clear()
+	cast("fire", "water", "puddle")
+	cast("earth", "wind", "puddle")
+	local cloud = false
+	for _, fx in ipairs(self.effects) do if fx.kind == "cloud" then cloud = true end end
+	assert(cloud, "steam and dust make a dense cloud")
+	clear()
+	-- a bolt that hits something at once is gone before the next interaction tick:
+	-- it must still light the mud it passed through
+	local target = require("src.systems.spawn").enemy(self, "dummy", self.player.x + 40, self.player.y)
+	cast("earth", "water", "puddle")
+	self.interaction_timer = -10
+	cast("fire", "fire", "projectile")
+	for _ = 1, 3 do coroutine.yield() end
+	local lit = pool().ignited
+	self.interaction_timer = 0
+	target.immortal, target.alive = nil, false
+	assert(lit, "a fire bolt lights mud even when it hits at once")
+	clear()
+	-- every spell's art in every shape
+	for _, shape in ipairs({ "projectile", "puddle", "orbit", "cone", "burst" }) do
+		for key in pairs(data.COMPOUNDS) do
+			local first, second = key:match("(%w+)%+(%w+)")
+			cast(first, second, shape)
+			settle()
+		end
+		clear()
+	end
+	sfx.play, sfx.cast = play, cast_sound
+	self.slots, self.aim = loadout_slots, aim
+	self.cast_count = 1
+	print("REACTIONS PASSED")
+end
+
 local function walkthrough(self)
 	local function menu(command, element)
 		coroutine.yield()
@@ -25,7 +102,14 @@ local function walkthrough(self)
 	for _ = 1, 100 do coroutine.yield() end
 	press("pick_1")
 	assert(self.state == "home_dialog" and self.room.number == 0)
-	menu("done")
+	press("interact")
+	press("dash")
+	for _ = 1, 3 do
+		input(self, hash("basic"), {pressed=true, x=480, y=400})
+		settle()
+	end
+	assert(self.state == "home_dialog", "the conversation has six pages")
+	press("restart")
 	assert(self.state == "playing")
 	pause(self)
 	menu("hall")
@@ -40,6 +124,7 @@ local function walkthrough(self)
 	input(self, hash("skill_1"), {pressed=true})
 	settle()
 	assert(self.cast_count == 1)
+	reactions(self)
 	pause(self)
 	local cd = self.slots[1].cd
 	settle()

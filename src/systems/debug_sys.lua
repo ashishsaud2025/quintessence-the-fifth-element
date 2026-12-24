@@ -22,6 +22,9 @@ local rewards = require "src.game.rewards"
 local spells = require "src.game.spells"
 local status = require "src.game.status"
 local status_sys = require "src.systems.status_sys"
+local anim = require "src.view.anim"
+local room_view = require "src.view.room_view"
+local spell_art = require "src.view.spell_art"
 local T = data.TUNING
 
 local M = {}
@@ -388,7 +391,7 @@ end
 local function check_enemies()
 	local count = 0
 	for _ in pairs(enemies.ENEMY_TYPES) do count = count + 1 end
-	expect("there are 8 enemy types", count, 8)
+	expect("there are 7 enemy types", count, 7)
 
 	local w = { player = { x = 600, y = 128 }, level = HALL, hidden = false }
 
@@ -959,6 +962,30 @@ local function check_statuses()
 	expect("burn does not reach a far one", status.has(far, "burn"), false)
 end
 
+local function check_view()
+	expect("every compound has art for each shape", #spell_art.missing(data.COMPOUNDS), 0)
+	local same = true
+	for n = 1, 9 do
+		for m = 0, n - 1 do
+			if room_view.palette(n) == room_view.palette(m) then same = false end
+		end
+	end
+	expect("every room has its own palette", same, true)
+	local a, b = room_view.stone_tint(room_view.palette(1), "floor", 3, 3), room_view.stone_tint(room_view.palette(1), "floor", 4, 3)
+	expect("neighbouring floor tiles differ in brightness", near(a.r, b.r), false)
+	expect("worn tiles are scattered", room_view.floor_art(7, 7) == "tile_floor_b" and room_view.floor_art(8, 7) == "tile_floor_a", true)
+
+	local sane = true
+	for etype in pairs(enemies.ENEMY_TYPES) do
+		for _, s in ipairs({ {}, { moving = true }, { charging = true }, { windup = true, stunned = true }, { fire = true, retreat = true } }) do
+			local p = anim.enemy(etype, s, 1.3)
+			if p.sx <= 0 or p.sy <= 0 or math.abs(p.rot) > 0.35 or math.abs(p.oy) > 4 then sane = false end
+		end
+	end
+	expect("enemy poses stay close to the real body", sane, true)
+	expect("a dashing wizard stretches", anim.player({ dash = true, dy = 0 }, 0).sx, 1.3)
+end
+
 function M.check_skill_data()
 	local problems = skills.validate()
 	if #problems == 0 then
@@ -979,6 +1006,7 @@ function M.check_skill_data()
 	check_combos()
 	check_audio()
 	check_particles()
+	check_view()
 end
 
 return M

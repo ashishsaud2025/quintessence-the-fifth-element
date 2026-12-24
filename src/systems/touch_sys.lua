@@ -1,25 +1,21 @@
 local M = {}
 M.mobile = sys.get_sys_info().system_name == "Android"
+-- along the wall in the bottom right corner, clear of the entry door in the middle.
+-- The HUD draws the first three as its spell and dash slots.
 M.buttons = {
-	{ label="Spell 1", x=336, y=57, w=136, h=78, action="skill_1" },
-	{ label="Spell 2", x=480, y=57, w=136, h=78, action="skill_2" },
-	{ label="Dash", x=624, y=57, w=136, h=78, action="dash" },
-	{ label="Use", x=845, y=57, w=110, h=60, action="interact" },
-	{ label="Pause", x=910, y=600, w=80, h=46, action="pause" },
+	{ label="Spell 1", x=634, y=32, w=88, h=56, action="skill_1" },
+	{ label="Spell 2", x=726, y=32, w=88, h=56, action="skill_2" },
+	{ label="Dash", x=818, y=32, w=88, h=56, action="dash" },
+	{ label="Use", x=910, y=32, w=88, h=56, action="interact" },
+	{ label="Pause", x=916, y=614, w=76, h=44, action="pause" },
 }
 
+-- Window coordinates to the 960x640 artboard, which the room and the HUD share.
 function M.screen(x, y)
 	local w, h = window.get_size()
 	if w <= 0 or h <= 0 then return x, y end
 	local scale = math.min(w / 960, h / 640)
 	return (x*w/960 - (w-960*scale)/2)/scale, (y*h/640 - (h-640*scale)/2)/scale
-end
-
--- Convert artboard coordinates to the world viewport used by the render script.
-function M.world(x, y)
-	x, y = M.screen(x, y)
-	local scale = 472 / 640
-	return (x - (960 - 960 * scale) / 2) / scale, (y - 84) / scale
 end
 
 local function button(x, y)
@@ -46,7 +42,7 @@ function M.handle(self, touches, interact, pause)
 			self.keys.down, self.keys.up = not t.released and dy < -10, not t.released and dy > 10
 			if t.released then self.stick = nil end
 		elseif self.pointer == t.id then
-			self.aim.x, self.aim.y = M.world(t.x, t.y)
+			self.aim.x, self.aim.y = x, y
 			self.keys.fire = not t.released
 			if t.released then self.pointer = nil end
 		end

@@ -2,6 +2,7 @@ local rooms = require "src.game.rooms"
 local touch = require "src.systems.touch_sys"
 local data = require "src.core.data"
 local visuals = require "src.view.visuals"
+local room_view = require "src.view.room_view"
 local sfx = require "src.core.sfx"
 local controls = require "src.core.controls"
 local audio = require "src.view.audio"
@@ -20,7 +21,7 @@ local interaction_sys = require "src.systems.interaction_sys"
 local reward_sys = require "src.systems.reward_sys"
 local hud_sys = require "src.systems.hud_sys"
 local debug_sys = require "src.systems.debug_sys"
-local T, L, R = data.TUNING, data.LAYERS, data.RENDER
+local T = data.TUNING
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
@@ -35,25 +36,26 @@ function init(self)
 	self.effects = {}
 	self.enemy_bolts = {}
 	self.pending = {}
-	self.particles = {}
+	self.particles, self.anims = {}, {}
 
 	audio.install()
 	sfx.play("state_title")
 	self.state = "title"
 end
 
+local function draw_player(self, dt)
+	local keys = self.keys
+	visuals.draw_player(self.player, self.player_view, {
+		aim = self.aim, aiming = self.state == "playing", color = self.slots[1].skill.color,
+		moving = keys.left ~= keys.right or keys.up ~= keys.down,
+	}, dt)
+end
+
 local function start(self, number)
 	run.new_run(self, number)
 	if number == 0 then self.state = "home_dialog" end
-	if not self.player_id then
-		self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
-		self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
-			{ r = 1, g = 1, b = 0.4 })
-	end
-	visuals.draw_player(self.player, self.player_id)
-	if self.state == "home_dialog" then
-		go.set_position(vmath.vector3(-100, -100, L.RETICLE), self.reticle_id)
-	end
+	self.player_view = self.player_view or visuals.make_player(self.player)
+	draw_player(self, 0)
 end
 
 local function interact(self)
@@ -97,7 +99,7 @@ function on_input(self, action_id, action)
 	if self.state == "playing" then
 		if touch.mobile and (not action_id or action_id == hash("basic")) then return end
 		if not action_id and action.x then
-			self.aim.x, self.aim.y = touch.world(action.x, action.y)
+			self.aim.x, self.aim.y = touch.screen(action.x, action.y)
 			return
 		end
 	end
@@ -132,6 +134,10 @@ function on_input(self, action_id, action)
 	elseif action_id == hash("name_text") and action.text then
 		msg.post("/hud#gui", "name_text", { text = action.text })
 	elseif action.pressed or (action_id == hash("erase") and action.repeated) then
+		-- the conversation also moves on with whatever Interact and Dash are bound to
+		if self.state == "home_dialog" and action_id ~= hash("basic") then
+			action_id = controls.action(action_id) or action_id
+		end
 		msg.post("/hud#gui", "menu_input", { key = action_id, x = action.x, y = action.y, screen = self.state })
 	end
 end
@@ -189,10 +195,11 @@ function update(self, dt)
 	if self.state == "title" or self.state == "paused" or self.state == "settings" then return end
 	audio_sys.update(self, dt)
 	fx_sys.update(self, dt)
+	if self.room then room_view.update(self.room.view, dt) end
+	if self.state == "home_dialog" then draw_player(self, dt) end
 	if self.state ~= "playing" then return end
 	player_sys.update(self, dt)
-	visuals.draw_player(self.player, self.player_id)
-	visuals.draw_reticle(self.reticle_id, self.aim)
+	draw_player(self, dt)
 	if self.room.number == 0 or self.room.chest then
 		hud_sys.update(self)
 		return

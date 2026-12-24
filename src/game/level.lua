@@ -7,10 +7,10 @@ M.X0 = 0
 M.Y0 = 8
 
 -- legend: # wall, . floor, O pillar, T torch (wall), @ player start,
--- lowercase = wave 1 enemies (w s c b p g d), uppercase = wave 2 (W S C B Q), X boss
+-- lowercase = wave 1 enemies (w s c b p d), uppercase = wave 2 (W S C B Q), X boss
 local ENEMY_MARK = {
 	w = { "wisp", 1 }, s = { "slinger", 1 }, c = { "charger", 1 }, b = { "brute", 1 }, p = { "splitter", 1 },
-	d = { "dummy", 1 }, g = { "crypt_guard", 1 },
+	d = { "dummy", 1 },
 	W = { "wisp", 2 }, S = { "slinger", 2 }, C = { "charger", 2 }, B = { "brute", 2 }, Q = { "splitter", 2 },
 	X = { "boss", 1 },
 }

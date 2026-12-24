@@ -6,11 +6,10 @@ local T = data.TUNING
 local M = {}
 
 M.ENEMY_TYPES = {
-	crypt_guard = { hp = 32, speed = 65, contact_damage = 10, radius = 12, art = "tc_slinger", scale = 2.5 },
 	wisp = { hp = 20, speed = 90, contact_damage = 8, radius = 12, art = "tc_wisp", scale = 2 },
 	slinger = {
 		hp = 15, speed = 60, contact_damage = 4, radius = 12, art = "tc_slinger", scale = 2,
-		shot_gap = 2.0, bolt_speed = 220, bolt_damage = 6, keep_away = 200, hold = 260,
+		shot_gap = 2.0, recoil = 0.22, bolt_speed = 220, bolt_damage = 6, keep_away = 200, hold = 260,
 	},
 	charger = {
 		hp = 25, speed = 120, contact_damage = 12, radius = 14, art = "tc_charger", scale = 2,
@@ -39,7 +38,7 @@ function M.spawn(etype, x, y)
 		radius = t.radius,
 		immortal = t.immortal == true,
 		alive = true,
-		flash_timer = 0,
+		flash_timer = 0, recoil = 0,
 		statuses = {},
 		burn_timer = 0,
 		wander_angle = 0, wander_timer = 0,
@@ -117,6 +116,7 @@ function BEHAVIOURS.slinger(e, t, world, dt, out, stunned, blinded)
 	e.shoot_timer = e.shoot_timer - dt
 	if e.shoot_timer <= 0 and level.los(world.level, e.x, e.y, pl.x, pl.y, 4) then
 		e.shoot_timer = t.shot_gap
+		e.recoil = t.recoil
 		out.sound = "en_slinger_shot"
 		out[#out + 1] = { kind = "bolt", x = e.x, y = e.y, tx = pl.x, ty = pl.y, speed = t.bolt_speed, damage = t.bolt_damage }
 	end

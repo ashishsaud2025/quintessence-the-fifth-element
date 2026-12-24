@@ -1,6 +1,7 @@
 local data = require "src.core.data"
 local combat = require "src.game.combat"
 local fx_sys = require "src.systems.fx_sys"
+local interaction_sys = require "src.systems.interaction_sys"
 local sfx = require "src.core.sfx"
 local infusion = require "src.game.infusion"
 local player = require "src.game.player"
@@ -22,6 +23,7 @@ end
 local function add_effects(self, effects)
 	for _, fx in ipairs(effects) do
 		visuals.make_effect(fx)
+		fx_sys.release(self, fx)
 		table.insert(self.effects, fx)
 	end
 end
@@ -78,7 +80,7 @@ local function try_cast(self, index)
 	status.apply(pl, spells.player_statuses(skill), relics.status_mul(self.relics))
 	build_and_add(self, skill, cast, opts)
 	sfx.cast(skill, pl.x)
-	fx_sys.cast(self, pl.x, pl.y, skill.color, skill.elements[1])
+	fx_sys.cast(self, pl.x, pl.y, skill)
 	if plan.repeat_delay then
 		schedule(self, skill, cast, base, plan.repeat_delay)
 	end
@@ -128,26 +130,23 @@ local function hit_feedback(self, ev, fresh)
 	if text ~= "" then fx_sys.notice(e.x, e.y, text) end
 	if ev.elements then sfx.hit(ev.elements, e.x) end
 	if fresh then sfx.status(fresh, e.x) end
-	if ev.damage > 0 then fx_sys.hit(self, e.x, e.y, ev.color, ev.elements and ev.elements[2]) end
+	-- a pool ticks quietly; everything else lands with an impact
+	if ev.damage > 0 and ev.kind ~= "puddle" then fx_sys.hit(self, e.x, e.y, ev) end
 	if ev.infused then
 		sfx.play("fusion", { x = e.x, gain = 0.6 })
 		fx_sys.ring(self, e.x, e.y, ev.infused[#ev.infused].color, 24)
 	end
 end
 
-local function infusion_feedback(fx)
-	local entries = fx.infused
-	if fx.kind == "orbit" then
-		for _, orb in ipairs(fx.orbs) do
-			if orb.infused then entries = orb.infused break end
-		end
+-- holder is a spell, or one orb of an orbit; shown once each time it soaks up a pool
+local function infusion_feedback(self, holder)
+	local entries = holder.infused
+	if entries and not holder.infusion_shown then
+		local newest = entries[#entries]
+		fx_sys.infused(self, holder.x, holder.y, newest.color)
+		fx_sys.announce(self, "INFUSED: " .. newest.compound:upper(), newest.color, true)
 	end
-	if entries and not fx.infusion_shown then
-		fx.infusion_shown = true
-		fx_sys.notice(fx.x, fx.y, "Infused: " .. entries[#entries].compound)
-	elseif not entries then
-		fx.infusion_shown = false
-	end
+	holder.infusion_shown = entries ~= nil
 end
 
 function M.update(self, dt)
@@ -180,7 +179,9 @@ function M.update(self, dt)
 	local status_mul = relics.status_mul(self.relics)
 	for i = #self.effects, 1, -1 do
 		local fx = self.effects[i]
+		local struck = false
 		for _, ev in ipairs(spells.update_effect(fx, dt, world)) do
+			struck = true
 			local fresh = fresh_status(ev.enemy, ev.statuses)
 			local died = combat.hit(ev.enemy, ev.damage, ev.statuses, ev.sx, ev.sy, status_mul)
 			hit_feedback(self, ev, fresh)
@@ -189,7 +190,11 @@ function M.update(self, dt)
 				print(died and ("Enemy died" .. note) or ("Enemy HP: " .. ev.enemy.hp .. note))
 			end
 		end
-		infusion_feedback(fx)
+		if fx.kind == "bolt" then interaction_sys.bolt_moved(self, fx) end
+		for _, holder in ipairs(fx.orbs or { fx }) do infusion_feedback(self, holder) end
+		if fx.kind == "bolt" and not fx.alive and fx.ttl > 0 and not struck then
+			fx_sys.hit(self, fx.x, fx.y, fx)
+		end
 		if fx.drops and #fx.drops > 0 then
 			drop_patches(self, fx)
 		end

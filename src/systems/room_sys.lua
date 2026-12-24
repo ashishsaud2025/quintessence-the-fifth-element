@@ -4,6 +4,7 @@ local level = require "src.game.level"
 local rooms = require "src.game.rooms"
 local sfx = require "src.core.sfx"
 local spawn = require "src.systems.spawn"
+local room_view = require "src.view.room_view"
 local visuals = require "src.view.visuals"
 local T = data.TUNING
 
@@ -11,13 +12,13 @@ local M = {}
 
 function M.clear(self)
 	local room = self.room
-	visuals.remove_all(room.tiles)
+	visuals.remove_all(room.view.ids)
 	if room.entry_id then visuals.remove(room.entry_id) end
 	if room.exit then visuals.remove(room.exit.id) end
 	for _, q in ipairs(room.queue) do visuals.remove(q.ring) end
 	for _, e in ipairs(self.enemies) do visuals.remove(e.id) end
 	for _, b in ipairs(self.bolts) do visuals.remove(b.id) end
-	for _, b in ipairs(self.enemy_bolts) do visuals.remove(b.id) end
+	for _, b in ipairs(self.enemy_bolts) do visuals.remove_bolt(b) end
 	for _, fx in ipairs(self.effects) do visuals.remove_effect(fx) end
 	self.enemies, self.bolts, self.enemy_bolts, self.effects, self.pending = {}, {}, {}, {}, {}
 	fx_sys.clear(self)
@@ -36,6 +37,11 @@ local function queue_wave(self, specs, first_delay)
 	end
 end
 
+local function add_prop(room, art, x, y)
+	local ids = room.view.ids
+	ids[#ids + 1] = visuals.make(art, x, y, data.LAYERS.DOOR, 1)
+end
+
 function M.enter(self, number)
 	if self.room then M.clear(self) end
 
@@ -48,7 +54,7 @@ function M.enter(self, number)
 
 	local room = {
 		number = number, def = def, level = lv,
-		tiles = visuals.build_level(lv, number),
+		view = room_view.build(lv, number),
 		queue = {}, wave2 = wave2,
 		total = #wave1 + #wave2,
 		cleared = false, clear_timer = nil, exit_open = false,
@@ -58,15 +64,17 @@ function M.enter(self, number)
 	if def.altar then
 		local x, y = level.cell_center(def.altar.c, def.altar.r)
 		room.altar = { x = x, y = y }
-		room.tiles[#room.tiles + 1] = visuals.make("altar", x, y, data.LAYERS.DOOR, 0.8)
+		add_prop(room, "altar", x, y)
+		room_view.beacon(room.view, x, y)
 	end
 	if number == 0 then
 		local x, y = level.cell_center(17, 3)
-		room.tiles[#room.tiles + 1] = visuals.make("bed", x, y, data.LAYERS.DOOR, 1)
+		add_prop(room, "bed", x, y)
 	end
 	if def.door then
 		local x, y = level.cell_center(def.door.c, def.door.r)
 		room.exit = { x = x, y = y, id = visuals.make_door(x, y, "closed") }
+		room_view.beacon(room.view, x, y, data.LAYERS.EXIT)
 	end
 	self.room = room
 
@@ -104,7 +112,11 @@ end
 function M.open_exit(self)
 	local room = self.room
 	room.exit_open = true
-	if room.exit then visuals.open_door(room.exit.id) end
+	if room.exit then
+		visuals.open_door(room.exit.id)
+		room_view.beacon(room.view, room.exit.x, room.exit.y, data.LAYERS.EXIT)
+		fx_sys.announce(self, "EXIT OPEN", { r = 1.0, g = 0.78, b = 0.25 })
+	end
 	print("The exit is open")
 end
 
@@ -138,7 +150,8 @@ function M.update(self, dt)
 			if rooms.is_boss(room.number) then
 				local x, y = level.free_point_near(room.level, 480, 320, 18)
 				room.chest = { x=x, y=y }
-				room.tiles[#room.tiles + 1] = visuals.make("chest", x, y, data.LAYERS.DOOR, 1)
+				add_prop(room, "chest", x, y)
+				room_view.beacon(room.view, x, y)
 				local dx, dy = level.cell_center(10, 1)
 				room.exit = { x=dx, y=dy, id=visuals.make_door(dx, dy, "closed") }
 			else
