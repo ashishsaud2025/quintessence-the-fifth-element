@@ -1,6 +1,6 @@
 # Quintessence interface colors
 
-The interface keeps the layout it has on `main`. The exceptions are the cauldron page, which is a rune circle drawn over the dimmed room, and the relic names, which sit under the ingredient counts. Elsewhere only the palette is themed: soft twilight lavender. The interface stays pale and low in saturation so that the four elements are the strongest colors on the screen. The values are at the top of [interface.lua](../src/view/interface.lua).
+The interface keeps the layout it has on `main`. The exceptions are the cauldron page, which is a rune circle drawn over the dimmed room, and the HUD during play: a portrait, health bar and room pips at the top left with relics under them, the spell tiles at the bottom left, the room name at the top right and the ingredients at the bottom right. Its pixel art is drawn by [draw_hud.py](../tools/draw_hud.py) at two screen pixels for each of its own, and a spell's mark takes the colors of its two elements. Elsewhere only the palette is themed: soft twilight lavender. The interface stays pale and low in saturation so that the four elements are the strongest colors on the screen. The values are at the top of [interface.lua](../src/view/interface.lua).
 
 | Role | Name in code | Hex | Use |
 |---|---|---|---|

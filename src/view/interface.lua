@@ -61,6 +61,8 @@ local function seal(self, x, y, size, id)
 	end
 	if colors[id] then
 		icon(self, x, y, size / 2, size / 2, id, color)
+	elseif data.RELICS[id] then
+		icon(self, x, y, 48, 48, "relic_" .. id, color)
 	else
 		label(self, x, y, data.SHAPES[id] and data.SHAPES[id].name or "*", size / 3, gold, true)
 	end

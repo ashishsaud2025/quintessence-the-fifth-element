@@ -10,10 +10,6 @@ local colors, ink, ivory, muted, gold = ui.colors, ui.ink, ui.ivory, ui.muted, u
 local inset, red, white = ui.inset, ui.red, ui.white
 local panel, brass = ui.panel, ui.brass
 local slot_actions = { "skill_1", "skill_2", "dash" }
--- measured from the bottom left corner, like the touch buttons
-local desktop_slots = {
-	{ x = 90, y = 26, w = 168, h = 36 }, { x = 264, y = 26, w = 168, h = 36 }, { x = 696, y = 26, w = 168, h = 36 },
-}
 
 local function hall(self)
 	background(self)
@@ -216,65 +212,177 @@ local function meter(self, x, y, w, h, color)
 	return node
 end
 
+local function changed(self, node, text)
+	if self.shown[node] ~= text then
+		gui.set_text(node, text)
+		self.shown[node] = text
+	end
+end
+
 -- a see-through plate, so the stone behind it still reads
 local function plate(self, x, y, w, h)
 	return box(self, x, y, w, h, vmath.vector4(ink.x, ink.y, ink.z, 0.82))
 end
 
--- The room fills the artboard. The HUD only sits on the wall tiles in the four corners: the
--- doors open near the middle of a wall, so the middle of every side stays clear.
+-- text straight on the room, with a dark copy behind it
+local function shadowed(self, ...)
+	local back, front = label(self, ...), label(self, ...)
+	gui.set_position(back, gui.get_position(back) + vmath.vector3(1.5, -1.5, 0))
+	gui.set_color(back, vmath.vector4(0.07, 0.06, 0.13, 1))
+	return { front, back }
+end
+
+-- The pixel art of the HUD is drawn at two screen pixels for each of its own.
+local function tile(self, x, y, size)
+	icon(self, x, y, size, size, "tile", vmath.vector4(ink.x, ink.y, ink.z, 0.92))
+	return icon(self, x, y, size, size, "rim", brass)
+end
+
+-- a bar with clipped corners and a lit upper edge; what was just lost stays pale for a moment
+local function bar(self, x, y, w, h, color)
+	box(self, x + w / 2, y, w + 4, h, ink)
+	box(self, x + w / 2, y, w, h + 4, ink)
+	box(self, x + w / 2, y, w, h, inset)
+	return {
+		width = w, height = h, share = 1,
+		lost = meter(self, x, y, w, h, red),
+		fill = meter(self, x, y, w, h, color),
+		light = meter(self, x, y - h / 2 + 2, w, 2, vmath.vector4(1, 1, 1, 0.3)),
+	}
+end
+
+local function set_bar(b, share, at_once)
+	share = math.max(0, math.min(1, share))
+	if share == b.share then return false end
+	local hurt = share < b.share
+	b.share = share
+	local w = b.width * share
+	gui.set_size(b.fill, vmath.vector3(w, b.height, 0))
+	gui.set_size(b.light, vmath.vector3(w, 2, 0))
+	gui.cancel_animations(b.lost, "size.x")
+	if hurt and not at_once then gui.animate(b.lost, "size.x", w, gui.EASING_OUTQUAD, 0.35, 0.25)
+	else gui.set_size(b.lost, vmath.vector3(w, b.height, 0)) end
+	return hurt and not at_once
+end
+
+-- a mark in the colors of a spell's two elements
+local function mark(self, x, y, slot)
+	local first, second = colors[slot.first], colors[slot.second]
+	if slot.first == slot.second then second = vmath.lerp(0.65, first, white) end
+	icon(self, x, y, 32, 32, "mark_" .. slot.shape .. "_a", first)
+	icon(self, x, y, 32, 32, "mark_" .. slot.shape .. "_b", second)
+end
+
+local function spell_tile(self, x, y, slot, key)
+	local rim = tile(self, x, y, 48)
+	if slot then mark(self, x, y, slot) else icon(self, x, y, 32, 32, "mark_dash", gold) end
+	local cover = box(self, x, y + 21, 42, 0, vmath.vector4(0.07, 0.06, 0.13, 0.72))
+	gui.set_pivot(cover, gui.PIVOT_S)
+	local flash = box(self, x, y, 42, 42, vmath.vector4(1, 1, 1, 0))
+	if key then
+		-- the key it is bound to, on a cap over the upper edge
+		local w = math.min(48, math.max(18, #key * 8 + 8))
+		box(self, x, y - 25, w, 14, ink)
+		box(self, x, y - 25, w - 2, 16, ink)
+		box(self, x, y - 25, w - 2, 14, inset)
+		local text = label(self, x, y - 25, key, 13, ivory)
+		local font = gui.get_font_resource("body")
+		local width = resource.get_text_metrics(font, key).width
+		local scale = math.min(13 / 32, (w - 6) / width)
+		gui.set_scale(text, vmath.vector3(scale, scale, 1))
+	end
+	return { rim = rim, cover = cover, flash = flash, color = slot and colors[slot.first] or gold,
+		time = shadowed(self, x, y, "", 22, ivory) }
+end
+
+local function set_tile(self, t, cd, max)
+	local ready = cd <= 0
+	if ready ~= t.ready then
+		gui.set_color(t.rim, ready and t.color or brass)
+		-- quick spells are ready again all the time, so only the slow ones say so
+		if ready and t.ready == false and max >= 1 then
+			gui.set_color(t.flash, vmath.vector4(1, 1, 1, 0.7))
+			gui.animate(t.flash, "color.w", 0, gui.EASING_OUTQUAD, 0.3)
+		end
+		t.ready = ready
+	end
+	gui.set_size(t.cover, vmath.vector3(42, ready and 0 or 42 * math.min(1, cd / max), 0))
+	-- quick ones only show the shade draining
+	local text = (ready or max < 2) and "" or cd >= 1 and tostring(math.ceil(cd)) or string.format("%.1f", cd)
+	for _, node in ipairs(t.time) do changed(self, node, text) end
+end
+
+-- The room fills the artboard. The HUD only sits in the four corners: the doors open near the
+-- middle of a wall, so the middle of every side stays clear.
 local function hud(self, m)
 	local E, W = gui.PIVOT_E, gui.PIVOT_W
-	plate(self, 122, 26, 232, 44)
-	box(self, 122, 19, 216, 12, inset)
-	self.hp = meter(self, 14, 19, 216, 12, ui.health)
-	self.hp_text = label(self, 122, 19, "", 14, ivory)
-	label(self, 14, 37, m.room_title, 16, gold, true, W)
-	self.room_name = label(self, 230, 37, "", 14, muted, false, E)
 
-	self.ingredients, self.counts = {}, {}
-	local right = touch.mobile and 872 or 954
-	plate(self, right - 92, 26, 184, 44)
-	for i, id in ipairs(data.ELEMENT_ORDER) do
-		local x = right - 162 + (i - 1) * 45
-		self.ingredients[id] = icon(self, x, 26, 24, 24, id, colors[id])
-		self.counts[id] = label(self, x + 20, 26, "", 16, ivory)
-	end
-	-- under the ingredients, clear of the slots along the bottom wall
-	self.relic_bg = plate(self, 954, 50, 0, 0)
-	gui.set_pivot(self.relic_bg, gui.PIVOT_NE)
-	self.relic_text = label(self, 946, 54, "", 14, gold, false, gui.PIVOT_NE)
-
-	self.boss_bg = box(self, 480, 62, 304, 10, ink)
-	self.boss = meter(self, 330, 62, 300, 6, ui.health)
-
-	self.slots = {}
-	for i, action in ipairs(slot_actions) do
-		local place = touch.mobile and touch.buttons[i] or desktop_slots[i]
-		local x, y, w, h = place.x, 640 - place.y, place.w, place.h
-		plate(self, x, y, w, h)
-		local rim = box(self, x, y - h / 2 + 1, w, 2, inset)
-		local slot = m.slots[i]
-		local left = x - w / 2
-		if touch.mobile then
-			label(self, x, y - 8, slot and slot.name:match("^%S+") or "Dash", 17, ivory, true)
-		else
-			label(self, left + 9, y, controls.keys[action], 17, gold, true, W)
-			label(self, left + (slot and 38 or 74), y, slot and slot.name or "Dash", 17, ivory, true, W)
+	-- the wizard, his health, and a pip for each room of the dungeon
+	self.portrait_rim = tile(self, 32, 32, 48)
+	local window = box(self, 32, 32, 42, 42, white)
+	gui.set_clipping_mode(window, gui.CLIPPING_MODE_STENCIL)
+	gui.set_clipping_visible(window, false)
+	local face = icon(self, 0, 0, 48, 48, "td_player", white)
+	gui.set_parent(face, window)
+	gui.set_position(face, vmath.vector3(0, -3, 0))
+	self.hp = bar(self, 62, 21, 188, 16, ui.health)
+	self.hp_text = shadowed(self, 244, 21, "", 16, ivory, false, E)
+	if m.progress > 0 then
+		local count = data.TUNING.ROOM_COUNT + 1
+		for i = 1, count do
+			local x = 66 + (i - 1) * 12
+			box(self, x, 42, 12, 10, ink)
+			box(self, x, 42, 8, 6, i == count and i > m.progress and ui.health or i < m.progress and brass or i == m.progress and ivory or inset)
 		end
-		self.slots[i] = {
-			rim = rim, ready = false, width = w,
-			time = touch.mobile and label(self, x, y + 13, "", 14, muted) or label(self, x + w / 2 - 8, y, "", 14, muted, false, E),
-			fill = meter(self, left, y + h / 2 - 1, 0, 2, gold),
-		}
 	end
+
+	-- relics hang under the portrait
+	self.echo = nil
+	for i, id in ipairs(m.relics) do
+		local x = 24 + (i - 1) * 36
+		tile(self, x, 76, 32)
+		icon(self, x, 76, 24, 24, "relic_" .. id, gold)
+		if id == "echoing_crystal" then self.echo = shadowed(self, x + 14, 87, "", 14, ivory, false, E) end
+	end
+
+	-- where he is, in the opposite corner
+	local right = touch.mobile and 868 or 948
+	shadowed(self, right, 20, m.room_title, 20, ivory, true, E)
+	self.room_name = shadowed(self, right, 40, "", 15, muted, false, E)
+
+	-- what he carries for the cauldron; on a phone the spells need that corner
+	self.ingredients, self.counts = {}, {}
+	local left = touch.mobile and 8 or 768
+	plate(self, left + 92, 618, 184, 28)
+	for i, id in ipairs(data.ELEMENT_ORDER) do
+		local x = left + 16 + (i - 1) * 45
+		self.ingredients[id] = icon(self, x, 618, 22, 22, id, colors[id])
+		self.counts[id] = label(self, x + 20, 618, "", 16, ivory)
+	end
+
+	self.boss = nil
+	if m.boss_max > 0 then self.boss = bar(self, 330, 64, 300, 10, ui.health) end
+
 	if touch.mobile then
+		self.tiles = {}
+		for i in ipairs(slot_actions) do
+			local place = touch.buttons[i]
+			self.tiles[i] = spell_tile(self, place.x, 640 - place.y, m.slots[i])
+		end
 		for _, b in ipairs(touch.buttons) do
 			if b.action == "interact" or b.action == "pause" then
 				plate(self, b.x, 640 - b.y, b.w, b.h)
 				label(self, b.x, 640 - b.y, b.label, 18)
 			end
 		end
+	else
+		local keys = controls.keys
+		self.tiles = {
+			[1] = spell_tile(self, 136, 608, m.slots[1], keys.skill_1),
+			[2] = spell_tile(self, 188, 608, m.slots[2], keys.skill_2),
+			[3] = spell_tile(self, 84, 608, nil, keys.dash),
+			basic = spell_tile(self, 32, 608, { shape = "basic", first = m.basic.first, second = m.basic.second }, keys.basic),
+		}
 	end
 
 	-- follows the player whenever there is something to use
@@ -289,35 +397,26 @@ local function text_width(node)
 	return resource.get_text_metrics(font, gui.get_text(node)).width * gui.get_scale(node).x
 end
 
-local function changed(self, node, text)
-	if self.shown[node] ~= text then
-		gui.set_text(node, text)
-		self.shown[node] = text
-	end
-end
-
-local function refresh_relics(self, names)
-	if self.shown.relics == names then return end
-	self.shown.relics = names
-	-- two names to a line, to stay in the corner
-	local count = 0
-	local text = names:gsub("  /  ", function()
-		count = count + 1
-		return count % 2 == 0 and "\n" or nil
-	end)
-	gui.set_text(self.relic_text, text)
-	local lines = names == "" and 0 or math.floor(count / 2) + 1
-	local font = gui.get_font_resource("body")
-	local size = resource.get_text_metrics(font, text, { line_break = true, width = 2000 })
-	local scale = gui.get_scale(self.relic_text).x
-	gui.set_size(self.relic_bg, lines == 0 and vmath.vector3() or vmath.vector3(size.width * scale + 16, size.height * scale + 8, 0))
+-- the parts of the HUD that are only drawn when they are there
+local function hud_layout(m)
+	local parts = { m.room, m.boss_max > 0 and "boss" or "", table.concat(m.relics, " ") }
+	for _, slot in ipairs(m.slots) do parts[#parts + 1] = slot.name end
+	return table.concat(parts, "/")
 end
 
 local function refresh_hud(self, m)
-	refresh_relics(self, m.relic_text)
-	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
-	gui.set_size(self.hp, vmath.vector3(216 * math.max(0, math.min(1, m.hp / m.max_hp)), 12, 0))
-	changed(self, self.room_name, m.room_name)
+	for _, node in ipairs(self.hp_text) do
+		changed(self, node, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
+	end
+	if set_bar(self.hp, m.hp / m.max_hp, self.fresh) then
+		gui.cancel_animations(self.portrait_rim, "color")
+		gui.set_color(self.portrait_rim, red)
+		gui.animate(self.portrait_rim, "color", brass, gui.EASING_INQUAD, 0.5)
+	end
+	for _, node in ipairs(self.room_name) do changed(self, node, m.room_name) end
+	if self.echo then
+		for _, node in ipairs(self.echo) do changed(self, node, tostring(m.echo)) end
+	end
 	if self.shown[self.prompt] ~= m.prompt then
 		changed(self, self.prompt, m.prompt)
 		gui.set_size(self.prompt_bg, vmath.vector3(m.prompt == "" and 0 or text_width(self.prompt) + 22, 26, 0))
@@ -326,30 +425,16 @@ local function refresh_hud(self, m)
 	local at = vmath.vector3(math.max(110, math.min(850, m.px)), math.max(70, m.py - 46), 0)
 	gui.set_position(self.prompt, at)
 	gui.set_position(self.prompt_bg, at)
-	gui.set_enabled(self.boss, m.boss_max > 0)
-	gui.set_enabled(self.boss_bg, m.boss_max > 0)
-	if m.boss_max > 0 then
-		gui.set_size(self.boss, vmath.vector3(300 * math.max(0, m.boss_hp / m.boss_max), 6, 0))
-	end
+	if self.boss then set_bar(self.boss, m.boss_hp / m.boss_max, self.fresh) end
 	for id, n in pairs(self.ingredients) do
 		changed(self, self.counts[id], tostring(m.elements[id]))
 		local c = colors[id]
 		gui.set_color(n, vmath.vector4(c.x, c.y, c.z, m.elements[id] > 0 and 1 or 0.35))
 	end
-	for i, nodes in ipairs(self.slots) do
-		local slot = m.slots[i]
-		local cd, max = m.dash, data.TUNING.DASH_COOLDOWN
-		if slot then
-			cd, max = slot.cd, slot.max
-			local ready = cd <= 0
-			if ready ~= nodes.ready then
-				gui.set_color(nodes.rim, ready and colors[slot.element] or inset)
-				nodes.ready = ready
-			end
-		end
-		changed(self, nodes.time, cd > 0 and string.format("%.1f", cd) or "")
-		gui.set_size(nodes.fill, vmath.vector3(nodes.width * (1 - math.min(1, math.max(0, cd / max))), 2, 0))
-	end
+	for i, slot in ipairs(m.slots) do set_tile(self, self.tiles[i], slot.cd, slot.max) end
+	set_tile(self, self.tiles[3], m.dash, data.TUNING.DASH_COOLDOWN)
+	if self.tiles.basic then set_tile(self, self.tiles.basic, m.basic.cd, m.basic.max) end
+	self.fresh = false
 end
 
 local function ending(self, won)
@@ -419,7 +504,7 @@ local function draw(self, m)
 	if self.root then gui.delete_node(self.root) end
 	self.root = gui.new_box_node(vmath.vector3(), vmath.vector3())
 	self.controls, self.shown, self.float_count = {}, {}, 0
-	self.screen, self.room = m.screen, m.room
+	self.screen = m.screen
 	if self.step then journey(self)
 	elseif m.screen == "title" then
 		if self.page then hall_page(self, self.page) else hall(self) end
@@ -556,7 +641,11 @@ function on_message(self, id, m)
 			self.pages = story.ENDING
 			self.step, self.page_number = "story", 1
 		end
-		if m.screen ~= "playing" or self.screen ~= m.screen or self.room ~= m.room then draw(self, m) end
+		local layout = m.screen == "playing" and hud_layout(m)
+		if not layout or self.screen ~= m.screen or self.layout ~= layout then
+			draw(self, m)
+			self.layout, self.fresh = layout, true
+		end
 		if m.screen == "playing" then refresh_hud(self, m) end
 	elseif id == hash("name_text") and self.step == "name" then
 		local count = 0
