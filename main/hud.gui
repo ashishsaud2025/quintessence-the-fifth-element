@@ -1,8 +1,8 @@
 script: "/main/hud.gui_script"
-fonts {
-  name: "default"
-  font: "/builtins/fonts/default.font"
-}
+fonts { name: "pixel" font: "/assets/ui/font/pixel.font" }
+textures { name: "symbols" texture: "/assets/ui/symbols.atlas" }
+textures { name: "elements" texture: "/assets/ui/elements/elements.atlas" }
+materials { name: "smooth" material: "/assets/ui/elements/smooth.material" }
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
-max_nodes: 128
+max_nodes: 1024

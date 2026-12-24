@@ -71,9 +71,10 @@ local function in_cone(fx, e)
 end
 
 -- a small short-lived pool left behind by the trail quirk
-function M.patch(x, y, power, color)
+function M.patch(x, y, power, color, element)
 	return {
 		kind = "puddle", patch = true,
+		elements = element and { element, element } or nil,
 		x = x, y = y,
 		radius = TRAIL.patch_radius,
 		power = power * TRAIL.patch_power,
@@ -109,7 +110,7 @@ function BUILDERS.burst(skill, cast, opts)
 
 	local list = { nova(opts.size_mul) }
 	if opts.trail then
-		list[2] = M.patch(px, py, list[1].power, skill.color)
+		list[2] = M.patch(px, py, list[1].power, skill.color, skill.elements[1])
 	end
 	local later
 	if opts.split then
@@ -161,7 +162,7 @@ function BUILDERS.puddle(skill, cast, opts)
 			for k = 1, TRAIL.pool_patches do
 				local a = k / TRAIL.pool_patches * 2 * math.pi
 				list[#list + 1] = M.patch(src.x + math.cos(a) * src.radius * 1.25,
-					src.y + math.sin(a) * src.radius * 1.25, src.power, skill.color)
+					src.y + math.sin(a) * src.radius * 1.25, src.power, skill.color, skill.elements[1])
 			end
 		end
 	end
@@ -199,11 +200,17 @@ end
 function BUILDERS.orbit(skill, cast, opts)
 	local px, py = cast.px, cast.py
 	local shape = data.SHAPES.orbit
-	local function ring(count, ring_radius, share)
+	local size = opts.size_mul
+	local count = shape.orbs + opts.extra_orbs
+	local ring_radius = shape.ring * size
+	-- the circle has count * step places; this orbit takes every step-th one from first
+	local function ring(first, step, share)
 		local orbs = {}
 		for i = 1, count do
-			local angle = (i - 1) * 2 * math.pi / count
+			local place = first + (i - 1) * step
+			local angle = (place - 1) * 2 * math.pi / (count * step)
 			orbs[i] = {
+				place = place,
 				angle = angle,
 				x = px + math.cos(angle) * ring_radius,
 				y = py + math.sin(angle) * ring_radius,
@@ -228,16 +235,11 @@ function BUILDERS.orbit(skill, cast, opts)
 		}
 	end
 
-	local size = opts.size_mul
-	local count = shape.orbs + opts.extra_orbs
+	-- twice the orbs on the same circle: the second orbit fills the gaps of the first
 	if opts.split then
-		local inner = math.max(1, math.floor(count / 2))
-		return {
-			ring(inner, shape.ring * size * SPLIT.orbit_inner, SPLIT.strength),
-			ring(count - inner, shape.ring * size * SPLIT.orbit_outer, SPLIT.strength),
-		}
+		return { ring(1, 2, SPLIT.strength), ring(2, 2, SPLIT.strength) }
 	end
-	return { ring(count, shape.ring * size, 1) }
+	return { ring(1, 1, 1) }
 end
 
 function BUILDERS.projectile(skill, cast, opts)
@@ -289,7 +291,7 @@ local function event(fx, enemy, damage, infused)
 	end
 	return {
 		enemy = enemy, damage = damage, statuses = statuses, sx = fx.x, sy = fx.y,
-		infused = infused, elements = fx.elements, color = fx.color,
+		infused = infused, elements = fx.elements, compound = fx.compound, kind = fx.kind, color = fx.color,
 	}
 end
 
@@ -393,6 +395,7 @@ UPDATERS.cloud = UPDATERS.puddle
 function UPDATERS.bolt(fx, dt, world)
 	local events = {}
 	local from_x, from_y = fx.x, fx.y
+	fx.previous_x, fx.previous_y = from_x, from_y
 	fx.x = fx.x + fx.vx * dt
 	fx.y = fx.y + fx.vy * dt
 	fx.ttl = fx.ttl - dt

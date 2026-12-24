@@ -24,7 +24,7 @@ function M.update(self, dt)
 		if alive then
 			visuals.sync_bolt(b)
 		else
-			visuals.remove(b.id)
+			visuals.remove_bolt(b)
 			table.remove(self.enemy_bolts, i)
 		end
 	end

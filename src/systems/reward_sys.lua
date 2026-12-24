@@ -50,6 +50,8 @@ end
 local function begin(self)
 	self.reward = rewards.offer(self.room.number, self.relics, math.random)
 	self.state = "reward"
+	for key in pairs(self.keys) do self.keys[key] = false end
+	self.stick, self.pointer = nil, nil
 	self.cast_request, self.dash_request = nil, nil
 	sfx.play("ui_card")
 	print("Reward: press 1, 2 or 3")
@@ -74,12 +76,22 @@ end
 
 local function cycle(self, field)
 	local c, inv = self.cauldron, self.inventory
-	sfx.play("ui_click")
+	sfx.play("ui_hover")
 	if field == "shape" then
 		c.shape = inventory.next_in(inventory.owned_shapes(inv), c.shape)
 	else
 		c[field] = inventory.next_in(inventory.owned_elements(inv), c[field])
 	end
+	show_cauldron(self)
+end
+
+-- a click on the circle: an element pushes out the older of the two, a shape replaces the shape
+local function choose(self, id)
+	local c, inv = self.cauldron, self.inventory
+	if (inv.elements[id] or 0) > 0 then c.ea, c.eb = c.eb, id
+	elseif (inv.shapes[id] or 0) > 0 then c.shape = id
+	else return end
+	sfx.play("ui_hover")
 	show_cauldron(self)
 end
 
@@ -93,6 +105,7 @@ local function craft(self, index)
 	end
 	sfx.play("ui_craft")
 	local skill = skillgen.make(c.ea, c.eb, c.shape, "", slot.quirk)
+	sfx.play("sig_" .. skill.compound:lower(), { gain = 0.9 })
 	self.slots[index] = spells.new_slot(skill, slot.quirk)
 	print(string.format("Crafted %s %s (%s) into slot %d", skill.compound, skill.shape, skill.quirk, index))
 
@@ -131,7 +144,14 @@ function M.handle(self, action_id, action)
 		elseif action_id == hash("pick_3") then cycle(self, "shape")
 		elseif action_id == hash("skill_1") then craft(self, 1)
 		elseif action_id == hash("skill_2") then craft(self, 2)
-		elseif action_id == hash("restart") then finish(self) end
+		elseif action_id == hash("restart") then finish(self)
+		else
+			for _, order in ipairs({ data.ELEMENT_ORDER, data.SHAPE_ORDER }) do
+				for _, id in ipairs(order) do
+					if action_id == hash("mix_" .. id) then choose(self, id) end
+				end
+			end
+		end
 	end
 end
 

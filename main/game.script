@@ -1,12 +1,17 @@
+local rooms = require "src.game.rooms"
+local touch = require "src.systems.touch_sys"
 local data = require "src.core.data"
+local camera = require "src.view.camera"
 local visuals = require "src.view.visuals"
+local room_view = require "src.view.room_view"
+local sfx = require "src.core.sfx"
+local controls = require "src.core.controls"
 local audio = require "src.view.audio"
 local audio_sys = require "src.systems.audio_sys"
 local fx_sys = require "src.systems.fx_sys"
 local run = require "src.systems.run"
 local input_sys = require "src.systems.input_sys"
 local player_sys = require "src.systems.player_sys"
-local bolt_sys = require "src.systems.bolt_sys"
 local room_sys = require "src.systems.room_sys"
 local status_sys = require "src.systems.status_sys"
 local enemy_sys = require "src.systems.enemy_sys"
@@ -17,50 +22,229 @@ local interaction_sys = require "src.systems.interaction_sys"
 local reward_sys = require "src.systems.reward_sys"
 local hud_sys = require "src.systems.hud_sys"
 local debug_sys = require "src.systems.debug_sys"
-local T, L, R = data.TUNING, data.LAYERS, data.RENDER
+local T = data.TUNING
 
 function init(self)
 	msg.post(".", "acquire_input_focus")
 	math.randomseed(os.time())
 	math.random(); math.random()
-	debug_sys.check_skill_data()
+	if sys.get_config_int("quintessence.self_checks", 0) == 1 then debug_sys.check_skill_data() end
 
 	self.keys = { up = false, down = false, left = false, right = false, fire = false }
+	-- the pointer on the screen, and the spot in the room under it
+	self.cursor = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }
 	self.aim = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }
 	self.enemies = {}
-	self.bolts = {}
 	self.effects = {}
 	self.enemy_bolts = {}
 	self.pending = {}
-	self.particles = {}
+	self.particles, self.anims = {}, {}
 
 	audio.install()
-	run.new_run(self)
-	self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
-	self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
-		{ r = 1, g = 1, b = 0.4 })
+	sfx.play("state_title")
+	self.state = "title"
 end
 
+local function draw_player(self, dt)
+	local keys = self.keys
+	visuals.draw_player(self.player, self.player_view, {
+		aim = self.aim, aiming = self.state == "playing", color = self.slots[1].skill.color,
+		moving = self.slide ~= nil or keys.left ~= keys.right or keys.up ~= keys.down,
+	}, dt)
+end
+
+local function start(self, number)
+	run.new_run(self, number)
+	if number == 0 then self.state = "home_dialog" end
+	self.player_view = self.player_view or visuals.make_player(self.player)
+	draw_player(self, 0)
+end
+
+local function freeze_input(self)
+	for key in pairs(self.keys) do self.keys[key] = false end
+	self.cast_request, self.dash_request = nil, nil
+	self.stick, self.pointer = nil, nil
+end
+
+local function interact(self)
+	if self.slide then return end
+	local room = self.room
+	local target = rooms.interaction(room, self.player)
+	if target == "chest" then
+		room.chest.opened = true
+		self.state = "loot"
+		freeze_input(self)
+		room_sys.open_exit(self)
+	elseif target == "exit" then
+		self.state = "won"
+		sfx.play("state_win")
+	elseif target == "altar" then
+		self.stick, self.pointer = nil, nil
+		for key in pairs(self.keys) do self.keys[key] = false end
+		self.state, self.edit_slot = "editor", 1
+	elseif target == "descent" then
+		room_sys.next_room(self)
+	end
+	hud_sys.update(self)
+end
+
+local function pause(self)
+	self.resume_state = self.state
+	self.state = "paused"
+	freeze_input(self)
+	audio_sys.pause(self)
+	hud_sys.update(self)
+end
+
+local CAN_PAUSE = { playing = true, editor = true, reward = true, cauldron = true }
+
 function on_input(self, action_id, action)
-	input_sys.handle(self, action_id, action)
+	if touch.mobile and action_id == hash("multitouch") then
+		if self.state == "playing" then touch.handle(self, action.touch or {}, interact, pause) end
+		return
+	end
+	if self.state == "playing" then
+		if touch.mobile and (not action_id or action_id == hash("basic")) then return end
+		if not action_id and action.x then
+			local x, y = touch.screen(action.x, action.y)
+			self.cursor = { x = x, y = y }
+			return
+		end
+	end
+	if self.state == "settings" and self.capture then
+		if action.pressed and (action_id == hash("pause") or controls.bind(self.capture, action_id)) then
+			self.capture = nil
+			hud_sys.update(self)
+		end
+		return
+	end
+	if action_id == hash("pause") and action.pressed then
+		if self.state == "paused" then
+			self.state = self.resume_state
+			hud_sys.update(self)
+		elseif CAN_PAUSE[self.state] then pause(self)
+		elseif self.state == "settings" then
+			self.state = self.settings_from
+			hud_sys.update(self)
+		end
+		return
+	end
+	if self.state == "playing" and action_id then
+		action_id = controls.action(action_id)
+		if not action_id then return end
+	end
+	if self.state == "playing" and action_id == hash("interact") and action.pressed then
+		interact(self)
+		return
+	end
+	if self.state == "playing" then
+		input_sys.handle(self, action_id, action)
+	elseif action_id == hash("name_text") and action.text then
+		msg.post("/hud#gui", "name_text", { text = action.text })
+	elseif action.pressed or (action_id == hash("erase") and action.repeated) then
+		-- the conversation also moves on with whatever Interact and Dash are bound to
+		if (self.state == "home_dialog" or self.state == "finale") and action_id ~= hash("basic") then
+			action_id = controls.action(action_id) or action_id
+		elseif self.state == "cauldron" and action_id ~= hash("basic") then
+			-- a spell slot is filled with the key that casts it, and a key that lost its job does nothing
+			action_id = controls.action(action_id)
+			if not action_id then return end
+		end
+		msg.post("/hud#gui", "menu_input", { key = action_id, x = action.x, y = action.y, screen = self.state })
+	end
+end
+
+function on_message(self, id, m)
+	if id ~= hash("menu_action") or self.state ~= m.screen then return end
+	if m.command == "settings" and (self.state == "title" or self.state == "paused") then
+		self.settings_from, self.state = self.state, "settings"
+	elseif self.state == "settings" then
+		local bus, direction = m.command:match("^(%w+)_(inc)$")
+		if not bus then bus, direction = m.command:match("^(%w+)_(dec)$") end
+		if bus and controls.volume[bus] then controls.adjust(bus, direction == "inc" and 1 or -1)
+		elseif controls.keys[m.command] then self.capture = m.command
+		elseif m.command == "return" then self.state = self.settings_from end
+	elseif self.state == "paused" and m.command == "resume" then self.state = self.resume_state
+	elseif self.state == "paused" and m.command == "quit" then msg.post("@system:", "exit", {code=0})
+	elseif m.command == "hall" then
+		freeze_input(self)
+		audio_sys.reset()
+		sfx.stop("pl_lowhp")
+		sfx.play("state_title")
+		self.state = "title"
+	elseif self.state == "title" and m.command == "practice" then
+		start(self, rooms.PRACTICE)
+	elseif self.state == "title" or self.state == "dead" or self.state == "won" then
+		if m.command ~= "start" or not data.ELEMENTS[m.first] or not data.ELEMENTS[m.second] then return end
+		if self.first_element ~= m.first or self.second_element ~= m.second then self.loadout = nil end
+		self.first_element, self.second_element = m.first, m.second
+		start(self, 0)
+		sfx.play("ui_click")
+	elseif self.state == "home_dialog" and m.command == "done" then
+		self.state = "playing"
+	elseif self.state == "finale" and m.command == "done" then
+		self.state = "playing"
+		room_sys.end_finale(self)
+	elseif self.state == "loot" and m.command == "done" then
+		self.state = "playing"
+	elseif self.state == "editor" then
+		local loadout = require "src.game.loadout"
+		if m.command == "done" then
+			self.state = "playing"
+		elseif m.command:match("^slot_[123]$") then
+			self.edit_slot = tonumber(m.command:sub(-1))
+		else
+			local i = self.edit_slot
+			local previous = m.command:match("^previous_(%w+)$")
+			loadout.cycle(self.loadout[i], previous or m.command, i == 3, previous and -1 or 1)
+			local slot = loadout.slot(self.loadout[i], i == 3)
+			if i == 3 then self.basic = slot else self.slots[i] = slot end
+		end
+	else
+		reward_sys.handle(self, hash(m.command), { pressed = true })
+	end
+	hud_sys.update(self)
 end
 
 function update(self, dt)
+	if self.state == "title" or self.state == "paused" or self.state == "settings" then return end
 	audio_sys.update(self, dt)
 	fx_sys.update(self, dt)
+	if self.room then
+		room_view.update(self.room.view, dt)
+		if self.slide then room_sys.update_slide(self, dt)
+		else camera.update(dt, self.player.x, self.player.y, room_sys.doors(self.room)) end
+		camera.apply()
+		room_view.follow(self.room.view, camera.x, camera.y)
+		if self.cursor then self.aim.x, self.aim.y = camera.to_world(self.cursor.x, self.cursor.y) end
+	end
+	if self.state == "home_dialog" or self.state == "finale" then draw_player(self, dt) end
 	if self.state ~= "playing" then return end
+	if self.slide then
+		draw_player(self, dt)
+		hud_sys.update(self)
+		return
+	end
 	player_sys.update(self, dt)
-	visuals.draw_reticle(self.reticle_id, self.aim)
-	bolt_sys.fire(self, dt)
+	draw_player(self, dt)
+	if self.room.number == 0 then
+		hud_sys.update(self)
+		return
+	end
 	room_sys.update(self, dt)
+	if self.room.finale_due then
+		self.room.finale_due = nil
+		self.state = "finale"
+		freeze_input(self)
+		hud_sys.update(self)
+		return
+	end
 	reward_sys.update(self)
 	status_sys.update(self, dt)
 	enemy_sys.update(self, dt)
-	bolt_sys.update(self, dt)
 	spell_sys.update(self, dt)
 	interaction_sys.update(self, dt)
 	enemy_bolt_sys.update(self, dt)
 	contact_sys.update(self)
-	visuals.draw_player(self.player, self.player_id)
 	hud_sys.update(self)
 end

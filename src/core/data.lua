@@ -7,8 +7,10 @@ M.TUNING = {
 	BOLT_SPEED = 450,
 	BOLT_RADIUS = 8,
 	BOLT_TTL = 5,
-	BASIC_COOLDOWN = 0.35,
-	BASIC_POWER = 10,
+	-- the basic attack is slow in the first room and a little quicker in every room after it
+	BASIC_COOLDOWN = 0.70,
+	BASIC_SPEEDUP = 0.02,
+	BASIC_POWER = 8,
 	PLAYER_HP = 100,
 	PLAYER_RADIUS = 12,
 	INVULN_TIME = 0.8,
@@ -22,7 +24,7 @@ M.TUNING = {
 	DASH_SPEED = 620,
 	DASH_TIME = 0.16,
 	DASH_COOLDOWN = 1.0,
-	ROOM_COUNT = 8,
+	ROOM_COUNT = 12,
 	START_ROOM = 1,
 	HEAL_ON_CLEAR = 25,
 	CLEAR_DELAY = 2.0,
@@ -30,6 +32,14 @@ M.TUNING = {
 	TELEGRAPH_STEP = 0.15,
 	WAVE2_TELEGRAPH = 0.8,
 	BOSS_TELEGRAPH = 1.5,
+	-- enemies grow tougher in every room after this one
+	TOUGH_AFTER = 8,
+	TOUGH_HP = 0.10,
+	TOUGH_DAMAGE = 0.05,
+	-- and walk faster in every room after the first
+	ENEMY_SPEEDUP = 0.03,
+	-- how long an enemy cannot be stunned again once a stun wears off
+	STUN_REST = 2.0,
 	ENEMY_BOLT_RADIUS = 4,
 	ENEMY_BOLT_LIFE = 3,
 	EXIT_RANGE = 52,
@@ -47,20 +57,29 @@ M.TUNING = {
 	DENSE_CLOUD_RADIUS = 80,
 	DENSE_CLOUD_TICK = 0.5,
 	MAX_CLOUDS = 6,
-	MAX_PARTICLES = 200,
+	MAX_PARTICLES = 260,
+	MAX_ANIMS = 90,
+	BANNER_TIME = 1.6,
+	MINOR_BANNER_TIME = 0.9,
+	CAMERA_ZOOM = 1.04,
+	CAMERA_LEAN = 0.09,
+	CAMERA_FOLLOW = 4,
+	SLIDE_TIME = 0.9,
+	SHAKE_MAX = 10,
+	SHAKE_DECAY = 7,
 }
 
 M.LAYERS = {
-	FLOOR = -0.5, WALL = -0.45, DOOR = -0.44, EFFECT = -0.3, RING = -0.25,
-	ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, PARTICLE = 0.1, RETICLE = 0.2,
+	FLOOR = -0.5, SIGIL = -0.48, WALL = -0.45, DOOR = -0.44, EFFECT = -0.3, RING = -0.25,
+	ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, MOTE = 0.08, PARTICLE = 0.1, RETICLE = 0.2, VIGNETTE = 0.9, EXIT = 0.92,
 }
-M.RENDER = { TILE_PX = 64, PLAYER_SCALE = 2, BOLT_SCALE = 0.25, RETICLE_SCALE = 0.2, CIRCLE_PX = 64 }
+M.RENDER = { TILE_PX = 64, PLAYER_SCALE = 3, RETICLE_SCALE = 0.4, CIRCLE_PX = 64 }
 
 M.ELEMENTS = {
-	fire  = { color = { r = 1.0, g = 0.3, b = 0.4 }, desc = "Fire burns" },
-	water = { color = { r = 0.2, g = 0.3, b = 1.0 }, desc = "Water pulls" },
-	wind  = { color = { r = 1.0, g = 1.0, b = 0.8 }, desc = "Wind pushes" },
-	earth = { color = { r = 1.0, g = 0.7, b = 0.5 }, desc = "Earth stuns" },
+	fire  = { color = { r = 1.0, g = 0.3, b = 0.15 }, desc = "Fire burns" },
+	water = { color = { r = 0.2, g = 0.5, b = 1.0 }, desc = "Water pulls" },
+	wind  = { color = { r = 0.85, g = 0.95, b = 0.9 }, desc = "Wind pushes" },
+	earth = { color = { r = 0.65, g = 0.45, b = 0.2 }, desc = "Earth stuns" },
 }
 
 M.STATUSES = {
@@ -110,7 +129,7 @@ M.QUIRKS = {
 M.QUIRK_DATA = {
 	split_in_two = {
 		strength = 0.6, angle_deg = 15, cone_angle_deg = 20,
-		pool_offset = 0.6, pool_scale = 0.72, orbit_inner = 0.85, orbit_outer = 1.15, burst_delay = 0.3,
+		pool_offset = 0.6, pool_scale = 0.72, burst_delay = 0.3,
 	},
 	leaves_trail = {
 		patch_life = 0.9, patch_radius = 18, patch_power = 0.5, cap = 24,

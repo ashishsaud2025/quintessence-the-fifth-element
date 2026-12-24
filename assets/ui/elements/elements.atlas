@@ -1,0 +1,21 @@
+images { image: "/assets/ui/elements/steam_large.png" }
+images { image: "/assets/ui/elements/steam_small.png" }
+images { image: "/assets/ui/elements/ember_large.png" }
+images { image: "/assets/ui/elements/ember_small.png" }
+images { image: "/assets/ui/elements/magma_large.png" }
+images { image: "/assets/ui/elements/magma_small.png" }
+images { image: "/assets/ui/elements/mist_large.png" }
+images { image: "/assets/ui/elements/mist_small.png" }
+images { image: "/assets/ui/elements/mud_large.png" }
+images { image: "/assets/ui/elements/mud_small.png" }
+images { image: "/assets/ui/elements/dust_large.png" }
+images { image: "/assets/ui/elements/dust_small.png" }
+images { image: "/assets/ui/elements/inferno_large.png" }
+images { image: "/assets/ui/elements/inferno_small.png" }
+images { image: "/assets/ui/elements/tide_large.png" }
+images { image: "/assets/ui/elements/tide_small.png" }
+images { image: "/assets/ui/elements/gale_large.png" }
+images { image: "/assets/ui/elements/gale_small.png" }
+images { image: "/assets/ui/elements/quake_large.png" }
+images { image: "/assets/ui/elements/quake_small.png" }
+extrude_borders: 2
