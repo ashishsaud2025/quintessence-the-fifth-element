@@ -10,8 +10,6 @@ Alegreya Sans by the Alegreya Sans Project Authors and IM FELL by Igino Marini a
 
 The previous game's complete asset tree and its credits are preserved in [the source asset archive](legacy/quintessence-assets.zip) from [revision 0bd9679](https://github.com/ashishsaud2025/quintessence-fifth-element/tree/0bd96796eeac3ef920115aa94f10917a05381b51/assets). The HUD portrait and bars and the conversation portraits of Valerie, the wizard and the guardian are original project art. The previous credits also flag the decorative bed's provenance as unconfirmed. Fire impact art derives from devkidd's Pixel fire asset pack and wind streaks from Sentient Dream Studio's Pixel Holy Effects Pack 01. [devkidd](https://devkidd.itch.io/) · [Sentient Dream Studio](https://sentient-dream-studio.itch.io/)
 
-The cauldron screen's workshop backdrop is the previous game's own generated interface art, restored from the same archive. The interface frames, bars, keycap and brick backdrop are drawn by `tools/build_ui_skin.py` after the style of that art.
-
 ## Archived spell animations
 
 The spell animations and restored dungeon and creature sprites come from the source archive linked above. The creature sprites, their poses, the room palettes and the choice of animation for each compound follow the original game. Run `python3 tools/restore_art.py` to restore the sprites and rebuild the animation entries.
