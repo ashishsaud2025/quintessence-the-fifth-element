@@ -33,11 +33,23 @@ function M.is_boss(number)
 	return number == T.ROOM_COUNT + 1
 end
 
--- how much more health and damage the enemies of a room have
+-- how many rooms of the campaign lie behind this one; none for the hall and for practice
+local function rooms_behind(number)
+	if number < 1 or number > T.ROOM_COUNT + 1 then return 0 end
+	return number - 1
+end
+
+-- how much more health, damage and walking speed the enemies of a room have
 function M.toughness(number)
-	if number > T.ROOM_COUNT then return 1, 1 end
+	local speed = 1 + T.ENEMY_SPEEDUP * rooms_behind(number)
+	if number > T.ROOM_COUNT then return 1, 1, speed end
 	local steps = math.max(0, number - T.TOUGH_AFTER)
-	return 1 + T.TOUGH_HP * steps, 1 + T.TOUGH_DAMAGE * steps
+	return 1 + T.TOUGH_HP * steps, 1 + T.TOUGH_DAMAGE * steps, speed
+end
+
+-- seconds between two basic attacks in a room
+function M.basic_cooldown(number)
+	return T.BASIC_COOLDOWN - T.BASIC_SPEEDUP * rooms_behind(number)
 end
 
 -- wave 1 spawns right away, wave 2 when wave 1 is dead

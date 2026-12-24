@@ -29,7 +29,6 @@ local function show_cauldron(self)
 end
 
 local function finish(self)
-	sfx.stop("ui_cauldron_loop")
 	self.cauldron = nil
 	self.state = "playing"
 	room_sys.open_exit(self)
@@ -45,7 +44,6 @@ local function enter_cauldron(self)
 	local elements, shapes = inventory.owned_elements(inv), inventory.owned_shapes(inv)
 	self.cauldron = { ea = elements[1], eb = elements[2] or elements[1], shape = shapes[1] }
 	self.state = "cauldron"
-	sfx.play("ui_cauldron_loop", { gain = 0.45 })
 	show_cauldron(self)
 end
 
@@ -84,6 +82,16 @@ local function cycle(self, field)
 	else
 		c[field] = inventory.next_in(inventory.owned_elements(inv), c[field])
 	end
+	show_cauldron(self)
+end
+
+-- a click on the circle: an element pushes out the older of the two, a shape replaces the shape
+local function choose(self, id)
+	local c, inv = self.cauldron, self.inventory
+	if (inv.elements[id] or 0) > 0 then c.ea, c.eb = c.eb, id
+	elseif (inv.shapes[id] or 0) > 0 then c.shape = id
+	else return end
+	sfx.play("ui_hover")
 	show_cauldron(self)
 end
 
@@ -136,7 +144,14 @@ function M.handle(self, action_id, action)
 		elseif action_id == hash("pick_3") then cycle(self, "shape")
 		elseif action_id == hash("skill_1") then craft(self, 1)
 		elseif action_id == hash("skill_2") then craft(self, 2)
-		elseif action_id == hash("restart") then finish(self) end
+		elseif action_id == hash("restart") then finish(self)
+		else
+			for _, order in ipairs({ data.ELEMENT_ORDER, data.SHAPE_ORDER }) do
+				for _, id in ipairs(order) do
+					if action_id == hash("mix_" .. id) then choose(self, id) end
+				end
+			end
+		end
 	end
 end
 

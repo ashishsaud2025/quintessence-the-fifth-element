@@ -7,8 +7,10 @@ M.TUNING = {
 	BOLT_SPEED = 450,
 	BOLT_RADIUS = 8,
 	BOLT_TTL = 5,
-	BASIC_COOLDOWN = 0.40,
-	BASIC_POWER = 10,
+	-- the basic attack is slow in the first room and a little quicker in every room after it
+	BASIC_COOLDOWN = 0.70,
+	BASIC_SPEEDUP = 0.02,
+	BASIC_POWER = 8,
 	PLAYER_HP = 100,
 	PLAYER_RADIUS = 12,
 	INVULN_TIME = 0.8,
@@ -34,6 +36,10 @@ M.TUNING = {
 	TOUGH_AFTER = 8,
 	TOUGH_HP = 0.10,
 	TOUGH_DAMAGE = 0.05,
+	-- and walk faster in every room after the first
+	ENEMY_SPEEDUP = 0.03,
+	-- how long an enemy cannot be stunned again once a stun wears off
+	STUN_REST = 2.0,
 	ENEMY_BOLT_RADIUS = 4,
 	ENEMY_BOLT_LIFE = 3,
 	EXIT_RANGE = 52,
@@ -67,7 +73,7 @@ M.LAYERS = {
 	FLOOR = -0.5, SIGIL = -0.48, WALL = -0.45, DOOR = -0.44, EFFECT = -0.3, RING = -0.25,
 	ENEMY = -0.01, PLAYER = 0, BOLT = 0.02, MOTE = 0.08, PARTICLE = 0.1, RETICLE = 0.2, VIGNETTE = 0.9, EXIT = 0.92,
 }
-M.RENDER = { TILE_PX = 64, PLAYER_SCALE = 3, BOLT_SCALE = 0.25, RETICLE_SCALE = 0.4, CIRCLE_PX = 64 }
+M.RENDER = { TILE_PX = 64, PLAYER_SCALE = 3, RETICLE_SCALE = 0.4, CIRCLE_PX = 64 }
 
 M.ELEMENTS = {
 	fire  = { color = { r = 1.0, g = 0.3, b = 0.15 }, desc = "Fire burns" },

@@ -83,6 +83,47 @@ local function reactions(self)
 	print("REACTIONS PASSED")
 end
 
+-- what the player hears and presses around the pause menu and the cauldron
+local function pausing(self)
+	local sfx = require "src.core.sfx"
+	local controls = require "src.core.controls"
+	local loadout_slots = self.slots
+	local function press(key)
+		input(self, hash(key), { pressed = true })
+		settle()
+	end
+	self.slots = { loadout_slots[1], loadout_slots[2] }
+	self.inventory.elements.fire, self.inventory.shapes.orbit = 4, 2
+	self.cauldron = { ea = "fire", eb = "fire", shape = "orbit" }
+	self.state = "cauldron"
+	hud_sys.update(self)
+	settle()
+	assert(sfx.is_playing("ui_cauldron_loop"), "the cauldron bubbles")
+	press("pause")
+	assert(self.state == "paused" and not sfx.is_playing("ui_cauldron_loop"), "Escape pauses the cauldron and its sound")
+	press("pause")
+	assert(self.state == "cauldron" and sfx.is_playing("ui_cauldron_loop"), "and Escape goes back to it")
+	assert(controls.bind("skill_1", hash("key_F")))
+	press("skill_1")
+	assert(self.inventory.shapes.orbit == 2, "the old spell key does nothing")
+	press("key_F")
+	assert(self.inventory.shapes.orbit == 1, "the new spell key fills the slot")
+	assert(controls.bind("skill_1", hash("skill_1")))
+	press("skill_1")
+	assert(self.inventory.shapes.orbit == 0 and self.state == "playing", "the last craft closes the cauldron")
+	assert(not sfx.is_playing("ui_cauldron_loop"))
+	self.cast_request = 1
+	settle()
+	assert(sfx.is_playing("loop_orbit"), "an orbit hums")
+	press("pause")
+	assert(not sfx.is_playing("loop_orbit"), "and is quiet while paused")
+	press("pause")
+	assert(sfx.is_playing("loop_orbit"), "and hums again")
+	self.slots = loadout_slots
+	self.cast_count = 1
+	print("PAUSING PASSED")
+end
+
 local function walkthrough(self)
 	local function menu(command, element)
 		coroutine.yield()
@@ -127,6 +168,7 @@ local function walkthrough(self)
 	settle()
 	assert(self.cast_count == 1)
 	reactions(self)
+	pausing(self)
 	pause(self)
 	local cd = self.slots[1].cd
 	settle()
@@ -148,7 +190,7 @@ local function walkthrough(self)
 	menu("quirk")
 	assert(self.basic.quirk == quirk)
 	menu("first")
-	assert(self.basic.skill.cooldown == 0.4)
+	assert(self.basic.skill.cooldown == T.BASIC_COOLDOWN)
 	menu("done")
 	use(self.room.exit)
 	assert(self.slide and self.room.number == 1, "the hall slides into the first room")
@@ -170,7 +212,20 @@ local function walkthrough(self)
 		if n < last then
 			assert(self.state == "reward")
 			menu("pick_1")
-			if self.state == "cauldron" then menu("restart") end
+			if self.state == "cauldron" then
+				local c, inv = self.cauldron, self.inventory
+				for id, owned in pairs(inv.elements) do
+					local before, last = c.eb, c.ea
+					menu("mix_" .. id)
+					if owned > 0 then assert(c.ea == before and c.eb == id, "an element pushes out the older one")
+					else assert(c.ea == last and c.eb == before, "an element that ran out cannot be chosen") end
+				end
+				for id, owned in pairs(inv.shapes) do
+					menu("mix_" .. id)
+					assert((c.shape == id) == (owned > 0), "only an owned shape can be chosen")
+				end
+				menu("restart")
+			end
 			assert(self.room.exit_open)
 			self.player.x, self.player.y = self.room.exit.x, self.room.exit.y
 			coroutine.yield()

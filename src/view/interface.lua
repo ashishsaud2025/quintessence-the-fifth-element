@@ -5,10 +5,12 @@ local function rgb(hex)
 		tonumber(hex:sub(5, 6), 16) / 255, 1)
 end
 
-local ink, panel = rgb("0c1824"), rgb("162b37")
-local ivory, muted, gold = rgb("f1efdc"), rgb("aec6c7"), rgb("7be4cf")
-local brass, inset, red = rgb("355868"), rgb("233f4b"), rgb("fc927a")
-local colors = { fire = rgb("ff6a3d"), water = rgb("4a90ff"), wind = rgb("d6f0e6"), earth = rgb("b9843a") }
+local ink, panel = rgb("2b2a47"), rgb("3a3960")
+local ivory, muted, gold = rgb("faf7ff"), rgb("cbc6e6"), rgb("d8cbff")
+local brass, inset, red = rgb("8a86bd"), rgb("4c4a78"), rgb("ff9db4")
+local colors = { fire = rgb("ff7a4d"), water = rgb("6aabff"), wind = rgb("d6f0e6"), earth = rgb("e0a850") }
+-- deeper than red, so the number on the bar reads
+local health = rgb("c2416b")
 local white = rgb("ffffff")
 local function title_case(s) return s:sub(1, 1):upper() .. s:sub(2) end
 
@@ -84,5 +86,5 @@ end
 return {
 	box=box, label=label, frame=frame, icon=icon, seal=seal, control=control,
 	button=button, background=background, title_case=title_case, colors=colors,
-	ink=ink, ivory=ivory, muted=muted, gold=gold, inset=inset, red=red, white=white,
+	ink=ink, panel=panel, brass=brass, ivory=ivory, muted=muted, gold=gold, inset=inset, red=red, health=health, white=white,
 }

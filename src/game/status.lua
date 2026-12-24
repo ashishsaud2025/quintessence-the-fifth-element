@@ -7,18 +7,27 @@ function M.has(target, name)
 	return target.statuses[name] ~= nil
 end
 
+-- a stun cannot be renewed, nor follow another too soon
+function M.resists(target, name)
+	return name == "stun" and (target.statuses.stun ~= nil or (target.stun_guard or 0) > 0)
+end
+
 -- a repeated status refreshes its timer instead of stacking; mul lengthens it (Ancient Catalyst)
 function M.apply(target, names, mul)
 	for _, name in ipairs(names) do
-		target.statuses[name] = data.STATUSES[name].duration * (mul or 1)
-		if name == "burn" then target.burn_timer = 0 end
+		if not M.resists(target, name) then
+			target.statuses[name] = data.STATUSES[name].duration * (mul or 1)
+			if name == "burn" then target.burn_timer = 0 end
+		end
 	end
 end
 
 function M.update(target, dt)
+	if target.stun_guard then target.stun_guard = math.max(0, target.stun_guard - dt) end
 	for name, left in pairs(target.statuses) do
 		left = left - dt
 		target.statuses[name] = left > 0 and left or nil
+		if name == "stun" and left <= 0 then target.stun_guard = target.stun_rest end
 	end
 end
 

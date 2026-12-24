@@ -35,7 +35,6 @@ function init(self)
 	self.cursor = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }
 	self.aim = { x = T.ARENA_W / 2, y = T.ARENA_H / 2 }
 	self.enemies = {}
-	self.bolts = {}
 	self.effects = {}
 	self.enemy_bolts = {}
 	self.pending = {}
@@ -93,8 +92,11 @@ local function pause(self)
 	self.resume_state = self.state
 	self.state = "paused"
 	freeze_input(self)
+	audio_sys.pause(self)
 	hud_sys.update(self)
 end
+
+local CAN_PAUSE = { playing = true, editor = true, reward = true, cauldron = true }
 
 function on_input(self, action_id, action)
 	if touch.mobile and action_id == hash("multitouch") then
@@ -120,7 +122,7 @@ function on_input(self, action_id, action)
 		if self.state == "paused" then
 			self.state = self.resume_state
 			hud_sys.update(self)
-		elseif self.state == "playing" or self.state == "editor" then pause(self)
+		elseif CAN_PAUSE[self.state] then pause(self)
 		elseif self.state == "settings" then
 			self.state = self.settings_from
 			hud_sys.update(self)
@@ -143,6 +145,10 @@ function on_input(self, action_id, action)
 		-- the conversation also moves on with whatever Interact and Dash are bound to
 		if (self.state == "home_dialog" or self.state == "finale") and action_id ~= hash("basic") then
 			action_id = controls.action(action_id) or action_id
+		elseif self.state == "cauldron" and action_id ~= hash("basic") then
+			-- a spell slot is filled with the key that casts it, and a key that lost its job does nothing
+			action_id = controls.action(action_id)
+			if not action_id then return end
 		end
 		msg.post("/hud#gui", "menu_input", { key = action_id, x = action.x, y = action.y, screen = self.state })
 	end

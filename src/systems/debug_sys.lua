@@ -382,6 +382,13 @@ local function check_rooms()
 	expect("every enemy and exit can be reached", stuck, 0)
 	local hp8, hp9, hp12, hp13 = rooms.toughness(8), rooms.toughness(9), rooms.toughness(12), rooms.toughness(13)
 	expect("enemies grow tougher after room 8, but not the boss", hp8 == 1 and hp9 > 1 and hp12 > hp9 and hp13 == 1, true)
+	local function pace(n) return (select(3, rooms.toughness(n))) end
+	local quicker = pace(0) == 1 and pace(1) == 1 and pace(rooms.PRACTICE) == 1
+	for n = 2, 13 do
+		quicker = quicker and pace(n) > pace(n - 1) and rooms.basic_cooldown(n) < rooms.basic_cooldown(n - 1)
+	end
+	expect("enemies walk and the basic attack fires faster in every room", quicker, true)
+	expect("practice has the first room's basic attack", rooms.basic_cooldown(rooms.PRACTICE), rooms.basic_cooldown(1))
 
 	local boss_room = level.parse(rooms.get(13).rows)
 	expect("the boss room has one boss", #boss_room.spawns == 1 and boss_room.spawns[1].type == "boss", true)
@@ -952,6 +959,14 @@ local function check_statuses()
 	expect("stun lasts past 1.0 s", status.has(stunned, "stun"), true)
 	status.update(stunned, 0.25)
 	expect("stun is over after 1.25 s", status.has(stunned, "stun"), false)
+	status.apply(stunned, { "stun" })
+	expect("it cannot be stunned again right away", status.has(stunned, "stun"), false)
+	status.update(stunned, T.STUN_REST)
+	status.apply(stunned, { "stun" })
+	expect("but it can after a rest", status.has(stunned, "stun"), true)
+	status.update(stunned, 1.0)
+	status.apply(stunned, { "stun" })
+	expect("a second stun does not renew the first", near(stunned.statuses.stun, 0.2), true)
 
 	local burning = enemy_at(100, 100)
 	status.apply(burning, { "burn" })

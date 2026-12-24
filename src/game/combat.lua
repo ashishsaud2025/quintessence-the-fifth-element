@@ -67,10 +67,4 @@ function M.hit(target, amount, names, from_x, from_y, status_mul)
 	return died
 end
 
-function M.bolt_hits(p, enemy)
-	local dx = p.x - enemy.x
-	local dy = p.y - enemy.y
-	return math.sqrt(dx * dx + dy * dy) < p.radius + enemy.radius
-end
-
 return M

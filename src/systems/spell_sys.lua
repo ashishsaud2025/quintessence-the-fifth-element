@@ -118,7 +118,7 @@ end
 -- the first status the enemy does not have yet and that has a sound
 local function fresh_status(enemy, names)
 	for _, name in ipairs(names) do
-		if sfx.SOUNDS["st_" .. name] and not status.has(enemy, name) then return name end
+		if sfx.SOUNDS["st_" .. name] and not status.has(enemy, name) and not status.resists(enemy, name) then return name end
 	end
 end
 

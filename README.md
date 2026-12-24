@@ -4,7 +4,7 @@ Open `game.project` in Defold and choose **Project → Build**. Begin the Descen
 
 Move with WASD, aim with the mouse, hold the left button to fire, use Q/R for spells, Space to dash and E to interact. Escape pauses the run. Settings lets you rebind gameplay controls and adjust master, music and effects volume. On Android, drag on the left to move and hold on the right to aim and fire. Tap the spell slots, Dash, Use or Pause to activate them.
 
-Clear twelve rooms, choose rewards and use the cauldron when you have ingredients. The last four hold tougher enemies. Defeat the guardian in the sanctum beyond them, hear it out, open the chest and leave through the north door to complete the story.
+Clear twelve rooms, choose rewards and use the cauldron when you have ingredients. Enemies walk a little faster in every room, and your basic attack starts slow and fires a little faster too. The last four rooms hold tougher enemies. Defeat the guardian in the sanctum beyond them, hear it out, open the chest and leave through the north door to complete the story.
 
 ## Building a bundle
 
