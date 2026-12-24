@@ -12,23 +12,72 @@ local inset, red, white = ui.inset, ui.red, ui.white
 local panel, brass = ui.panel, ui.brass
 local slot_actions = { "skill_1", "skill_2", "dash" }
 
+-- Circles are pie nodes. inner leaves a hole, so a thin ring is a circle with a large hole.
+local function circle(self, x, y, d, tint, inner, angle, turn, height)
+	local node = gui.new_pie_node(vmath.vector3(x, 640 - y, 0), vmath.vector3(d, height or d, 0))
+	gui.set_parent(node, self.root)
+	gui.set_perimeter_vertices(node, 64)
+	gui.set_color(node, tint)
+	if inner then gui.set_inner_radius(node, inner) end
+	if angle then gui.set_fill_angle(node, angle) end
+	if turn then gui.set_rotation(node, vmath.quat_rotation_z(math.rad(turn))) end
+	return node
+end
+
+-- The four elements around the V. While the wizard chooses, they are what is clicked:
+-- the first two chosen light up and ring the V with their colors.
+local function elements(self, picks)
+	local cx, cy = 262, 320
+	for i, id in ipairs(data.ELEMENT_ORDER) do
+		local angle = (i - 1) * math.pi / 2
+		local x, y = cx + 158 * math.cos(angle), cy + 158 * math.sin(angle)
+		local picked = picks and (picks[1] == id or picks[2] == id)
+		circle(self, x, y, 108, colors[id])
+		if not picked then circle(self, x, y, 102, ink) end
+		icon(self, x, y, 56, 56, id, picked and ink or colors[id])
+		if picks then
+			local name = title_case(id) .. (touch.mobile and "" or "   [" .. i .. "]")
+			label(self, x, id == "earth" and y - 72 or y + 74, name, 23, picked and ivory or muted)
+			control(self, box(self, x, y, 116, 116, vmath.vector4(0, 0, 0, 0)), id, "pick_" .. i)
+		end
+	end
+	circle(self, cx, cy, 142, picks and colors[picks[1]] or inset, nil, 180, 90)
+	circle(self, cx, cy, 142, picks and colors[picks[2]] or inset, nil, 180, -90)
+	circle(self, cx, cy, 130, ink)
+	-- the letter carries its spacing on the right, so it is moved to stand in the middle
+	label(self, cx + 11, cy, "V", 94, gold)
+end
+
+-- the title page's picture with the choice beside it, where the menu was
+local function choosing(self)
+	background(self)
+	elements(self, self.picks)
+	local first, second = self.picks[1], self.picks[2]
+	label(self, 725, 122, "Choose two elements", 34, ivory)
+	label(self, 725, 160, "Together they make your " .. controls.keys.skill_1 .. " bolt.", 19, muted)
+	for i, name in ipairs({ "First", "Second" }) do
+		local id, y = self.picks[i], 170 + i * 58
+		frame(self, 725, y, 362, 48)
+		label(self, 560, y, name, 19, muted, gui.PIVOT_W)
+		if id then
+			icon(self, 674, y, 28, 28, id, colors[id])
+			label(self, 698, y, data.ELEMENTS[id].desc, 22, ivory, gui.PIVOT_W)
+		end
+	end
+	if second then
+		local compound = data.COMPOUNDS[first < second and first .. "+" .. second or second .. "+" .. first]
+		label(self, 725, 352, compound.name .. " Bolt", 34, gold)
+		label(self, 725, 388, title_case(table.concat(compound.statuses, ", "):gsub("_", " ")), 19, muted)
+		button(self, 725, 460, 326, touch.mobile and "Continue" or "Continue   [Enter]", "chosen", "restart", true)
+	else
+		label(self, 725, 366, first and "Now choose the second one" or (touch.mobile and "Tap" or "Click") .. " them in the picture", 19, muted)
+	end
+	button(self, 725, 524, 326, "Back", "back")
+end
+
 local function hall(self)
 	background(self)
-	local cx, cy = 292, 316
-	for i = 3, 1, -1 do
-		local side = 152 + i * 34
-		local outline = box(self, cx, cy, side, side, inset)
-		local inside = box(self, cx, cy, side-3, side-3, ink)
-		local angle = vmath.quat_rotation_z(math.rad(15*i))
-		gui.set_rotation(outline, angle)
-		gui.set_rotation(inside, angle)
-	end
-	for i, element in ipairs(data.ELEMENT_ORDER) do
-		local angle = (i-1)*math.pi/2
-		seal(self, cx+154*math.cos(angle), cy+154*math.sin(angle), 56, element)
-	end
-	label(self, cx, cy, "V", 94, gold)
-	box(self, 505, 320, 1, 464, inset)
+	elements(self)
 	label(self, 725, 100, "THE FIFTH ELEMENT", 21, gold)
 	label(self, 725, 157, "Quintessence", 61, ivory)
 	button(self, 725, 253, 326, "Begin the Descent", "start", "restart", true)
@@ -88,18 +137,6 @@ local function reward(self, m)
 		control(self, node, "pick_" .. i, "pick_" .. i)
 	end
 	label(self, 480, 545, "Take one. The others fade.", 18, muted)
-end
-
--- Circles are pie nodes. inner leaves a hole, so a thin ring is a circle with a large hole.
-local function circle(self, x, y, d, tint, inner, angle, turn, height)
-	local node = gui.new_pie_node(vmath.vector3(x, 640 - y, 0), vmath.vector3(d, height or d, 0))
-	gui.set_parent(node, self.root)
-	gui.set_perimeter_vertices(node, 64)
-	gui.set_color(node, tint)
-	if inner then gui.set_inner_radius(node, inner) end
-	if angle then gui.set_fill_angle(node, angle) end
-	if turn then gui.set_rotation(node, vmath.quat_rotation_z(math.rad(turn))) end
-	return node
 end
 
 -- what each shape does, drawn small
@@ -449,27 +486,20 @@ local function ending(self, won)
 end
 
 local function journey(self)
+	if self.step == "element" then return choosing(self) end
 	background(self, true)
 	if self.step == "name" then
 		label(self, 480, 202, "What is your name?", 46, gold)
 		frame(self, 480, 317, 510, 68)
 		self.name_node = label(self, 480, 317, self.wizard .. "_", 29)
 		button(self, 480, 445, 260, "Continue   [Enter]", "confirm_name", "restart", true)
+		button(self, 480, 509, 260, "Back", "back")
 	elseif self.step == "story" then
 		local page = self.pages[self.page_number]
 		label(self, 480, 132, page.title, 43, gold)
 		if page.art then icon(self, 480, 222, 88, 88, page.art, white) end
 		label(self, 480, 314, page.body, 25)
 		button(self, 480, 534, 260, "Continue   [Enter]", "advance", "restart", true)
-	elseif self.step == "element" then
-		label(self, 480, 142, "Choose your primary element", 44, gold)
-		label(self, 480, 205, "Your choice becomes your starting bolt on " .. controls.keys.skill_1 .. ".", 23, muted)
-		for i, id in ipairs(data.ELEMENT_ORDER) do
-			local x = 150 + (i - 1) * 220
-			seal(self, x, 315, 76, id)
-			button(self, x, 406, 196, title_case(id) .. "   [" .. i .. "]", id, "pick_" .. i)
-			label(self, x, 462, data.ELEMENTS[id].desc, 22, muted)
-		end
 	end
 end
 
@@ -572,10 +602,18 @@ function init(self)
 	draw(self, { screen = "title" })
 end
 
+local function begin(self)
+	self.step = nil
+	msg.post("/game#script", "menu_action", { screen = self.screen, command = "start", first = self.picks[1], second = self.picks[2] })
+end
+
 local function activate(self, command)
 	if command == "start" then
-		self.step = self.screen == "title" and "name" or "element"
-		if touch.mobile and self.step == "name" then gui.show_keyboard(gui.KEYBOARD_TYPE_DEFAULT, false) end
+		self.step, self.picks = "element", {}
+	elseif command == "chosen" then
+		if self.screen ~= "title" then return begin(self) end
+		self.step = "name"
+		if touch.mobile then gui.show_keyboard(gui.KEYBOARD_TYPE_DEFAULT, false) end
 	elseif command == "dialog_next" then
 		if self.dialog_page < #self.dialog_pages then
 			self.dialog_page = self.dialog_page + 1
@@ -588,20 +626,27 @@ local function activate(self, command)
 		if self.wizard == "" then gui.set_text(self.name_node, "_"); return end
 		if touch.mobile then gui.hide_keyboard() end
 		sys.save(self.name_file, { name = self.wizard })
-		self.step = "element"
+		return begin(self)
 	elseif command == "advance" then
 		self.page_number = self.page_number + 1
 		if self.page_number > #self.pages then
 			self.pages = nil
 			self.step = nil
-			if self.screen == "title" then self.step = "element" end
 		end
 	elseif self.step == "element" and data.ELEMENTS[command] then
-		self.step = nil
-		msg.post("/game#script", "menu_action", { screen = self.screen, command = "start", element = command })
-		return
+		-- clicking a chosen element again takes it back, and a third pushes out the older one
+		local picks = self.picks
+		if picks[1] == command then table.remove(picks, 1)
+		elseif picks[2] == command then table.remove(picks, 2)
+		else
+			if #picks == 2 then table.remove(picks, 1) end
+			picks[#picks + 1] = command
+		end
 	elseif command == "back" then
-		self.page = nil
+		if self.step == "name" then
+			if touch.mobile then gui.hide_keyboard() end
+			self.step = "element"
+		else self.step, self.page = nil, nil end
 	elseif command == "credits" or command == "combos" or command == "guide" then
 		self.page = command
 	else

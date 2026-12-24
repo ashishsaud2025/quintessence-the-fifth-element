@@ -21,7 +21,7 @@ function M.new_run(self, number)
 	self.interaction_timer = 0
 	self.reward, self.cauldron = nil, nil
 
-	self.loadout = self.loadout or loadout.new(self.primary_element or "fire")
+	self.loadout = self.loadout or loadout.new(self.first_element or "fire", self.second_element or "water")
 	self.slots = { loadout.slot(self.loadout[1]), loadout.slot(self.loadout[2]) }
 	self.basic = loadout.slot(self.loadout[3], true)
 
