@@ -4,6 +4,7 @@ local player = require "src.game.player"
 local fx_sys = require "src.systems.fx_sys"
 local sfx = require "src.core.sfx"
 local status = require "src.game.status"
+local camera = require "src.view.camera"
 
 local M = {}
 
@@ -15,6 +16,7 @@ function M.hurt(self, amount)
 		print("Player HP: " .. pl.hp)
 		sfx.play(died and "pl_die" or "pl_hurt", { x = pl.x })
 		fx_sys.player_hit(self)
+		camera.shake(died and 9 or 5)
 		if died then
 			self.state = "dead"
 			sfx.play("state_dead", { x = pl.x })

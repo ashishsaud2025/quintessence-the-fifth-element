@@ -1,10 +1,11 @@
-images { image: "/assets/ui/fire.png" }
-images { image: "/assets/ui/water.png" }
-images { image: "/assets/ui/wind.png" }
-images { image: "/assets/ui/earth.png" }
-images { image: "/assets/ui/dash.png" }
-images { image: "/assets/ui/cauldron.png" }
-images { image: "/assets/ui/slot_frame.png" }
-images { image: "/assets/ui/slot_frame_ready.png" }
+images { image: "/assets/ui/sigils/fire.png" }
+images { image: "/assets/ui/sigils/earth.png" }
+images { image: "/assets/ui/sigils/water.png" }
+images { image: "/assets/ui/sigils/wind.png" }
+images { image: "/assets/ui/sigils/dash.png" }
+images { image: "/assets/ui/sigils/cauldron.png" }
 images { image: "/assets/ui/chest.png" }
+images { image: "/assets/ui/portraits/valerie.png" }
+images { image: "/assets/ui/portraits/wizard.png" }
+images { image: "/assets/ui/portraits/guardian.png" }
 extrude_borders: 2

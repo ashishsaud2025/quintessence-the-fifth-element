@@ -1,6 +1,6 @@
 local M = {}
 
--- spec: x, y, vx, vy, life, color, alpha, scale, end_scale, art
+-- spec: x, y, vx, vy, life, color, alpha, scale, end_scale, art, rot (radians), mirror
 function M.new(spec)
 	return {
 		x = spec.x, y = spec.y,
@@ -8,7 +8,7 @@ function M.new(spec)
 		life = spec.life, max_life = spec.life,
 		color = spec.color, alpha = spec.alpha or 1,
 		scale = spec.scale, end_scale = spec.end_scale or spec.scale,
-		art = spec.art,
+		art = spec.art, rot = spec.rot, mirror = spec.mirror,
 	}
 end
 

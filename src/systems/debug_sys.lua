@@ -22,6 +22,11 @@ local rewards = require "src.game.rewards"
 local spells = require "src.game.spells"
 local status = require "src.game.status"
 local status_sys = require "src.systems.status_sys"
+local anim = require "src.view.anim"
+local room_view = require "src.view.room_view"
+local spell_art = require "src.view.spell_art"
+local camera = require "src.view.camera"
+local story = require "src.core.story"
 local T = data.TUNING
 
 local M = {}
@@ -354,16 +359,33 @@ local function check_level()
 end
 
 local function check_rooms()
-	expect("there are 10 rooms", rooms.get(10) ~= nil and rooms.get(11) == nil, true)
+	expect("there are 14 rooms", rooms.get(14) ~= nil and rooms.get(15) == nil and rooms.PRACTICE == 14, true)
 	local parsed = 0
-	for n = 1, 10 do
+	for n = 1, 14 do
 		if pcall(level.parse, rooms.get(n).rows) then parsed = parsed + 1 end
 	end
-	expect("every room parses", parsed, 10)
+	expect("every room parses", parsed, 14)
+	local stuck = 0
+	for n = 1, 13 do
+		local lv = level.parse(rooms.get(n).rows)
+		local _, exit = rooms.doors(lv, n, rooms.get(n))
+		level.update_flow(lv, lv.start.x, lv.start.y)
+		for _, spawn in ipairs(lv.spawns) do
+			local c, r = level.cell_at(spawn.x, spawn.y)
+			if not lv.dist[r][c] then stuck = stuck + 1 end
+		end
+		if n < 13 then
+			local c, r = level.cell_at(exit.x, exit.y)
+			if not (lv.dist[r][c - 1] or lv.dist[r][c + 1] or (lv.dist[r + 1] and lv.dist[r + 1][c])) then stuck = stuck + 1 end
+		end
+	end
+	expect("every enemy and exit can be reached", stuck, 0)
+	local hp8, hp9, hp12, hp13 = rooms.toughness(8), rooms.toughness(9), rooms.toughness(12), rooms.toughness(13)
+	expect("enemies grow tougher after room 8, but not the boss", hp8 == 1 and hp9 > 1 and hp12 > hp9 and hp13 == 1, true)
 
-	local boss_room = level.parse(rooms.get(9).rows)
+	local boss_room = level.parse(rooms.get(13).rows)
 	expect("the boss room has one boss", #boss_room.spawns == 1 and boss_room.spawns[1].type == "boss", true)
-	expect("room 9 is the boss room", rooms.is_boss(9) and not rooms.is_boss(8), true)
+	expect("room 13 is the boss room", rooms.is_boss(13) and not rooms.is_boss(12), true)
 
 	local cross = level.parse(rooms.get(2).rows)
 	local wave1, wave2 = rooms.split_waves(cross)
@@ -375,20 +397,37 @@ local function check_rooms()
 	local _, alt_exit = rooms.doors(alternate, 2, rooms.get(2))
 	level.update_flow(alternate, alternate.start.x, alternate.start.y)
 	local ec, er = level.cell_at(alt_exit.x, alt_exit.y)
-	expect("the alternate Crossroads exit has a reachable approach", alternate.dist[er][ec - 1] ~= nil, true)
+	expect("the alternate Crossroads exit has a reachable approach", alternate.dist[er + 1][ec] ~= nil, true)
 
 	local lv = level.parse(rooms.get(1).rows)
 	local entry, exit = rooms.doors(lv, 1, rooms.get(1))
-	expect("the player starts above the entry door", entry ~= nil and lv.start.y == 80 and entry.y == 32, true)
-	expect("room 1 has its exit at the top", exit ~= nil and exit.y == 608 and exit.x == 456, true)
-	local arena_entry, arena_exit = rooms.doors(level.parse(rooms.get(10).rows), 10, rooms.get(10))
+	expect("the player starts above the entry door", entry.y == 32 and lv.start.y == 80 and lv.start.x == entry.x, true)
+	expect("room 1 has its exit on the right", exit.x == 936 and exit.y == 320, true)
+	local facing, apart = true, 0
+	local before = exit
+	for n = 2, 13 do
+		local here = level.parse(rooms.get(n).rows)
+		local way_in, way_out = rooms.doors(here, n, rooms.get(n), before)
+		local side = rooms.entry_side(n)
+		if side == "bottom" then
+			facing = facing and before.y == 608 and way_in.y == 32
+			apart = math.max(apart, math.abs(before.x - way_in.x))
+		else
+			facing = facing and math.abs(before.x - way_in.x) == 912
+			apart = math.max(apart, math.abs(before.y - way_in.y))
+		end
+		before = way_out
+	end
+	expect("each entry faces the exit before it", facing, true)
+	expect("and is at most one tile out of line", apart <= 48, true)
+	local arena_entry, arena_exit = rooms.doors(level.parse(rooms.get(14).rows), 14, rooms.get(14))
 	expect("the training arena has no doors", arena_entry == nil and arena_exit == nil, true)
 end
 
 local function check_enemies()
 	local count = 0
 	for _ in pairs(enemies.ENEMY_TYPES) do count = count + 1 end
-	expect("there are 8 enemy types", count, 8)
+	expect("there are 7 enemy types", count, 7)
 
 	local w = { player = { x = 600, y = 128 }, level = HALL, hidden = false }
 
@@ -437,6 +476,11 @@ local function check_enemies()
 	expect("the boss fires a ring of 8 bolts", #ring == 8 and ring[1].kind == "bolt" and ring[1].speed == 180, true)
 	boss.pattern_timer = 0
 	enemies.update(boss, w, 0.1)
+	expect("then it stops and warns of a charge", boss.windup > 0 and not boss.charging, true)
+	local bx = boss.x
+	enemies.update(boss, w, 0.3)
+	expect("it holds still while it warns", boss.x == bx and not boss.charging, true)
+	enemies.update(boss, w, 0.4)
 	expect("then it charges", boss.charging, true)
 	boss.charging = false
 	boss.pattern_timer = 0
@@ -444,6 +488,15 @@ local function check_enemies()
 	expect("then it summons two wisps", #summons == 2 and summons[1].kind == "summon" and summons[1].etype == "wisp", true)
 	boss.pattern_timer = 0
 	expect("and starts over with the ring", #enemies.update(boss, w, 0.1), 8)
+
+	local angry = enemies.spawn("boss", 480, 320)
+	angry.hp = angry.max_hp / 2
+	local rage = enemies.update(angry, w, 0.1)
+	expect("the boss is enraged at half health", angry.enraged and #rage == 1 and rage[1].kind == "rage", true)
+	angry.pattern_timer = 0
+	expect("then its ring has 12 bolts and comes sooner", #enemies.update(angry, w, 0.1) == 12 and angry.pattern_timer == 2.0, true)
+	local tough = enemies.spawn("slinger", 0, 0, 1.4, 1.2)
+	expect("a tougher slinger has more health and damage", tough.hp == 21 and tough.max_hp == 21 and tough.bolt_damage == 7, true)
 
 	local dummy = enemies.spawn("dummy", 480, 320)
 	combat.apply_damage(dummy, 500)
@@ -959,6 +1012,60 @@ local function check_statuses()
 	expect("burn does not reach a far one", status.has(far, "burn"), false)
 end
 
+local function check_view()
+	expect("every compound has art for each shape", #spell_art.missing(data.COMPOUNDS), 0)
+	local same = true
+	for n = 1, 13 do
+		for m = 0, n - 1 do
+			if room_view.palette(n) == room_view.palette(m) then same = false end
+		end
+	end
+	expect("every room has its own palette", same, true)
+	local a, b = room_view.stone_tint(room_view.palette(1), "floor", 3, 3), room_view.stone_tint(room_view.palette(1), "floor", 4, 3)
+	expect("neighbouring floor tiles differ in brightness", near(a.r, b.r), false)
+	expect("worn tiles are scattered", room_view.floor_art(7, 7) == "tile_floor_b" and room_view.floor_art(8, 7) == "tile_floor_a", true)
+
+	local sane = true
+	for etype in pairs(enemies.ENEMY_TYPES) do
+		for _, s in ipairs({ {}, { moving = true }, { charging = true }, { windup = true, stunned = true }, { fire = true, retreat = true } }) do
+			local p = anim.enemy(etype, s, 1.3)
+			if p.sx <= 0 or p.sy <= 0 or math.abs(p.rot) > 0.35 or math.abs(p.oy) > 4 then sane = false end
+		end
+	end
+	expect("enemy poses stay close to the real body", sane, true)
+	local shown = {}
+	for i, page in ipairs(story.intro("Ada")) do shown[i] = (page.title == "Valerie" and "valerie" or "wizard") == page.portrait end
+	local matched = #shown == 6
+	for _, ok in ipairs(shown) do matched = matched and ok end
+	expect("every line of the opening shows its speaker's portrait", matched, true)
+	local last = story.finale("Ada")
+	expect("the guardian has the last word", last[#last].portrait == "guardian" and last[#last].body:find("journey has only just begun") ~= nil, true)
+
+	-- from anywhere in the room, side doors stay whole and the others at least three quarters in the picture
+	local hidden = 0
+	for n = 0, 13 do
+		local lv = level.parse(rooms.get(n).rows)
+		local entry, exit = rooms.doors(lv, n, rooms.get(n))
+		local doors = {}
+		if entry then doors[1] = entry end
+		if exit then doors[#doors + 1] = exit end
+		for _, cell in ipairs(lv.free_cells) do
+			camera.snap(cell.x, cell.y, doors)
+			for _, door in ipairs(doors) do
+				local x, y = camera.to_screen(door.x, door.y)
+				if x < 23.9 or x > 936.1 or y < 12 or y > 628 then hidden = hidden + 1 end
+			end
+			local left, bottom = camera.to_world(0, 0)
+			local right, top = camera.to_world(960, 640)
+			if left < -38 or right > 998 or bottom < -30 or top > 670 then hidden = hidden + 1 end
+		end
+	end
+	expect("the camera never loses a door or the stone around the room", hidden, 0)
+	local sx, sy = camera.to_screen(camera.to_world(200, 500))
+	expect("the pointer and the room agree", near(sx, 200) and near(sy, 500), true)
+	expect("a dashing wizard stretches", anim.player({ dash = true, dy = 0 }, 0).sx, 1.3)
+end
+
 function M.check_skill_data()
 	local problems = skills.validate()
 	if #problems == 0 then
@@ -979,6 +1086,7 @@ function M.check_skill_data()
 	check_combos()
 	check_audio()
 	check_particles()
+	check_view()
 end
 
 return M
