@@ -93,51 +93,82 @@ local function reward(self, m)
 	label(self, 480, 545, "Take one. The others fade.", 18, muted)
 end
 
+-- a node with drawn art, stretched only between its corners
+local function sheet(self, x, y, w, h, id, sx, sy)
+	local node = icon(self, x, y, w, h, id, white)
+	gui.set_size_mode(node, gui.SIZE_MODE_MANUAL)
+	gui.set_size(node, vmath.vector3(w, h, 0))
+	gui.set_slice9(node, vmath.vector4(sx, sy, sx, sy))
+	return node
+end
+
+-- The page is the workshop itself: the chosen vials pour into the cauldron, the recipe is
+-- written on the scroll below it, and everything the wizard owns stands on the workbench.
+local paper_ink, paper_red = vmath.vector4(0.17, 0.13, 0.20, 1), vmath.vector4(0.61, 0.12, 0.22, 1)
+local function pick_hint(i) return touch.mobile and "Tap" or "Press " .. i end
+
 local function brewing(self, m)
 	local c = m.brew
-	background(self)
-	label(self, 480, 41, "The Cauldron", 42, ivory, true)
-	label(self, 480, 81, "Choose two elements and a shape to brew a spell.", 18, muted)
-	frame(self, 128, 334, 216, 448, true)
-	local function inventory_rows(order, counts, y, heading)
-		label(self, 43, y, heading, 23, gold, true, gui.PIVOT_W)
-		for i, id in ipairs(order) do
-			local yy = y + i * 32
-			if colors[id] then icon(self, 52, yy, 19, 19, id, colors[id]) end
-			label(self, colors[id] and 73 or 44, yy, data.SHAPES[id] and data.SHAPES[id].name or title_case(id),
-				19, ivory, false, gui.PIVOT_W)
-			label(self, 205, yy, tostring(counts[id]), 19, muted)
-		end
+	icon(self, 480, 320, 960, 640, "room", white)
+	label(self, 480, 40, "The Cauldron", 42, ivory, true)
+
+	-- the pour: a vial on each side, the rune between them
+	for i, id in ipairs({ c.ea, c.eb }) do
+		local side = i == 1 and -1 or 1
+		local vial = icon(self, 480 + side * 90, 134, 72, 72, "pour_" .. id, white)
+		gui.set_scale(vial, vmath.vector3(-side, 1, 1))
+		local tint = colors[id]
+		box(self, 480 + side * 70, 182, 8, 68, tint)
+		box(self, 480 + side * 70 - 2, 182, 4, 68, vmath.vector4(1, 1, 1, 0.35))
+		box(self, 480 + side * 70, 220, 32, 4, tint)
+		local pivot = i == 1 and gui.PIVOT_E or gui.PIVOT_W
+		label(self, 480 + side * 138, 122, title_case(id), 24, ivory, true, pivot)
+		label(self, 480 + side * 138, 147, pick_hint(i), 16, muted, false, pivot)
+		control(self, box(self, 480 + side * 146, 134, 176, 80, vmath.vector4(0, 0, 0, 0)), "pick_" .. i, "pick_" .. i)
 	end
-	inventory_rows(data.ELEMENT_ORDER, c.elements, 150, "Elements")
-	inventory_rows(data.SHAPE_ORDER, c.shapes, 329, "Shapes")
-	icon(self, 503, 183, 110, 110, "cauldron", vmath.vector4(1, 1, 1, 1))
-	for i, id in ipairs({ c.ea, c.eb, c.shape }) do
-		local x = 503 + (i - 2) * 154
-		local n = frame(self, x, 317, 136, 118)
-		seal(self, x, 296, 48, id)
-		label(self, x, 338, data.SHAPES[id] and "Shape" or title_case(id), 18)
-		label(self, x, 360, tostring(i) .. "   Cycle", 14, muted)
-		control(self, n, "pick_" .. i, "pick_" .. i)
-		if i < 3 then label(self, x + 77, 317, "+", 20, gold) end
+	icon(self, 480, 104, 52, 52, "rune_" .. c.shape, white)
+	label(self, 480, 146, data.SHAPES[c.shape].name, 24, ivory, true)
+	label(self, 480, 170, pick_hint(3), 16, muted)
+	control(self, box(self, 480, 128, 112, 104, vmath.vector4(0, 0, 0, 0)), "pick_3", "pick_3")
+
+	sheet(self, 480, 398, 456, 112, "scroll", 24, 12)
+	label(self, 480, 370, c.recipe, 30, paper_ink, true)
+	label(self, 480, 397, c.stats .. (c.statuses ~= "" and "   /   " .. title_case(c.statuses) or ""), 17, paper_ink)
+	label(self, 480, 423, c.available and "Choose a slot to brew" or "Not enough ingredients", 17, c.available and paper_ink or paper_red)
+
+	icon(self, 480, 588, 960, 104, "bench", white)
+	local function stand(x, id, art, w, h, count, name, picked)
+		-- what is in the mix is lifted off the bench
+		local node = icon(self, x, 538 - h / 2 - (picked and 10 or 0), w, h, art, white)
+		if count == 0 then gui.set_alpha(node, 0.3) end
+		if picked then box(self, x, 536, 32, 4, colors[id] or ivory) end
+		label(self, x, 554, name, 16, count > 0 and ivory or muted)
+		label(self, x, 572, "x" .. count, 16, count > 0 and ivory or muted)
 	end
-	frame(self, 503, 475, 460, 155, true)
-	label(self, 503, 431, c.recipe, 28, ivory, true)
-	label(self, 503, 465, c.stats, 19, muted)
-	label(self, 503, 494, title_case(c.statuses), 18, muted)
-	label(self, 503, 526, c.available and "Choose a slot to brew" or "Not enough ingredients", 18, c.available and gold or red)
-	frame(self, 848, 182, 184, 144)
-	label(self, 848, 136, "Relics", 22, gold, true)
-	label(self, 848, 195, c.relics ~= "" and c.relics or "None", 16, muted)
+	for i, id in ipairs(data.ELEMENT_ORDER) do
+		stand(48 + (i - 1) * 56, id, "vial_" .. id, 40, 56, c.elements[id], title_case(id), id == c.ea or id == c.eb)
+	end
+	for i, id in ipairs(data.SHAPE_ORDER) do
+		stand(292 + (i - 1) * 60, id, "rune_" .. id, 52, 52, c.shapes[id], data.SHAPES[id].name, id == c.shape)
+	end
+	button(self, 124, 612, 200, "Done   [Enter]", "restart", "restart", true)
+	if c.relics ~= "" then
+		local names = c.relics:gsub("\n", ", ")
+		local text = label(self, 244, 612, "Relics: " .. names, 16, ivory, false, gui.PIVOT_W)
+		gui.set_size(text, vmath.vector3(316 * 2, 80, 0))
+		gui.set_line_break(text, true)
+	end
+
+	-- the two spells he carries, on notes at the end of the bench
 	for i, slot in ipairs(m.slots) do
-		local y = 337 + (i - 1) * 150
-		local n = frame(self, 848, y, 184, 132, true)
-		label(self, 848, y - 34, controls.keys[slot_actions[i]] .. "   /   Slot " .. i, 19, gold, true)
-		label(self, 848, y, slot.name, 20)
-		label(self, 848, y + 29, slot.quirk, 16, muted)
+		local x = 664 + (i - 1) * 180
+		local n = sheet(self, x, 544, 168, 144, "note", 16, 16)
+		label(self, x, 496, "Brew into " .. controls.keys[slot_actions[i]], 17, c.available and paper_ink or paper_red)
+		box(self, x, 512, 120, 2, vmath.vector4(0.37, 0.27, 0.19, 0.6))
+		label(self, x, 542, slot.name, 23, paper_ink, true)
+		label(self, x, 570, slot.quirk, 16, paper_ink)
 		control(self, n, slot_actions[i], slot_actions[i])
 	end
-	button(self, 480, 601, 240, "Done   [Enter]", "restart", "restart", true)
 end
 
 local function meter(self, x, y, w, h, color)
@@ -170,7 +201,10 @@ local function hud(self, m)
 		self.ingredients[id] = icon(self, x, 26, 24, 24, id, colors[id])
 		self.counts[id] = label(self, x + 20, 26, "", 16, ivory)
 	end
-	self.relic_text = label(self, 950, 614, "", 13, gold, false, E)
+	-- under the ingredients, clear of the slots along the bottom wall
+	self.relic_bg = plate(self, 954, 50, 0, 0)
+	gui.set_pivot(self.relic_bg, gui.PIVOT_NE)
+	self.relic_text = label(self, 946, 54, "", 14, gold, false, gui.PIVOT_NE)
 
 	self.boss_bg = box(self, 480, 62, 304, 10, ink)
 	self.boss = meter(self, 330, 62, 300, 6, ui.health)
@@ -223,8 +257,25 @@ local function changed(self, node, text)
 	end
 end
 
+local function refresh_relics(self, names)
+	if self.shown.relics == names then return end
+	self.shown.relics = names
+	-- two names to a line, to stay in the corner
+	local count = 0
+	local text = names:gsub("  /  ", function()
+		count = count + 1
+		return count % 2 == 0 and "\n" or nil
+	end)
+	gui.set_text(self.relic_text, text)
+	local lines = names == "" and 0 or math.floor(count / 2) + 1
+	local font = gui.get_font_resource("body")
+	local size = resource.get_text_metrics(font, text, { line_break = true, width = 2000 })
+	local scale = gui.get_scale(self.relic_text).x
+	gui.set_size(self.relic_bg, lines == 0 and vmath.vector3() or vmath.vector3(size.width * scale + 16, size.height * scale + 8, 0))
+end
+
 local function refresh_hud(self, m)
-	changed(self, self.relic_text, m.relic_text)
+	refresh_relics(self, m.relic_text)
 	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
 	gui.set_size(self.hp, vmath.vector3(216 * math.max(0, math.min(1, m.hp / m.max_hp)), 12, 0))
 	changed(self, self.room_name, m.room_name)

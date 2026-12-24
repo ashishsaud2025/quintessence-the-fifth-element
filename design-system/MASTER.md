@@ -1,6 +1,6 @@
 # Quintessence interface colors
 
-The interface keeps the layout it has on `main`. Only the palette is themed: soft twilight lavender. The interface stays pale and low in saturation so that the four elements are the strongest colors on the screen. The values are at the top of [interface.lua](../src/view/interface.lua).
+The interface keeps the layout it has on `main`. The exceptions are the cauldron page, which is a workshop scene drawn by [draw_workshop.py](../tools/draw_workshop.py), and the relic names, which sit under the ingredient counts. Elsewhere only the palette is themed: soft twilight lavender. The interface stays pale and low in saturation so that the four elements are the strongest colors on the screen. The values are at the top of [interface.lua](../src/view/interface.lua).
 
 | Role | Name in code | Hex | Use |
 |---|---|---|---|

@@ -8,4 +8,21 @@ images { image: "/assets/ui/chest.png" }
 images { image: "/assets/ui/portraits/valerie.png" }
 images { image: "/assets/ui/portraits/wizard.png" }
 images { image: "/assets/ui/portraits/guardian.png" }
+images { image: "/assets/ui/workshop/bench.png" }
+images { image: "/assets/ui/workshop/note.png" }
+images { image: "/assets/ui/workshop/pour_earth.png" }
+images { image: "/assets/ui/workshop/pour_fire.png" }
+images { image: "/assets/ui/workshop/pour_water.png" }
+images { image: "/assets/ui/workshop/pour_wind.png" }
+images { image: "/assets/ui/workshop/room.png" }
+images { image: "/assets/ui/workshop/rune_burst.png" }
+images { image: "/assets/ui/workshop/rune_cone.png" }
+images { image: "/assets/ui/workshop/rune_orbit.png" }
+images { image: "/assets/ui/workshop/rune_projectile.png" }
+images { image: "/assets/ui/workshop/rune_puddle.png" }
+images { image: "/assets/ui/workshop/scroll.png" }
+images { image: "/assets/ui/workshop/vial_earth.png" }
+images { image: "/assets/ui/workshop/vial_fire.png" }
+images { image: "/assets/ui/workshop/vial_water.png" }
+images { image: "/assets/ui/workshop/vial_wind.png" }
 extrude_borders: 2
