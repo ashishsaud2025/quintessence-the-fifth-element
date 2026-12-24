@@ -26,6 +26,12 @@ local function cauldron(self)
 	}
 end
 
+local function slot_state(slot)
+	local skill = slot.skill
+	return { name = skill.compound .. " " .. skill.shape, quirk = skill.quirk, shape = skill.shape_id,
+		first = skill.elements[1], second = skill.elements[2] or skill.elements[1], cd = slot.cd, max = skill.cooldown }
+end
+
 function M.update(self)
 	local m = { screen = self.state, capture = self.capture }
 	if self.state == "editor" then
@@ -48,6 +54,7 @@ function M.update(self)
 			m.room_title, m.room_name = "Practice", "Spell altar"
 		end
 		if room.chest then m.room_name = room.chest.opened and "Leave north" or "Open the chest" end
+		m.progress = room.number >= 1 and room.number <= data.TUNING.ROOM_COUNT + 1 and room.number or 0
 		m.prompt, m.px, m.py = "", camera.to_screen(pl.x, pl.y)
 		local target = rooms.interaction(room, pl)
 		if target then
@@ -58,25 +65,18 @@ function M.update(self)
 		for _, e in ipairs(self.enemies) do
 			if e.type == "boss" and e.alive then m.boss_hp, m.boss_max = e.hp, e.max_hp end
 		end
-		local owned = {}
+		m.relics = {}
 		for _, id in ipairs(data.RELIC_ORDER) do
-			if self.relics[id] then
-				local name = data.RELICS[id].name
-				if id == "echoing_crystal" then
-					name = name .. " " .. self.cast_count % data.RELICS[id].every .. "/" .. data.RELICS[id].every
-				end
-				owned[#owned+1] = name
-			end
+			if self.relics[id] then m.relics[#m.relics + 1] = id end
 		end
-		m.relic_text = table.concat(owned, "  /  ")
+		m.echo = self.cast_count % data.RELICS.echoing_crystal.every
 		m.dash = pl.dash.cd
+		m.basic = slot_state(self.basic)
 	end
 	if self.state == "playing" or self.state == "cauldron" then
 		m.slots = {}
 		for i, slot in ipairs(self.slots) do
-			local skill = slot.skill
-			m.slots[i] = { name = skill.compound .. " " .. skill.shape, quirk = skill.quirk,
-				element = skill.elements[1], cd = slot.cd, max = skill.cooldown }
+			m.slots[i] = slot_state(slot)
 		end
 	end
 	msg.post("/hud#gui", "state", m)
