@@ -175,9 +175,9 @@ function on_message(self, id, m)
 	elseif self.state == "title" and m.command == "practice" then
 		start(self, rooms.PRACTICE)
 	elseif self.state == "title" or self.state == "dead" or self.state == "won" then
-		if m.command ~= "start" or not data.ELEMENTS[m.element] then return end
-		if self.primary_element ~= m.element then self.loadout = nil end
-		self.primary_element = m.element
+		if m.command ~= "start" or not data.ELEMENTS[m.first] or not data.ELEMENTS[m.second] then return end
+		if self.first_element ~= m.first or self.second_element ~= m.second then self.loadout = nil end
+		self.first_element, self.second_element = m.first, m.second
 		start(self, 0)
 		sfx.play("ui_click")
 	elseif self.state == "home_dialog" and m.command == "done" then
@@ -227,7 +227,7 @@ function update(self, dt)
 	end
 	player_sys.update(self, dt)
 	draw_player(self, dt)
-	if self.room.number == 0 or self.room.chest then
+	if self.room.number == 0 then
 		hud_sys.update(self)
 		return
 	end

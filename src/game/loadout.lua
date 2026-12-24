@@ -6,11 +6,12 @@ local M = {}
 local fields = { first = 1, second = 2, shape = 3, quirk = 4 }
 local choices = { first = data.ELEMENT_ORDER, second = data.ELEMENT_ORDER, shape = data.SHAPE_ORDER, quirk = data.QUIRK_ROLL_IDS }
 
-function M.new(element)
+-- the two elements the wizard chose make both the first spell and the basic attack
+function M.new(first, second)
 	return {
-		{ element, element, "projectile", "split_in_two" },
+		{ first, second, "projectile", "split_in_two" },
 		{ "fire", "wind", "cone", "bigger_slower" },
-		{ element, element, "projectile", "leaves_trail" },
+		{ first, second, "projectile", "leaves_trail" },
 	}
 end
 

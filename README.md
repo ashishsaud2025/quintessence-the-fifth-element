@@ -1,6 +1,6 @@
 # Quintessence — The Fifth Element
 
-Open `game.project` in Defold and choose **Project → Build**. Begin the Descent opens the wizard name field and primary element choice, followed by the conversation with Valerie in the Lantern Hall. In the Lantern Hall, approach the altar to edit your spells or use the north door to start the run. Training Arena on the title screen opens a practice room with the same altar.
+Open `game.project` in Defold and choose **Project → Build**. Begin the Descent lets you choose two different elements by clicking them in the title picture, then asks for the wizard's name, followed by the conversation with Valerie in the Lantern Hall. In the Lantern Hall, approach the altar to edit your spells or use the north door to start the run. Training Arena on the title screen opens a practice room with the same altar.
 
 Move with WASD, aim with the mouse, hold the left button to fire, use Q/R for spells, Space to dash and E to interact. Escape pauses the run. Settings lets you rebind gameplay controls and adjust master, music and effects volume. On Android, drag on the left to move and hold on the right to aim and fire. Tap the spell slots, Dash, Use or Pause to activate them.
 
@@ -24,4 +24,4 @@ Run the regression with a matching Bob executable and desktop dmengine. It build
 python3 tools/smoke.py --bob /absolute/path/to/bob --engine /absolute/path/to/dmengine --platform arm64-macos
 ```
 
-For a playtest, enter a name with the target platform's keyboard, choose an element, move and cast together in practice, and resize the window while aiming. Check touch input and the soft keyboard on physical Android hardware before distributing the mobile build. The camera slides from room to room as you walk through a door, and leans toward the player without losing sight of a door. The room fills the screen and the HUD sits on the corner walls, clear of the doors. Each compound uses its own archived spell animations, and a banner names every reaction, combo and infusion. See [asset credits](CREDITS.md) for attribution and outstanding asset licence checks.
+For a playtest, enter a name with the target platform's keyboard, choose two elements, move and cast together in practice, and resize the window while aiming. Check touch input and the soft keyboard on physical Android hardware before distributing the mobile build. The camera slides from room to room as you walk through a door, and leans toward the player without losing sight of a door. The room fills the screen and the HUD sits on the corner walls, clear of the doors. Each compound uses its own archived spell animations, and a banner names every reaction, combo and infusion. See [asset credits](CREDITS.md) for attribution and outstanding asset licence checks.

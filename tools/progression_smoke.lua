@@ -125,9 +125,9 @@ local function pausing(self)
 end
 
 local function walkthrough(self)
-	local function menu(command, element)
+	local function menu(command, first, second)
 		coroutine.yield()
-		message(self, hash("menu_action"), {screen=self.state, command=command, element=element})
+		message(self, hash("menu_action"), {screen=self.state, command=command, first=first, second=second})
 		coroutine.yield()
 	end
 	local function use(point)
@@ -139,11 +139,20 @@ local function walkthrough(self)
 		settle()
 	end
 	press("restart")
+	press("pick_1")
+	press("restart")
+	assert(self.state == "title", "one element is not enough")
+	press("pick_1")
+	press("pick_4")
+	press("pick_2")
+	press("pick_1")
+	press("restart")
 	input(self, hash("name_text"), {text="Test Wizard"})
 	settle()
 	press("restart")
-	for _ = 1, 100 do coroutine.yield() end
-	press("pick_1")
+	for _, i in ipairs({1, 3}) do
+		assert(self.loadout[i][1] == "water" and self.loadout[i][2] == "fire", "the two chosen elements make the bolt")
+	end
 	assert(self.state == "home_dialog" and self.room.number == 0)
 	press("interact")
 	press("dash")
@@ -177,7 +186,7 @@ local function walkthrough(self)
 	menu("sfx_dec")
 	menu("return")
 	menu("hall")
-	menu("start","water")
+	menu("start","water","earth")
 	menu("done")
 	settle()
 	assert(self.room.number == 0)
@@ -198,7 +207,7 @@ local function walkthrough(self)
 	coroutine.yield()
 	pause(self)
 	menu("hall")
-	menu("start","water")
+	menu("start","water","earth")
 	assert(not self.slide and self.room.number == 0)
 	menu("done")
 	use(self.room.exit)
@@ -207,6 +216,8 @@ local function walkthrough(self)
 		assert(self.room.number == n)
 		while self.state == "playing" do
 			for _, e in ipairs(self.enemies) do e.alive = false end
+			-- keep casting at the guardian, so spells are still out when it falls
+			if n == last then self.slots[1].cd, self.cast_request = 0, 1 end
 			coroutine.yield()
 		end
 		if n < last then
@@ -236,25 +247,32 @@ local function walkthrough(self)
 		end
 	end
 	assert(self.state == "finale" and self.room.fallen and not self.room.chest, "the guardian speaks before the chest appears")
+	assert(#self.effects > 0, "a spell is still out when the guardian falls")
 	for page = 1, 4 do
 		assert(self.state == "finale", "the last conversation has four pages")
 		press("interact")
 	end
 	assert(self.state == "playing" and self.room.chest and not self.room.fallen)
+	for _ = 1, 60 do coroutine.yield() end
+	assert(#self.effects == 0 and #self.pending == 0, "spells left over from the fight run out beside the chest")
+	local casts = self.cast_count
+	input(self, hash("skill_1"), {pressed=true})
+	settle()
+	assert(self.cast_count == casts + 1, "and new ones can be cast")
 	use(self.room.chest)
 	assert(self.state == "loot" and self.room.exit_open)
 	menu("done")
 	use(self.room.exit)
 	assert(self.state == "won")
 	settle()
-	menu("start","fire")
+	menu("start","fire","wind")
 	menu("done")
 	settle()
 	use(self.room.exit)
 	contact_sys.hurt(self, self.player.max_hp)
 	hud_sys.update(self)
 	assert(self.state == "dead")
-	menu("start","wind")
+	menu("start","wind","earth")
 	menu("done")
 	settle()
 	assert(self.player.alive and self.room.number == 0)
