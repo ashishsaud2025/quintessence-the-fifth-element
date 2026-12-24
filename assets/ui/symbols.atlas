@@ -22,6 +22,8 @@ images { image: "/assets/ui/hud/mark_projectile_a.png" }
 images { image: "/assets/ui/hud/mark_projectile_b.png" }
 images { image: "/assets/ui/hud/mark_puddle_a.png" }
 images { image: "/assets/ui/hud/mark_puddle_b.png" }
+images { image: "/assets/ui/hud/mouse_left.png" }
+images { image: "/assets/ui/hud/mouse_right.png" }
 images { image: "/assets/ui/hud/relic_ancient_catalyst.png" }
 images { image: "/assets/ui/hud/relic_echoing_crystal.png" }
 images { image: "/assets/ui/hud/relic_inferno_heart.png" }

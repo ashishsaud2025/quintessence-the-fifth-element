@@ -5,6 +5,7 @@ local story = require "src.core.story"
 
 local ui = require "src.view.interface"
 local box, label, frame, icon, seal = ui.box, ui.label, ui.frame, ui.icon, ui.seal
+local text_width, wrap = ui.text_width, ui.wrap
 local control, button, background, title_case = ui.control, ui.button, ui.background, ui.title_case
 local colors, ink, ivory, muted, gold = ui.colors, ui.ink, ui.ivory, ui.muted, ui.gold
 local inset, red, white = ui.inset, ui.red, ui.white
@@ -26,10 +27,10 @@ local function hall(self)
 		local angle = (i-1)*math.pi/2
 		seal(self, cx+154*math.cos(angle), cy+154*math.sin(angle), 56, element)
 	end
-	label(self, cx, cy, "V", 94, gold, true)
+	label(self, cx, cy, "V", 94, gold)
 	box(self, 505, 320, 1, 464, inset)
 	label(self, 725, 100, "THE FIFTH ELEMENT", 21, gold)
-	label(self, 725, 157, "Quintessence", 61, ivory, true)
+	label(self, 725, 157, "Quintessence", 61, ivory)
 	button(self, 725, 253, 326, "Begin the Descent", "start", "restart", true)
 	button(self, 725, 317, 326, "Training Arena", "practice")
 	button(self, 639, 404, 154, "How to play", "guide")
@@ -40,12 +41,12 @@ end
 
 local function hall_page(self, page)
 	background(self, true)
-	label(self, 480, 102, page == "guide" and "How to play" or title_case(page), 48, ivory, true)
+	label(self, 480, 102, page == "guide" and "How to play" or title_case(page), 48, ivory)
 	if page == "credits" then
-		label(self, 480, 225, "Ashish Saud & Avinash Joshi", 30, gold, true)
+		label(self, 480, 225, "Ashish Saud & Avinash Joshi", 30, gold)
 		label(self, 480, 292, "Dungeon, creatures and particles: Kenney and Clint Bellanger", 20)
 		label(self, 480, 335, "Element icons: sbed and Lorc (Game-icons.net, CC BY 3.0)", 20)
-		label(self, 480, 378, "Type: Alegreya Sans and IM FELL (SIL Open Font License)", 20)
+		label(self, 480, 378, "Type: Pixelify Sans (SIL Open Font License)", 20)
 	elseif page == "guide" then
 		local k = controls.keys
 		for i, line in ipairs({
@@ -54,7 +55,7 @@ local function hall_page(self, page)
 			"Dash with " .. k.dash .. ". Use " .. k.interact .. " at the altar, chest or hall door.",
 			"Clear each room, choose a reward, then craft at the cauldron.",
 			"Overlap elemental effects to trigger reactions. Try recipes in Training.",
-			"Defeat the guardian past room twelve and carry the Bone through the exit.",
+			"Beat the guardian past room twelve and take the Bone to the exit.",
 		}) do label(self, 480, 160+i*45, line, 21) end
 	else
 		local row = 0
@@ -62,7 +63,7 @@ local function hall_page(self, page)
 			local a, b = key:match("(%w+)%+(%w+)")
 			local x, y = 270 + math.floor(row / 5) * 420, 196 + row % 5 * 60
 			label(self, x, y, title_case(a) .. " + " .. title_case(b), 18, muted)
-			label(self, x, y + 22, data.COMPOUNDS[key].name, 23, gold, true)
+			label(self, x, y + 22, data.COMPOUNDS[key].name, 23, gold)
 			row = row + 1
 		end
 	end
@@ -71,7 +72,7 @@ end
 
 local function reward(self, m)
 	background(self, true)
-	label(self, 480, 100, "Choose Your Boon", 48, ivory, true)
+	label(self, 480, 100, "Choose Your Boon", 48, ivory)
 	for i, card in ipairs(m.cards) do
 		local x = 480 + (i - 2) * 244
 		local node = frame(self, x, 328, 220, 330, true)
@@ -79,12 +80,11 @@ local function reward(self, m)
 		local name = card.name or (shape and shape.name) or (title_case(card.id) .. " Essence")
 		local desc = card.desc or (shape and shape.blurb) or data.ELEMENTS[card.id].desc
 		seal(self, x, 238, 84, card.id)
-		label(self, x, 313, name, 23, ivory, true)
+		label(self, x, 313, name, 23, ivory)
 		label(self, x, 350, card.kind:upper(), 16, gold)
 		local text = label(self, x, 398, desc, 19, muted)
-		gui.set_size(text, vmath.vector3(184 * 32 / 19, 80, 0))
-		gui.set_line_break(text, true)
-		label(self, x, 458, tostring(i), 21, gold, true)
+		wrap(text, 196)
+		label(self, x, 458, tostring(i), 21, gold)
 		control(self, node, "pick_" .. i, "pick_" .. i)
 	end
 	label(self, 480, 545, "Take one. The others fade.", 18, muted)
@@ -140,7 +140,7 @@ local function brewing(self, m)
 	local c = m.brew
 	local cx, cy, ring = 480, 300, 204
 	box(self, 480, 320, 960, 640, vmath.vector4(ink.x, ink.y, ink.z, 0.9))
-	label(self, 480, 36, "The Cauldron", 38, ivory, true)
+	label(self, 480, 36, "The Cauldron", 38, ivory)
 	label(self, 480, 68, touch.mobile and "Tap two elements and a shape." or "Click two elements and a shape, or press 1, 2 and 3.", 17, muted)
 	circle(self, cx, cy, ring * 2, inset, ring - 3)
 	circle(self, cx, cy, 256, inset, 126)
@@ -169,8 +169,8 @@ local function brewing(self, m)
 		local mark = picked and ink or tint
 		if colors[id] then icon(self, x, y, picked and 40 or 32, picked and 40 or 32, id, mark)
 		else marks[id](self, x, y, mark) end
-		label(self, x + side * 50, y - 9, name, 23, have and ivory or muted, true, pivot)
-		label(self, x + side * 50, y + 14, have and count .. " left" or "none", 16, muted, false, pivot)
+		label(self, x + side * 50, y - 9, name, 23, have and ivory or muted, pivot)
+		label(self, x + side * 50, y + 14, have and count .. " left" or "none", 16, muted, pivot)
 		if have then control(self, box(self, x + side * 50, y, 176, 76, vmath.vector4(0, 0, 0, 0)), "mix_" .. id) end
 	end
 	for i, id in ipairs(data.ELEMENT_ORDER) do
@@ -185,8 +185,8 @@ local function brewing(self, m)
 	circle(self, cx, cy, 232, second, nil, 180, -90)
 	circle(self, cx, cy, 220, ink)
 	local compound, shape = c.recipe:match("^(%S+) (%S+)$")
-	label(self, cx, cy - 40, compound or c.recipe, 42, ivory, true)
-	label(self, cx, cy - 6, shape or "", 24, gold, true)
+	label(self, cx, cy - 40, compound or c.recipe, 42, ivory)
+	label(self, cx, cy - 6, shape or "", 24, gold)
 	label(self, cx, cy + 24, (c.stats:gsub("   /   ", "\n")), 16, ivory)
 	label(self, cx, cy + 62, title_case(c.statuses), 16, muted)
 
@@ -196,14 +196,14 @@ local function brewing(self, m)
 		local x = i == 1 and 176 or 784
 		local n = box(self, x, 588, 304, 64, c.available and panel or ink)
 		box(self, x, 557, 304, 2, c.available and gold or inset)
-		label(self, x - 136, 588, controls.keys[slot_actions[i]], 30, c.available and gold or muted, true, gui.PIVOT_W)
-		label(self, x - 80, 577, slot.name, 22, c.available and ivory or muted, true, gui.PIVOT_W)
-		label(self, x - 80, 602, slot.quirk, 16, muted, false, gui.PIVOT_W)
+		label(self, x - 136, 588, controls.keys[slot_actions[i]], 30, c.available and gold or muted, gui.PIVOT_W)
+		label(self, x - 80, 577, slot.name, 22, c.available and ivory or muted, gui.PIVOT_W)
+		label(self, x - 80, 602, slot.quirk, 16, muted, gui.PIVOT_W)
 		control(self, n, slot_actions[i], slot_actions[i])
 	end
 	button(self, 480, 588, 240, touch.mobile and "Done" or "Done   [Enter]", "restart", "restart", true)
 	for i = 1, 3 do control(self, self.root, "pick_" .. i, "pick_" .. i) end
-	if c.relics ~= "" then label(self, 940, 24, c.relics, 14, muted, false, gui.PIVOT_NE) end
+	if c.relics ~= "" then label(self, 940, 24, c.relics, 14, muted, gui.PIVOT_NE) end
 end
 
 local function meter(self, x, y, w, h, color)
@@ -273,6 +273,22 @@ local function mark(self, x, y, slot)
 	icon(self, x, y, 32, 32, "mark_" .. slot.shape .. "_b", second)
 end
 
+-- the key a tile is bound to, over its upper edge; a mouse button is a drawing of the mouse
+local MOUSE = { LMB = "mouse_left", RMB = "mouse_right" }
+
+local function key_cap(self, x, y, key)
+	if MOUSE[key] then
+		icon(self, x, y - 1, 22, 26, MOUSE[key], white)
+		return
+	end
+	local width = text_width(key, 14)
+	local w = math.min(50, math.max(20, width + 8))
+	box(self, x, y, w, 18, ink)
+	box(self, x, y, w - 2, 16, inset)
+	local text = label(self, x, y, key, 14, ivory)
+	gui.set_scale(text, gui.get_scale(text) * math.min(1, (w - 6) / width))
+end
+
 local function spell_tile(self, x, y, slot, key)
 	local rim = tile(self, x, y, 48)
 	if slot then mark(self, x, y, slot) else icon(self, x, y, 32, 32, "mark_dash", gold) end
@@ -280,16 +296,7 @@ local function spell_tile(self, x, y, slot, key)
 	gui.set_pivot(cover, gui.PIVOT_S)
 	local flash = box(self, x, y, 42, 42, vmath.vector4(1, 1, 1, 0))
 	if key then
-		-- the key it is bound to, on a cap over the upper edge
-		local w = math.min(48, math.max(18, #key * 8 + 8))
-		box(self, x, y - 25, w, 14, ink)
-		box(self, x, y - 25, w - 2, 16, ink)
-		box(self, x, y - 25, w - 2, 14, inset)
-		local text = label(self, x, y - 25, key, 13, ivory)
-		local font = gui.get_font_resource("body")
-		local width = resource.get_text_metrics(font, key).width
-		local scale = math.min(13 / 32, (w - 6) / width)
-		gui.set_scale(text, vmath.vector3(scale, scale, 1))
+		key_cap(self, x, y - 25, key)
 	end
 	return { rim = rim, cover = cover, flash = flash, color = slot and colors[slot.first] or gold,
 		time = shadowed(self, x, y, "", 22, ivory) }
@@ -326,7 +333,7 @@ local function hud(self, m)
 	gui.set_parent(face, window)
 	gui.set_position(face, vmath.vector3(0, -3, 0))
 	self.hp = bar(self, 62, 21, 188, 16, ui.health)
-	self.hp_text = shadowed(self, 244, 21, "", 16, ivory, false, E)
+	self.hp_text = shadowed(self, 244, 21, "", 16, ivory, E)
 	if m.progress > 0 then
 		local count = data.TUNING.ROOM_COUNT + 1
 		for i = 1, count do
@@ -342,20 +349,20 @@ local function hud(self, m)
 		local x = 24 + (i - 1) * 36
 		tile(self, x, 76, 32)
 		icon(self, x, 76, 24, 24, "relic_" .. id, gold)
-		if id == "echoing_crystal" then self.echo = shadowed(self, x + 14, 87, "", 14, ivory, false, E) end
+		if id == "echoing_crystal" then self.echo = shadowed(self, x + 14, 87, "", 14, ivory, E) end
 	end
 
 	-- where he is, in the opposite corner
 	local right = touch.mobile and 868 or 948
-	shadowed(self, right, 20, m.room_title, 20, ivory, true, E)
-	self.room_name = shadowed(self, right, 40, "", 15, muted, false, E)
+	shadowed(self, right, 20, m.room_title, 20, ivory, E)
+	self.room_name = shadowed(self, right, 40, "", 15, muted, E)
 
 	-- what he carries for the cauldron; on a phone the spells need that corner
 	self.ingredients, self.counts = {}, {}
-	local left = touch.mobile and 8 or 768
-	plate(self, left + 92, 618, 184, 28)
+	local left = touch.mobile and 8 or 748
+	plate(self, left + 102, 618, 204, 28)
 	for i, id in ipairs(data.ELEMENT_ORDER) do
-		local x = left + 16 + (i - 1) * 45
+		local x = left + 16 + (i - 1) * 50
 		self.ingredients[id] = icon(self, x, 618, 22, 22, id, colors[id])
 		self.counts[id] = label(self, x + 20, 618, "", 16, ivory)
 	end
@@ -389,12 +396,7 @@ local function hud(self, m)
 	self.prompt_bg = plate(self, 480, 320, 0, 26)
 	self.prompt = label(self, 480, 320, "", 17, gold)
 	self.banner_bg = plate(self, 480, 124, 0, 44)
-	self.banner = label(self, 480, 124, "", 34, gold, true)
-end
-
-local function text_width(node)
-	local font = gui.get_font_resource(gui.get_font(node))
-	return resource.get_text_metrics(font, gui.get_text(node)).width * gui.get_scale(node).x
+	self.banner = label(self, 480, 124, "", 34, gold)
 end
 
 -- the parts of the HUD that are only drawn when they are there
@@ -419,7 +421,7 @@ local function refresh_hud(self, m)
 	end
 	if self.shown[self.prompt] ~= m.prompt then
 		changed(self, self.prompt, m.prompt)
-		gui.set_size(self.prompt_bg, vmath.vector3(m.prompt == "" and 0 or text_width(self.prompt) + 22, 26, 0))
+		gui.set_size(self.prompt_bg, vmath.vector3(m.prompt == "" and 0 or text_width(m.prompt, 17) + 22, 26, 0))
 	end
 	-- under the player, so it never hides the door in the wall above
 	local at = vmath.vector3(math.max(110, math.min(850, m.px)), math.max(70, m.py - 46), 0)
@@ -439,7 +441,7 @@ end
 
 local function ending(self, won)
 	background(self, true)
-	label(self, 480, 214, won and "Victory" or "You Fell", 68, won and gold or red, true)
+	label(self, 480, 214, won and "Victory" or "You Fell", 68, won and gold or red)
 	label(self, 480, 301, won and "The Archmage's Sanctum is clear." or "The Dungeon of Lucas keeps its secrets.\nValerie still waits.", 22, muted)
 	button(self, 480, 387, 280, won and "Play Again" or "Try Again", "start", "restart", true)
 	button(self, 480, 450, 280, "Return to the Hall", "hall")
@@ -449,18 +451,18 @@ end
 local function journey(self)
 	background(self, true)
 	if self.step == "name" then
-		label(self, 480, 202, "What is your name?", 46, gold, true)
+		label(self, 480, 202, "What is your name?", 46, gold)
 		frame(self, 480, 317, 510, 68)
 		self.name_node = label(self, 480, 317, self.wizard .. "_", 29)
 		button(self, 480, 445, 260, "Continue   [Enter]", "confirm_name", "restart", true)
 	elseif self.step == "story" then
 		local page = self.pages[self.page_number]
-		label(self, 480, 132, page.title, 43, gold, true)
+		label(self, 480, 132, page.title, 43, gold)
 		if page.art then icon(self, 480, 222, 88, 88, page.art, white) end
 		label(self, 480, 314, page.body, 25)
 		button(self, 480, 534, 260, "Continue   [Enter]", "advance", "restart", true)
 	elseif self.step == "element" then
-		label(self, 480, 142, "Choose your primary element", 44, gold, true)
+		label(self, 480, 142, "Choose your primary element", 44, gold)
 		label(self, 480, 205, "Your choice becomes your starting bolt on " .. controls.keys.skill_1 .. ".", 23, muted)
 		for i, id in ipairs(data.ELEMENT_ORDER) do
 			local x = 150 + (i - 1) * 220
@@ -477,22 +479,21 @@ local DIALOGS = { home_dialog = story.intro, finale = story.finale }
 
 local function dialog(self)
 	local page = self.dialog_pages[self.dialog_page]
-	local _, breaks = page.body:gsub("\n", "")
-	local h = 74 + 24 * (breaks + 1)
-	local top, left = 626 - h, 268
-	frame(self, 480, top + h / 2, 860, h)
-	box(self, 480, top + 1, 860, 2, gold)
+	local left = 268
+	local h = 74 + ui.wrapped_height(page.body, 21, 636)
+	local top = 626 - h
+	frame(self, 480, top + h / 2, 900, h)
+	box(self, 480, top + 1, 900, 2, gold)
 	-- three screen pixels for each pixel of the art
 	icon(self, 156, 625 - 108, 192, 216, page.portrait, white)
 
-	local name = resource.get_text_metrics(gui.get_font_resource("display"), page.title)
-	local tab = name.width * 24 / 80 + 32
+	local tab = text_width(page.title, 24) + 32
 	frame(self, left + tab / 2, top, tab, 38)
-	label(self, left + 16, top, page.title, 24, gold, true, gui.PIVOT_W)
-	label(self, left + 16, top + 34, page.body, 21, ivory, false, gui.PIVOT_NW)
+	label(self, left + 16, top, page.title, 24, gold, gui.PIVOT_W)
+	wrap(label(self, left + 16, top + 34, page.body, 21, ivory, gui.PIVOT_NW), 636)
 	local hint = touch.mobile and "Tap" or ("Click, " .. controls.keys.interact .. " or " .. controls.keys.dash)
-	label(self, 884, top + h - 17, string.format("%s to continue   %d / %d", hint, self.dialog_page, #self.dialog_pages),
-		15, muted, false, gui.PIVOT_E)
+	label(self, 912, top + h - 17, string.format("%s to continue   %d / %d", hint, self.dialog_page, #self.dialog_pages),
+		15, muted, gui.PIVOT_E)
 	-- anywhere on the screen moves the conversation on
 	local all = box(self, 480, 320, 960, 640, vmath.vector4(0, 0, 0, 0))
 	for _, key in ipairs({ "restart", "interact", "dash" }) do
@@ -513,20 +514,20 @@ local function draw(self, m)
 	elseif m.screen == "loot" then
 		local page = story.chest_pages()[1]
 		background(self, true)
-		label(self, 480, 125, page.title, 43, gold, true)
+		label(self, 480, 125, page.title, 43, gold)
 		icon(self, 480, 220, 88, 88, page.art, white)
 		label(self, 480, 320, page.body, 25)
 		button(self, 480, 530, 260, "Continue", "done", "restart")
 	elseif m.screen == "paused" then
 		background(self)
-		label(self, 480, 145, "Paused", 56, gold, true)
+		label(self, 480, 145, "Paused", 56, gold)
 		button(self, 480, 250, 260, "Resume", "resume", "restart", true)
 		button(self, 480, 315, 260, "Settings", "settings")
 		button(self, 480, 380, 260, "Return to title", "hall")
 		button(self, 480, 445, 260, "Quit game", "quit")
 	elseif m.screen == "settings" then
 		background(self)
-		label(self, 480, 65, "Settings", 48, gold, true)
+		label(self, 480, 65, "Settings", 48, gold)
 		for i, bus in ipairs({"master", "sfx", "music"}) do
 			local y = 170 + (i-1)*84
 			label(self, 230, y, title_case(bus) .. "  " .. controls.volume[bus]*10 .. "%", 24)
@@ -541,12 +542,12 @@ local function draw(self, m)
 		button(self, 480, 590, 240, "Back", "return", "restart")
 	elseif m.screen == "editor" then
 		background(self, true)
-		label(self, 480, 85, "The Spell Altar", 48, gold, true)
+		label(self, 480, 85, "The Spell Altar", 48, gold)
 		for i, action in ipairs({"skill_1", "skill_2", "basic"}) do
 			button(self, 480+(i-2)*160, 168, 146, controls.keys[action], "slot_" .. i, "pick_" .. i, i == m.slot)
 		end
 		local function selector(y, field, name, value)
-			label(self, 235, y, name, 21, muted, false, gui.PIVOT_W)
+			label(self, 235, y, name, 21, muted, gui.PIVOT_W)
 			button(self, 464, y, 52, "<", "previous_" .. field)
 			label(self, 615, y, value, 22, ivory)
 			button(self, 766, y, 52, ">", field)
@@ -623,7 +624,7 @@ function on_message(self, id, m)
 	elseif id == hash("banner") then
 		if self.screen ~= "playing" then return end
 		gui.set_text(self.banner, m.text)
-		local width = text_width(self.banner)
+		local width = text_width(m.text, 34)
 		gui.set_size(self.banner_bg, vmath.vector3(width + 44, 44, 0))
 		for node, color in pairs({ [self.banner] = m.color, [self.banner_bg] = vmath.vector4(ink.x, ink.y, ink.z, 0.82) }) do
 			gui.cancel_animations(node, "color.w")
