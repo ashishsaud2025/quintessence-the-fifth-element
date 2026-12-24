@@ -157,7 +157,7 @@ local function hud(self, m)
 	local E, W = gui.PIVOT_E, gui.PIVOT_W
 	plate(self, 122, 26, 232, 44)
 	box(self, 122, 19, 216, 12, inset)
-	self.hp = meter(self, 14, 19, 216, 12, red)
+	self.hp = meter(self, 14, 19, 216, 12, ui.health)
 	self.hp_text = label(self, 122, 19, "", 14, ivory)
 	label(self, 14, 37, m.room_title, 16, gold, true, W)
 	self.room_name = label(self, 230, 37, "", 14, muted, false, E)
@@ -173,7 +173,7 @@ local function hud(self, m)
 	self.relic_text = label(self, 950, 614, "", 13, gold, false, E)
 
 	self.boss_bg = box(self, 480, 62, 304, 10, ink)
-	self.boss = meter(self, 330, 62, 300, 6, red)
+	self.boss = meter(self, 330, 62, 300, 6, ui.health)
 
 	self.slots = {}
 	for i, action in ipairs(slot_actions) do
