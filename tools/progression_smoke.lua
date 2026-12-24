@@ -143,6 +143,10 @@ local function walkthrough(self)
 	press("restart")
 	assert(self.state == "title", "one element is not enough")
 	press("pick_1")
+	-- many choices within one frame: the page is redrawn for each before old nodes are freed
+	for _ = 1, 5 do input(self, hash("pick_3"), {pressed=true}) end
+	settle()
+	press("erase")
 	press("erase")
 	press("pick_2")
 	press("erase")

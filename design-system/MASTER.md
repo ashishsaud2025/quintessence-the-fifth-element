@@ -16,7 +16,7 @@ The interface keeps the layout it has on `main`. The exceptions are the cauldron
 
 Elements: fire `#FF7A4D`, water `#6AABFF`, wind `#D6F0E6`, earth `#E0A850`. Do not use orange, blue or gold for anything else in the interface.
 
-The four elements on the first page are the exception to the pixel art: smooth, shaded paintings made by [draw_elements.py](../tools/draw_elements.py), drawn with the `smooth` material. Everywhere else an element is its flat icon.
+The first page joins the four element icons in a ring. The ten elements they make have emblems in the same thin lines, colored from one parent to the other, made by [draw_compounds.py](../tools/draw_compounds.py) and drawn with the `smooth` material.
 
 The typeface is Pixelify Sans, baked to its own pixel grid by [bake_font.py](../tools/bake_font.py). `label` rounds every size to a whole step of that grid (about 17, 23, 34, 45 pixels and up), so no text is smaller than 17.
 

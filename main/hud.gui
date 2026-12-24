@@ -5,4 +5,4 @@ textures { name: "elements" texture: "/assets/ui/elements/elements.atlas" }
 materials { name: "smooth" material: "/assets/ui/elements/smooth.material" }
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
-max_nodes: 384
+max_nodes: 1024

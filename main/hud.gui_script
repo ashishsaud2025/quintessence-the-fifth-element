@@ -24,44 +24,119 @@ local function circle(self, x, y, d, tint, inner, angle, turn, height)
 	return node
 end
 
--- an element as a smooth painting, which the pixel art around it is not
-local function painting(self, x, y, size, id)
+-- the element two others make, as a smooth line drawing already in the colors of its parents
+local function compound(first, second)
+	return data.COMPOUNDS[first < second and first .. "+" .. second or second .. "+" .. first]
+end
+
+local function emblem(self, x, y, size, id, small)
 	local node = box(self, x, y, size, size, white)
 	gui.set_texture(node, "elements")
 	gui.set_material(node, "smooth")
-	gui.play_flipbook(node, hash("painted_" .. id))
+	gui.play_flipbook(node, hash(id:lower() .. (small and "_small" or "_large")))
+	return node
 end
 
--- The four elements around the V. While the wizard chooses, they are what is clicked:
--- a chosen one lights up, twice as wide when it is chosen twice, and the two ring the V.
-local function elements(self, picks)
-	local cx, cy = 262, 320
-	for i, id in ipairs(data.ELEMENT_ORDER) do
-		local angle = (i - 1) * math.pi / 2
-		local x, y = cx + 158 * math.cos(angle), cy + 158 * math.sin(angle)
-		local count = 0
-		for _, pick in ipairs(picks or {}) do if pick == id then count = count + 1 end end
-		local tint = colors[id]
-		circle(self, x, y, 112, tint)
-		circle(self, x, y, 108 - 6 * count, count > 0 and ink * 0.72 + tint * 0.28 or panel)
-		painting(self, x, y, 76, id)
+-- The four elements in a ring whose color runs from each to the next, with what two neighbors
+-- make between them. While the wizard chooses, the elements are what is clicked: the ring lights
+-- up between the two, and what they make appears in the middle. fuse shows it coming together.
+local function elements(self, picks, fuse)
+	local cx, cy, radius = 262, 320, 170
+	local first, second = picks and picks[1], picks and picks[2]
+	local made = second and compound(first, second)
+	-- degrees run against the clock on the screen, as pie nodes do
+	local order = { "fire", "earth", "wind", "water" }
+	local function at(degrees, r)
+		local a = math.rad(degrees)
+		return cx + r * math.cos(a), cy - r * math.sin(a)
+	end
+	local seat = {}
+	for i, id in ipairs(order) do seat[id] = i - 1 end
+
+	-- the ring, bright on the way from the one choice to the other, and all of it for a double
+	local lit = {}
+	if made then
+		local from, to = seat[first], seat[second]
+		if (to - from) % 4 == 3 then from, to = to, from end
+		for q = 0, first == second and 3 or (to - from) % 4 - 1 do lit[(from + q) % 4] = true end
+	end
+	local steps = 10
+	for q = 0, 3 do
+		local a, b = colors[order[q + 1]], colors[order[(q + 1) % 4 + 1]]
+		if made and first == second then a, b = colors[first], colors[first] end
+		for i = 0, steps - 1 do
+			local tint = vmath.lerp((i + 0.5) / steps, a, b)
+			if picks and not lit[q] then tint = vmath.lerp(0.3, ink, tint) end
+			local thick = lit[q] and 8 or 4
+			circle(self, cx, cy, radius * 2 + thick, tint, radius - thick / 2, 90 / steps + 0.4, q * 90 + i * 90 / steps)
+		end
+	end
+	for q = 0, 3 do
+		local a, b = order[q + 1], order[(q + 1) % 4 + 1]
+		local result = compound(a, b)
+		local x, y = at(q * 90 + 45, radius)
+		local bright = not picks or made == result
+		circle(self, x, y, 48, ink)
+		local node = emblem(self, x, y, 32, result.name, true)
+		if not bright then gui.set_color(node, vmath.vector4(1, 1, 1, 0.45)) end
 		if picks then
-			local name = title_case(id) .. (count == 2 and " x2" or touch.mobile and "" or "   [" .. i .. "]")
-			label(self, x, id == "earth" and y - 74 or y + 76, name, 23, count > 0 and ivory or muted)
+			local lx, ly = at(q * 90 + 45, radius + 42)
+			label(self, lx, ly, result.name, 18, bright and ivory or brass)
+		end
+	end
+
+	for i, id in ipairs(data.ELEMENT_ORDER) do
+		local x, y = at(seat[id] * 90, radius)
+		local count = (first == id and 1 or 0) + (second == id and 1 or 0)
+		circle(self, x, y, 118, ink)
+		if count == 2 then
+			circle(self, x, y, 122, colors[id])
+			circle(self, x, y, 114, ink)
+		end
+		circle(self, x, y, 104, colors[id])
+		if count == 0 then circle(self, x, y, 98, ink) end
+		icon(self, x, picks and y - 11 or y, 56, 56, id, count > 0 and ink or colors[id])
+		if picks then
+			label(self, x, y + 26, title_case(id), 17, count > 0 and ink or ivory)
+			if count == 2 or not touch.mobile then
+				-- the key that chooses it, on the outer side
+				local kx, ky = at(seat[id] * 90, radius + 74)
+				label(self, kx, ky, count == 2 and "x2" or tostring(i), count == 2 and 16 or 21, count == 2 and ivory or muted)
+			end
 			control(self, box(self, x, y, 116, 116, vmath.vector4(0, 0, 0, 0)), id, "pick_" .. i)
 		end
 	end
-	circle(self, cx, cy, 142, picks and colors[picks[1]] or inset, nil, 180, 90)
-	circle(self, cx, cy, 142, picks and colors[picks[2]] or inset, nil, 180, -90)
-	circle(self, cx, cy, 130, ink)
-	-- the letter carries its spacing on the right, so it is moved to stand in the middle
-	label(self, cx + 11, cy, "V", 94, gold)
+
+	if not first then
+		-- the letter carries its spacing on the right, so it is moved to stand in the middle
+		label(self, cx + 11, cy, "V", 94, gold)
+	elseif not made then
+		icon(self, cx - 36, cy, 48, 48, first, colors[first])
+		label(self, cx + 34, cy, "+ ?", 34, muted)
+	else
+		local node = emblem(self, cx, cy - 16, 88, made.name)
+		local name = label(self, cx, cy + 52, made.name, 34, ivory)
+		if fuse then
+			-- both slide in from their seats and become the new one
+			for _, id in ipairs(picks) do
+				local x, y = at(seat[id] * 90, radius - 50)
+				local part = icon(self, x, y, 48, 48, id, colors[id])
+				gui.animate(part, "position", vmath.vector3(cx, 640 - cy + 16, 0), gui.EASING_INQUAD, 0.28)
+				gui.animate(part, "color.w", 0, gui.EASING_LINEAR, 0.1, 0.24)
+			end
+			gui.set_scale(node, vmath.vector3(0.01, 0.01, 1))
+			gui.animate(node, "scale", vmath.vector3(1), gui.EASING_OUTBACK, 0.35, 0.26)
+			gui.set_color(name, vmath.vector4(ivory.x, ivory.y, ivory.z, 0))
+			gui.animate(name, "color.w", 1, gui.EASING_LINEAR, 0.2, 0.4)
+		end
+	end
 end
 
 -- the title page's picture with the choice beside it, where the menu was
 local function choosing(self)
 	background(self)
-	elements(self, self.picks)
+	elements(self, self.picks, self.fuse)
+	self.fuse = nil
 	local first, second = self.picks[1], self.picks[2]
 	label(self, 725, 122, "Choose two elements", 34, ivory)
 	label(self, 725, 160, "Together they make your " .. controls.keys.skill_1 .. " bolt.", 19, muted)
@@ -70,7 +145,7 @@ local function choosing(self)
 		local row = frame(self, 725, y, 362, 48)
 		label(self, 560, y, name, 19, muted, gui.PIVOT_W)
 		if id then
-			painting(self, 674, y, 34, id)
+			icon(self, 674, y, 28, 28, id, colors[id])
 			label(self, 698, y, data.ELEMENTS[id].desc, 22, ivory, gui.PIVOT_W)
 			-- a click on the row takes the choice back, and Backspace the last one
 			label(self, 886, y, "x", 22, muted)
@@ -78,9 +153,9 @@ local function choosing(self)
 		end
 	end
 	if second then
-		local compound = data.COMPOUNDS[first < second and first .. "+" .. second or second .. "+" .. first]
-		label(self, 725, 352, compound.name .. " Bolt", 34, gold)
-		label(self, 725, 388, title_case(table.concat(compound.statuses, ", "):gsub("_", " ")), 19, muted)
+		local made = compound(first, second)
+		label(self, 725, 352, made.name .. " Bolt", 34, gold)
+		label(self, 725, 388, title_case(table.concat(made.statuses, ", "):gsub("_", " ")), 19, muted)
 		button(self, 725, 460, 326, touch.mobile and "Continue" or "Continue   [Enter]", "chosen", "restart", true)
 	else
 		label(self, 725, 366, first and "Now the second one.\nThe same one again doubles it." or (touch.mobile and "Tap" or "Click") .. " them in the picture", 19, muted)
@@ -650,6 +725,7 @@ local function activate(self, command)
 		-- the same element twice is a double, and a third choice pushes out the oldest
 		if #self.picks == 2 then table.remove(self.picks, 1) end
 		self.picks[#self.picks + 1] = command
+		self.fuse = #self.picks == 2
 	elseif command == "undo_1" or command == "undo_2" then
 		table.remove(self.picks, tonumber(command:sub(-1)))
 	elseif command == "back" then
