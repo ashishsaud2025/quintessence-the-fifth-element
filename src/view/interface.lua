@@ -86,5 +86,5 @@ end
 return {
 	box=box, label=label, frame=frame, icon=icon, seal=seal, control=control,
 	button=button, background=background, title_case=title_case, colors=colors,
-	ink=ink, ivory=ivory, muted=muted, gold=gold, inset=inset, red=red, health=health, white=white,
+	ink=ink, panel=panel, brass=brass, ivory=ivory, muted=muted, gold=gold, inset=inset, red=red, health=health, white=white,
 }

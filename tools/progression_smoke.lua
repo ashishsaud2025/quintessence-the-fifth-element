@@ -170,7 +170,20 @@ local function walkthrough(self)
 		if n < last then
 			assert(self.state == "reward")
 			menu("pick_1")
-			if self.state == "cauldron" then menu("restart") end
+			if self.state == "cauldron" then
+				local c, inv = self.cauldron, self.inventory
+				for id, owned in pairs(inv.elements) do
+					local before, last = c.eb, c.ea
+					menu("mix_" .. id)
+					if owned > 0 then assert(c.ea == before and c.eb == id, "an element pushes out the older one")
+					else assert(c.ea == last and c.eb == before, "an element that ran out cannot be chosen") end
+				end
+				for id, owned in pairs(inv.shapes) do
+					menu("mix_" .. id)
+					assert((c.shape == id) == (owned > 0), "only an owned shape can be chosen")
+				end
+				menu("restart")
+			end
 			assert(self.room.exit_open)
 			self.player.x, self.player.y = self.room.exit.x, self.room.exit.y
 			coroutine.yield()
