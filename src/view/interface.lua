@@ -5,10 +5,10 @@ local function rgb(hex)
 		tonumber(hex:sub(5, 6), 16) / 255, 1)
 end
 
-local ink, panel = rgb("0c1824"), rgb("162b37")
-local ivory, muted, gold = rgb("f1efdc"), rgb("aec6c7"), rgb("7be4cf")
-local brass, inset, red = rgb("355868"), rgb("233f4b"), rgb("fc927a")
-local colors = { fire = rgb("ff6a3d"), water = rgb("4a90ff"), wind = rgb("d6f0e6"), earth = rgb("b9843a") }
+local ink, panel = rgb("120b26"), rgb("231645")
+local ivory, muted, gold = rgb("f6efff"), rgb("c3b4e3"), rgb("f2c862")
+local brass, inset, red = rgb("7a5bd0"), rgb("3a2670"), rgb("e4567d")
+local colors = { fire = rgb("ff6a3d"), water = rgb("5b9dff"), wind = rgb("d6f0e6"), earth = rgb("d39a4a") }
 local white = rgb("ffffff")
 local function title_case(s) return s:sub(1, 1):upper() .. s:sub(2) end
 
