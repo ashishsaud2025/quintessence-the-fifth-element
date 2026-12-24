@@ -227,7 +227,7 @@ function update(self, dt)
 	end
 	player_sys.update(self, dt)
 	draw_player(self, dt)
-	if self.room.number == 0 or self.room.chest then
+	if self.room.number == 0 then
 		hud_sys.update(self)
 		return
 	end

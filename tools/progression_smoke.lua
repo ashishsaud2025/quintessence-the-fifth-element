@@ -216,6 +216,8 @@ local function walkthrough(self)
 		assert(self.room.number == n)
 		while self.state == "playing" do
 			for _, e in ipairs(self.enemies) do e.alive = false end
+			-- keep casting at the guardian, so spells are still out when it falls
+			if n == last then self.slots[1].cd, self.cast_request = 0, 1 end
 			coroutine.yield()
 		end
 		if n < last then
@@ -245,11 +247,18 @@ local function walkthrough(self)
 		end
 	end
 	assert(self.state == "finale" and self.room.fallen and not self.room.chest, "the guardian speaks before the chest appears")
+	assert(#self.effects > 0, "a spell is still out when the guardian falls")
 	for page = 1, 4 do
 		assert(self.state == "finale", "the last conversation has four pages")
 		press("interact")
 	end
 	assert(self.state == "playing" and self.room.chest and not self.room.fallen)
+	for _ = 1, 60 do coroutine.yield() end
+	assert(#self.effects == 0 and #self.pending == 0, "spells left over from the fight run out beside the chest")
+	local casts = self.cast_count
+	input(self, hash("skill_1"), {pressed=true})
+	settle()
+	assert(self.cast_count == casts + 1, "and new ones can be cast")
 	use(self.room.chest)
 	assert(self.state == "loot" and self.room.exit_open)
 	menu("done")
