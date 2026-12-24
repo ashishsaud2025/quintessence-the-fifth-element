@@ -5,4 +5,6 @@ images { image: "/assets/ui/sigils/wind.png" }
 images { image: "/assets/ui/sigils/dash.png" }
 images { image: "/assets/ui/sigils/cauldron.png" }
 images { image: "/assets/ui/chest.png" }
+images { image: "/assets/ui/portraits/valerie.png" }
+images { image: "/assets/ui/portraits/wizard.png" }
 extrude_borders: 2

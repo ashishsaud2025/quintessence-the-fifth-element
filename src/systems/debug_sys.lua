@@ -25,6 +25,7 @@ local status_sys = require "src.systems.status_sys"
 local anim = require "src.view.anim"
 local room_view = require "src.view.room_view"
 local spell_art = require "src.view.spell_art"
+local story = require "src.core.story"
 local T = data.TUNING
 
 local M = {}
@@ -983,6 +984,11 @@ local function check_view()
 		end
 	end
 	expect("enemy poses stay close to the real body", sane, true)
+	local shown = {}
+	for i, page in ipairs(story.intro("Ada")) do shown[i] = (page.title == "Valerie" and "valerie" or "wizard") == page.portrait end
+	local matched = #shown == 6
+	for _, ok in ipairs(shown) do matched = matched and ok end
+	expect("every line of the opening shows its speaker's portrait", matched, true)
 	expect("a dashing wizard stretches", anim.player({ dash = true, dy = 0 }, 0).sx, 1.3)
 end
 

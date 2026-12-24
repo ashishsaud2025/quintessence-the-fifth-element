@@ -1,7 +1,8 @@
 -- /src/core/story.lua
 -- Story text: the intro dialogue in the Lantern Hall, the chest at the end of the
 -- dungeon, and the "journey has just begun" ending. Plain data, no engine calls.
--- Each page = { title = speaker/headline, body = text (\n for line breaks) }.
+-- Each page = { title = speaker/headline, body = text (\n for line breaks) }. A line of
+-- dialogue also names the portrait of whoever is speaking.
 local M = {}
 
 -- The cure needs these. The boss of the final room only drops the FIRST one.
@@ -17,13 +18,13 @@ M.INGREDIENTS = {
 function M.intro(wizard)
     wizard = wizard or "Wizard"
     return {
-        { title = "Valerie", body = "*cough* ... Is that you, my love?\nI am so tired. I can barely lift my head." },
-        { title = wizard, body = "Rest, my dear. I have read the old tomes all night.\nThere is a cure, but the ingredients are rare." },
-        { title = wizard, body = "I need the " .. M.INGREDIENTS[1] .. ", the " .. M.INGREDIENTS[2] .. ",\nthe "
+        { title = "Valerie", portrait = "valerie", body = "*cough* ... Is that you, my love?\nI am so tired. I can barely lift my head." },
+        { title = wizard, portrait = "wizard", body = "Rest, my dear. I have read the old tomes all night.\nThere is a cure, but the ingredients are rare." },
+        { title = wizard, portrait = "wizard", body = "I need the " .. M.INGREDIENTS[1] .. ", the " .. M.INGREDIENTS[2] .. ",\nthe "
             .. M.INGREDIENTS[3] .. ", an " .. M.INGREDIENTS[4] .. "\nand the " .. M.INGREDIENTS[5] .. "." },
-        { title = "Valerie", body = "But those can only be found in...\nthe Dungeon of Lucas? Nobody ever returns from there!" },
-        { title = wizard, body = "Then I will be the first.\nI will enter the Dungeon of Lucas tonight and bring them back." },
-        { title = "Valerie", body = "Please... come back to me." },
+        { title = "Valerie", portrait = "valerie", body = "But those can only be found in...\nthe Dungeon of Lucas? Nobody ever returns from there!" },
+        { title = wizard, portrait = "wizard", body = "Then I will be the first.\nI will enter the Dungeon of Lucas tonight and bring them back." },
+        { title = "Valerie", portrait = "valerie", body = "Please... come back to me." },
     }
 end
 

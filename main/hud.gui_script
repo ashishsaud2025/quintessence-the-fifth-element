@@ -298,16 +298,23 @@ local function journey(self)
 	end
 end
 
--- a slim conversation strip, as tall as its text, with the whole hall in view above it
+-- a slim conversation strip, as tall as its text, with the hall in view above it.
+-- Whoever is speaking stands at its left, with their name on a tab over the text.
 local function home_dialog(self)
 	local page = self.home_pages[self.home_page]
 	local _, breaks = page.body:gsub("\n", "")
 	local h = 74 + 24 * (breaks + 1)
-	local top = 626 - h
+	local top, left = 626 - h, 268
 	frame(self, 480, top + h / 2, 860, h)
 	box(self, 480, top + 1, 860, 2, gold)
-	label(self, 76, top + 24, page.title, 24, gold, true, gui.PIVOT_W)
-	label(self, 76, top + 42, page.body, 21, ivory, false, gui.PIVOT_NW)
+	-- three screen pixels for each pixel of the art
+	icon(self, 156, 625 - 108, 192, 216, page.portrait, white)
+
+	local name = resource.get_text_metrics(gui.get_font_resource("display"), page.title)
+	local tab = name.width * 24 / 80 + 32
+	frame(self, left + tab / 2, top, tab, 38)
+	label(self, left + 16, top, page.title, 24, gold, true, gui.PIVOT_W)
+	label(self, left + 16, top + 34, page.body, 21, ivory, false, gui.PIVOT_NW)
 	local hint = touch.mobile and "Tap" or ("Click, " .. controls.keys.interact .. " or " .. controls.keys.dash)
 	label(self, 884, top + h - 17, string.format("%s to continue   %d / %d", hint, self.home_page, #self.home_pages),
 		15, muted, false, gui.PIVOT_E)

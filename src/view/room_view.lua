@@ -44,6 +44,11 @@ function M.stone_tint(palette, kind, c, r)
 	return rgb(palette.floor.r * shade, palette.floor.g * shade, palette.floor.b * shade)
 end
 
+-- an even-looking spread from 0 to 1 that never uses up the game's random numbers
+local function scatter(i, k)
+	return math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1
+end
+
 -- returns the view; view.ids lists every object in it so the room can delete them
 function M.build(lv, number)
 	local palette = M.palette(number)
@@ -90,9 +95,8 @@ function M.build(lv, number)
 
 	view.mote_color = rgb(accent.r * 0.6 + 0.4, accent.g * 0.6 + 0.4, accent.b * 0.6 + 0.4)
 	for i = 1, MOTES do
-		-- spread by fixed steps, so the scenery never uses up the game's random numbers
-		local m = { x = i * 367 % T.ARENA_W, y = i * 233 % T.ARENA_H, vy = 8 + i * 5 % 18, phase = i * 2.4 }
-		m.id = add(visuals.make_glow("glow", m.x, m.y, L.MOTE, 0.08 + i * 7 % 12 / 100, view.mote_color, 0.2))
+		local m = { x = scatter(i, 1) * T.ARENA_W, y = scatter(i, 2) * T.ARENA_H, vy = 8 + scatter(i, 3) * 18, phase = i * 2.4 }
+		m.id = add(visuals.make_glow("glow", m.x, m.y, L.MOTE, 0.08 + scatter(i, 4) * 0.12, view.mote_color, 0.2))
 		view.motes[i] = m
 	end
 
