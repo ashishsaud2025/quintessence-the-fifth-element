@@ -19,7 +19,7 @@ M.ENEMY_TYPES = {
 	splitter = { hp = 10, speed = 100, contact_damage = 6, radius = 12, art = "tc_splitter", scale = 2 },
 	dummy = { hp = 9999, speed = 0, contact_damage = 0, radius = 16, art = "target_dummy", scale = 3, immortal = true },
 	boss = {
-		hp = 650, speed = 50, contact_damage = 20, radius = 32, art = "tc_boss", scale = 5,
+		hp = 500, speed = 50, contact_damage = 20, radius = 32, art = "tc_boss", scale = 5,
 		pattern_gap = 3.0, ring_bolts = 8, bolt_speed = 180, bolt_damage = 8,
 		charge_speed = 260, charge_time = 0.7, windup = 0.6, summons = 2,
 		-- below this share of its health it attacks more often and with more bolts
