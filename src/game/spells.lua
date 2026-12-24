@@ -200,11 +200,17 @@ end
 function BUILDERS.orbit(skill, cast, opts)
 	local px, py = cast.px, cast.py
 	local shape = data.SHAPES.orbit
-	local function ring(count, ring_radius, share)
+	local size = opts.size_mul
+	local count = shape.orbs + opts.extra_orbs
+	local ring_radius = shape.ring * size
+	-- the circle has count * step places; this orbit takes every step-th one from first
+	local function ring(first, step, share)
 		local orbs = {}
 		for i = 1, count do
-			local angle = (i - 1) * 2 * math.pi / count
+			local place = first + (i - 1) * step
+			local angle = (place - 1) * 2 * math.pi / (count * step)
 			orbs[i] = {
+				place = place,
 				angle = angle,
 				x = px + math.cos(angle) * ring_radius,
 				y = py + math.sin(angle) * ring_radius,
@@ -229,16 +235,11 @@ function BUILDERS.orbit(skill, cast, opts)
 		}
 	end
 
-	local size = opts.size_mul
-	local count = shape.orbs + opts.extra_orbs
+	-- twice the orbs on the same circle: the second orbit fills the gaps of the first
 	if opts.split then
-		local inner = math.max(1, math.floor(count / 2))
-		return {
-			ring(inner, shape.ring * size * SPLIT.orbit_inner, SPLIT.strength),
-			ring(count - inner, shape.ring * size * SPLIT.orbit_outer, SPLIT.strength),
-		}
+		return { ring(1, 2, SPLIT.strength), ring(2, 2, SPLIT.strength) }
 	end
-	return { ring(count, shape.ring * size, 1) }
+	return { ring(1, 1, 1) }
 end
 
 function BUILDERS.projectile(skill, cast, opts)
