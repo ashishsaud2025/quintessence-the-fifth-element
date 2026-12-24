@@ -26,7 +26,6 @@ function M.new_run(self, number)
 	self.basic = loadout.slot(self.loadout[3], true)
 
 	self.player = player.new(0, 0)
-	self.cooldown = 0
 	self.state = "playing"
 	room_sys.enter(self, number or T.START_ROOM)
 end

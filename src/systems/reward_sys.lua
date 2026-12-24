@@ -29,7 +29,6 @@ local function show_cauldron(self)
 end
 
 local function finish(self)
-	sfx.stop("ui_cauldron_loop")
 	self.cauldron = nil
 	self.state = "playing"
 	room_sys.open_exit(self)
@@ -45,7 +44,6 @@ local function enter_cauldron(self)
 	local elements, shapes = inventory.owned_elements(inv), inventory.owned_shapes(inv)
 	self.cauldron = { ea = elements[1], eb = elements[2] or elements[1], shape = shapes[1] }
 	self.state = "cauldron"
-	sfx.play("ui_cauldron_loop", { gain = 0.45 })
 	show_cauldron(self)
 end
 

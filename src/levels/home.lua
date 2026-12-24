@@ -5,7 +5,6 @@
 -- floor tile directly below each: (6,4) and (10,2).
 return {
     name = "Lantern Hall",
-    peaceful = true,
     altar = { c = 6, r = 3 },
     door  = { c = 10, r = 1 },
     rows = {

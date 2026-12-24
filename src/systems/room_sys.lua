@@ -28,10 +28,9 @@ local function clear_contents(self)
 	if room.fallen then visuals.remove(room.fallen.id) end
 	for _, q in ipairs(room.queue) do visuals.remove(q.ring) end
 	for _, e in ipairs(self.enemies) do visuals.remove(e.id) end
-	for _, b in ipairs(self.bolts) do visuals.remove(b.id) end
 	for _, b in ipairs(self.enemy_bolts) do visuals.remove_bolt(b) end
 	for _, fx in ipairs(self.effects) do visuals.remove_effect(fx) end
-	self.enemies, self.bolts, self.enemy_bolts, self.effects, self.pending = {}, {}, {}, {}, {}
+	self.enemies, self.enemy_bolts, self.effects, self.pending = {}, {}, {}, {}
 	fx_sys.clear(self)
 end
 
@@ -157,6 +156,7 @@ function M.enter(self, number, through)
 		room_view.beacon(room.view, x, y, data.LAYERS.EXIT)
 	end
 	self.room = room
+	self.basic.skill.cooldown = rooms.basic_cooldown(number)
 
 	local pl = self.player
 	pl.x, pl.y = lv.start.x, lv.start.y

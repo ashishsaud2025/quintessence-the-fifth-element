@@ -368,8 +368,6 @@ local function journey(self)
 		frame(self, 480, 317, 510, 68)
 		self.name_node = label(self, 480, 317, self.wizard .. "_", 29)
 		button(self, 480, 445, 260, "Continue   [Enter]", "confirm_name", "restart", true)
-	elseif self.step == "loading" then
-		label(self, 480, 320, "Entering the Lantern Hall…", 40, gold, true)
 	elseif self.step == "story" then
 		local page = self.pages[self.page_number]
 		label(self, 480, 132, page.title, 43, gold, true)

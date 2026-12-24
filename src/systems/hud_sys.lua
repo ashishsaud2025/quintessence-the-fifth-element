@@ -41,13 +41,12 @@ function M.update(self)
 		m.hp, m.max_hp = pl.hp, pl.max_hp
 		m.room = room.number
 		m.room_title = rooms.is_boss(room.number) and "Boss" or ("Room " .. room.number .. " of " .. data.TUNING.ROOM_COUNT)
-		m.room_name, m.exit_open = room.def.name, room.exit_open
+		m.room_name = room.def.name
 		if room.number == 0 then
 			m.room_title, m.room_name = "Lantern Hall", ""
 		elseif room.def.altar then
 			m.room_title, m.room_name = "Practice", "Spell altar"
 		end
-		m.boss_chest = room.chest ~= nil
 		if room.chest then m.room_name = room.chest.opened and "Leave north" or "Open the chest" end
 		m.prompt, m.px, m.py = "", camera.to_screen(pl.x, pl.y)
 		local target = rooms.interaction(room, pl)

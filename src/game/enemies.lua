@@ -19,16 +19,17 @@ M.ENEMY_TYPES = {
 	splitter = { hp = 10, speed = 100, contact_damage = 6, radius = 12, art = "tc_splitter", scale = 2 },
 	dummy = { hp = 9999, speed = 0, contact_damage = 0, radius = 16, art = "target_dummy", scale = 3, immortal = true },
 	boss = {
-		hp = 300, speed = 50, contact_damage = 20, radius = 32, art = "tc_boss", scale = 5,
+		hp = 650, speed = 50, contact_damage = 20, radius = 32, art = "tc_boss", scale = 5,
 		pattern_gap = 3.0, ring_bolts = 8, bolt_speed = 180, bolt_damage = 8,
 		charge_speed = 260, charge_time = 0.7, windup = 0.6, summons = 2,
 		-- below this share of its health it attacks more often and with more bolts
 		rage_at = 0.5, rage_gap = 2.0, rage_bolts = 12,
+		stun_rest = 4.0,
 	},
 }
 
--- hp_mul and damage_mul make the enemies of later rooms tougher
-function M.spawn(etype, x, y, hp_mul, damage_mul)
+-- hp_mul, damage_mul and speed_mul make the enemies of later rooms tougher
+function M.spawn(etype, x, y, hp_mul, damage_mul, speed_mul)
 	local t = M.ENEMY_TYPES[etype]
 	local hp = math.floor(t.hp * (hp_mul or 1) + 0.5)
 	damage_mul = damage_mul or 1
@@ -38,7 +39,7 @@ function M.spawn(etype, x, y, hp_mul, damage_mul)
 		x = x, y = y,
 		vx = 0, vy = 0,
 		hp = hp, max_hp = hp,
-		speed = t.speed,
+		speed = t.speed * (speed_mul or 1),
 		contact_damage = math.floor(t.contact_damage * damage_mul + 0.5),
 		bolt_damage = math.floor((t.bolt_damage or 0) * damage_mul + 0.5),
 		radius = t.radius,
@@ -46,6 +47,7 @@ function M.spawn(etype, x, y, hp_mul, damage_mul)
 		alive = true,
 		flash_timer = 0, recoil = 0,
 		statuses = {},
+		stun_guard = 0, stun_rest = t.stun_rest or T.STUN_REST,
 		burn_timer = 0,
 		wander_angle = 0, wander_timer = 0,
 		shoot_timer = t.shot_gap or 0,
@@ -85,6 +87,8 @@ function BEHAVIOURS.charger(e, t, world, dt, out, stunned)
 		step(e, world, e.x + e.charge_vx * t.charge_speed * dt, e.y + e.charge_vy * t.charge_speed * dt)
 		if distance(ox, oy, e.x, e.y) < t.charge_speed * dt * 0.3 and e.charge_time > 0.05 then
 			e.charge_time = 0
+			-- its own mistake, so nothing protects it
+			e.stun_guard = 0
 			status.apply(e, { "stun" })
 			out.sound = "en_wall_stun"
 		end

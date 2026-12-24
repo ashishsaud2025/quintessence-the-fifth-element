@@ -15,7 +15,6 @@ local ENEMY_MARK = {
 	X = { "boss", 1 },
 }
 local SOLID = { ["#"] = true, ["O"] = true, ["T"] = true }
-M.SOLID = SOLID
 
 -- column c counts from the left, row r from the top
 function M.cell_center(c, r)
@@ -46,7 +45,7 @@ end
 
 function M.parse(rows)
 	assert(#rows == M.ROWS, "level needs " .. M.ROWS .. " rows, got " .. #rows)
-	local lv = { grid = {}, spawns = {}, torches = {}, free_cells = {}, start = nil }
+	local lv = { grid = {}, spawns = {}, free_cells = {}, start = nil }
 	for r = 1, M.ROWS do
 		assert(#rows[r] == M.COLS, "row " .. r .. " must be " .. M.COLS .. " chars, got " .. #rows[r])
 		lv.grid[r] = {}
@@ -60,9 +59,7 @@ function M.parse(rows)
 			elseif ENEMY_MARK[ch] then
 				table.insert(lv.spawns, { type = ENEMY_MARK[ch][1], wave = ENEMY_MARK[ch][2], x = x, y = y })
 				stored = "."
-			elseif ch == "T" then
-				table.insert(lv.torches, { x = x, y = y })
-			elseif ch ~= "#" and ch ~= "." and ch ~= "O" then
+			elseif ch ~= "T" and ch ~= "#" and ch ~= "." and ch ~= "O" then
 				error("unknown level character '" .. ch .. "' at row " .. r .. " col " .. c)
 			end
 			lv.grid[r][c] = stored
