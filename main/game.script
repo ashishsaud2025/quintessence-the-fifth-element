@@ -44,10 +44,16 @@ end
 
 local function start(self, number)
 	run.new_run(self, number)
-	if self.player_id then return end
-	self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
-	self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
-		{ r = 1, g = 1, b = 0.4 })
+	if number == 0 then self.state = "home_dialog" end
+	if not self.player_id then
+		self.player_id = visuals.make("td_player", self.player.x, self.player.y, L.PLAYER, R.PLAYER_SCALE)
+		self.reticle_id = visuals.make("circle", self.aim.x, self.aim.y, L.RETICLE, R.RETICLE_SCALE,
+			{ r = 1, g = 1, b = 0.4 })
+	end
+	visuals.draw_player(self.player, self.player_id)
+	if self.state == "home_dialog" then
+		go.set_position(vmath.vector3(-100, -100, L.RETICLE), self.reticle_id)
+	end
 end
 
 local function interact(self)
@@ -156,6 +162,8 @@ function on_message(self, id, m)
 		self.primary_element = m.element
 		start(self, 0)
 		sfx.play("ui_click")
+	elseif self.state == "home_dialog" and m.command == "done" then
+		self.state = "playing"
 	elseif self.state == "loot" and m.command == "done" then
 		self.state = "playing"
 	elseif self.state == "editor" then

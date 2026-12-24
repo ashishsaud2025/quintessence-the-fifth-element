@@ -6,7 +6,7 @@ local T = data.TUNING
 local M = {}
 
 M.ENEMY_TYPES = {
-	crypt_guard = { hp = 32, speed = 65, contact_damage = 10, radius = 12, art = "crypt_guard", scale = 2 },
+	crypt_guard = { hp = 32, speed = 65, contact_damage = 10, radius = 12, art = "tc_slinger", scale = 2.5 },
 	wisp = { hp = 20, speed = 90, contact_damage = 8, radius = 12, art = "tc_wisp", scale = 2 },
 	slinger = {
 		hp = 15, speed = 60, contact_damage = 4, radius = 12, art = "tc_slinger", scale = 2,

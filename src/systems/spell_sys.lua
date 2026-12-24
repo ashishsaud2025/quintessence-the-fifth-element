@@ -78,7 +78,7 @@ local function try_cast(self, index)
 	status.apply(pl, spells.player_statuses(skill), relics.status_mul(self.relics))
 	build_and_add(self, skill, cast, opts)
 	sfx.cast(skill, pl.x)
-	fx_sys.cast(self, pl.x, pl.y, skill.color)
+	fx_sys.cast(self, pl.x, pl.y, skill.color, skill.elements[1])
 	if plan.repeat_delay then
 		schedule(self, skill, cast, base, plan.repeat_delay)
 	end
@@ -107,7 +107,7 @@ local function drop_patches(self, fx)
 	local count = count_patches(self)
 	for _, d in ipairs(fx.drops) do
 		if count >= TRAIL.cap then break end
-		add_effects(self, { spells.patch(d.x, d.y, d.power, fx.color) })
+		add_effects(self, { spells.patch(d.x, d.y, d.power, fx.color, fx.elements and fx.elements[1]) })
 		count = count + 1
 	end
 	fx.drops = {}
@@ -132,6 +132,21 @@ local function hit_feedback(self, ev, fresh)
 	if ev.infused then
 		sfx.play("fusion", { x = e.x, gain = 0.6 })
 		fx_sys.ring(self, e.x, e.y, ev.infused[#ev.infused].color, 24)
+	end
+end
+
+local function infusion_feedback(fx)
+	local entries = fx.infused
+	if fx.kind == "orbit" then
+		for _, orb in ipairs(fx.orbs) do
+			if orb.infused then entries = orb.infused break end
+		end
+	end
+	if entries and not fx.infusion_shown then
+		fx.infusion_shown = true
+		fx_sys.notice(fx.x, fx.y, "Infused: " .. entries[#entries].compound)
+	elseif not entries then
+		fx.infusion_shown = false
 	end
 end
 
@@ -174,6 +189,7 @@ function M.update(self, dt)
 				print(died and ("Enemy died" .. note) or ("Enemy HP: " .. ev.enemy.hp .. note))
 			end
 		end
+		infusion_feedback(fx)
 		if fx.drops and #fx.drops > 0 then
 			drop_patches(self, fx)
 		end

@@ -71,9 +71,10 @@ local function in_cone(fx, e)
 end
 
 -- a small short-lived pool left behind by the trail quirk
-function M.patch(x, y, power, color)
+function M.patch(x, y, power, color, element)
 	return {
 		kind = "puddle", patch = true,
+		elements = element and { element, element } or nil,
 		x = x, y = y,
 		radius = TRAIL.patch_radius,
 		power = power * TRAIL.patch_power,
@@ -109,7 +110,7 @@ function BUILDERS.burst(skill, cast, opts)
 
 	local list = { nova(opts.size_mul) }
 	if opts.trail then
-		list[2] = M.patch(px, py, list[1].power, skill.color)
+		list[2] = M.patch(px, py, list[1].power, skill.color, skill.elements[1])
 	end
 	local later
 	if opts.split then
@@ -161,7 +162,7 @@ function BUILDERS.puddle(skill, cast, opts)
 			for k = 1, TRAIL.pool_patches do
 				local a = k / TRAIL.pool_patches * 2 * math.pi
 				list[#list + 1] = M.patch(src.x + math.cos(a) * src.radius * 1.25,
-					src.y + math.sin(a) * src.radius * 1.25, src.power, skill.color)
+					src.y + math.sin(a) * src.radius * 1.25, src.power, skill.color, skill.elements[1])
 			end
 		end
 	end
@@ -393,6 +394,7 @@ UPDATERS.cloud = UPDATERS.puddle
 function UPDATERS.bolt(fx, dt, world)
 	local events = {}
 	local from_x, from_y = fx.x, fx.y
+	fx.previous_x, fx.previous_y = from_x, from_y
 	fx.x = fx.x + fx.vx * dt
 	fx.y = fx.y + fx.vy * dt
 	fx.ttl = fx.ttl - dt

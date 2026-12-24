@@ -5,14 +5,21 @@ M.buttons = {
 	{ label="Spell 2", x=480, y=57, w=136, h=78, action="skill_2" },
 	{ label="Dash", x=624, y=57, w=136, h=78, action="dash" },
 	{ label="Use", x=845, y=57, w=110, h=60, action="interact" },
-	{ label="Pause", x=660, y=600, w=100, h=46, action="pause" },
+	{ label="Pause", x=910, y=600, w=80, h=46, action="pause" },
 }
 
-function M.world(x, y)
+function M.screen(x, y)
 	local w, h = window.get_size()
 	if w <= 0 or h <= 0 then return x, y end
 	local scale = math.min(w / 960, h / 640)
 	return (x*w/960 - (w-960*scale)/2)/scale, (y*h/640 - (h-640*scale)/2)/scale
+end
+
+-- Convert artboard coordinates to the world viewport used by the render script.
+function M.world(x, y)
+	x, y = M.screen(x, y)
+	local scale = 472 / 640
+	return (x - (960 - 960 * scale) / 2) / scale, (y - 84) / scale
 end
 
 local function button(x, y)
@@ -23,7 +30,7 @@ end
 
 function M.handle(self, touches, interact, pause)
 	for _, t in ipairs(touches) do
-		local x, y = M.world(t.x, t.y)
+		local x, y = M.screen(t.x, t.y)
 		if t.pressed then
 			local action = button(x, y)
 			if action == "pause" then pause(self); return
@@ -39,7 +46,7 @@ function M.handle(self, touches, interact, pause)
 			self.keys.down, self.keys.up = not t.released and dy < -10, not t.released and dy > 10
 			if t.released then self.stick = nil end
 		elseif self.pointer == t.id then
-			self.aim.x, self.aim.y = x, y
+			self.aim.x, self.aim.y = M.world(t.x, t.y)
 			self.keys.fire = not t.released
 			if t.released then self.pointer = nil end
 		end

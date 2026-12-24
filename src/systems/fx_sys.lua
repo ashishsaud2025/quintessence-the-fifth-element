@@ -1,6 +1,7 @@
 local data = require "src.core.data"
 local particles = require "src.game.particles"
 local visuals = require "src.view.visuals"
+local spell_art = require "src.view.spell_art"
 local T, R = data.TUNING, data.RENDER
 
 local M = {}
@@ -31,15 +32,17 @@ function M.notice(x, y, text)
 	msg.post("/hud#gui", "combat_text", { x=x, y=y, text=text })
 end
 
-function M.cast(self, x, y, color)
-	add(self, particles.pulse(x, y, color, 0.20, "cast_flash", 0.35, 0.1, 0.9))
+function M.cast(self, x, y, color, element)
+	local art, size = spell_art.get("cast", element)
+	add(self, particles.pulse(x, y, WHITE, 0.35, art, 48 / size, 64 / size, 1))
 end
 
 local HIT_FRAGMENTS = { earth = "fx_debris", water = "fx_drop", fire = "fx_flame", wind = "fx_streak" }
 
 function M.hit(self, x, y, color, element)
 	add(self, particles.pulse(x, y, color, 0.2, "glow", 0.4, 0.1, 0.9))
-	add(self, particles.pulse(x, y, WHITE, 0.16, element == "water" and "fx_splash" or "particle_star", 0.5, 0.8, 0.9))
+	local art, size = spell_art.get("hit", element)
+	add(self, particles.pulse(x, y, WHITE, 0.35, art, 40 / size, 52 / size, 1))
 	add_all(self, particles.fan(x, y, color, 4, 110, 260, 0.3, HIT_FRAGMENTS[element] or "glow", 0.3, RANDOM))
 end
 

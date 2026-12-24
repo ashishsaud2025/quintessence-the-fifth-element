@@ -74,9 +74,6 @@ images {
   image: "/assets/art/dungeon/td_wall_top.png"
 }
 images {
-  image: "/assets/art/actors/crypt_guard.png"
-}
-images {
   image: "/assets/art/dungeon/stair_exit.png"
 }
 images { image: "/assets/art/particles/fx_debris.png" }
@@ -95,4 +92,390 @@ animations {
   images { image: "/assets/art/particles/particle_circle.png" }
   playback: PLAYBACK_ONCE_FORWARD
   fps: 16
+}
+# Archived elemental animations
+animations {
+  id: "spell_cast_earth"
+  images { image: "/assets/art/spells/cast13_earth_00.png" }
+  images { image: "/assets/art/spells/cast13_earth_01.png" }
+  images { image: "/assets/art/spells/cast13_earth_02.png" }
+  images { image: "/assets/art/spells/cast13_earth_03.png" }
+  images { image: "/assets/art/spells/cast13_earth_04.png" }
+  images { image: "/assets/art/spells/cast13_earth_05.png" }
+  images { image: "/assets/art/spells/cast13_earth_06.png" }
+  images { image: "/assets/art/spells/cast13_earth_07.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_cast_fire"
+  images { image: "/assets/art/spells/cast13_fire_00.png" }
+  images { image: "/assets/art/spells/cast13_fire_01.png" }
+  images { image: "/assets/art/spells/cast13_fire_02.png" }
+  images { image: "/assets/art/spells/cast13_fire_03.png" }
+  images { image: "/assets/art/spells/cast13_fire_04.png" }
+  images { image: "/assets/art/spells/cast13_fire_05.png" }
+  images { image: "/assets/art/spells/cast13_fire_06.png" }
+  images { image: "/assets/art/spells/cast13_fire_07.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_cast_water"
+  images { image: "/assets/art/spells/cast13_water_00.png" }
+  images { image: "/assets/art/spells/cast13_water_01.png" }
+  images { image: "/assets/art/spells/cast13_water_02.png" }
+  images { image: "/assets/art/spells/cast13_water_03.png" }
+  images { image: "/assets/art/spells/cast13_water_04.png" }
+  images { image: "/assets/art/spells/cast13_water_05.png" }
+  images { image: "/assets/art/spells/cast13_water_06.png" }
+  images { image: "/assets/art/spells/cast13_water_07.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_cast_wind"
+  images { image: "/assets/art/spells/cast13_wind_00.png" }
+  images { image: "/assets/art/spells/cast13_wind_01.png" }
+  images { image: "/assets/art/spells/cast13_wind_02.png" }
+  images { image: "/assets/art/spells/cast13_wind_03.png" }
+  images { image: "/assets/art/spells/cast13_wind_04.png" }
+  images { image: "/assets/art/spells/cast13_wind_05.png" }
+  images { image: "/assets/art/spells/cast13_wind_06.png" }
+  images { image: "/assets/art/spells/cast13_wind_07.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_bolt_earth"
+  images { image: "/assets/art/spells/headflame_earth_00.png" }
+  images { image: "/assets/art/spells/headflame_earth_01.png" }
+  images { image: "/assets/art/spells/headflame_earth_02.png" }
+  images { image: "/assets/art/spells/headflame_earth_03.png" }
+  images { image: "/assets/art/spells/headflame_earth_04.png" }
+  images { image: "/assets/art/spells/headflame_earth_05.png" }
+  images { image: "/assets/art/spells/headflame_earth_06.png" }
+  images { image: "/assets/art/spells/headflame_earth_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_bolt_fire"
+  images { image: "/assets/art/spells/orbflame_fire_00.png" }
+  images { image: "/assets/art/spells/orbflame_fire_01.png" }
+  images { image: "/assets/art/spells/orbflame_fire_02.png" }
+  images { image: "/assets/art/spells/orbflame_fire_03.png" }
+  images { image: "/assets/art/spells/orbflame_fire_04.png" }
+  images { image: "/assets/art/spells/orbflame_fire_05.png" }
+  images { image: "/assets/art/spells/orbflame_fire_06.png" }
+  images { image: "/assets/art/spells/orbflame_fire_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_bolt_water"
+  images { image: "/assets/art/spells/orbflame_water_00.png" }
+  images { image: "/assets/art/spells/orbflame_water_01.png" }
+  images { image: "/assets/art/spells/orbflame_water_02.png" }
+  images { image: "/assets/art/spells/orbflame_water_03.png" }
+  images { image: "/assets/art/spells/orbflame_water_04.png" }
+  images { image: "/assets/art/spells/orbflame_water_05.png" }
+  images { image: "/assets/art/spells/orbflame_water_06.png" }
+  images { image: "/assets/art/spells/orbflame_water_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_bolt_wind"
+  images { image: "/assets/art/spells/orbflame_wind_00.png" }
+  images { image: "/assets/art/spells/orbflame_wind_01.png" }
+  images { image: "/assets/art/spells/orbflame_wind_02.png" }
+  images { image: "/assets/art/spells/orbflame_wind_03.png" }
+  images { image: "/assets/art/spells/orbflame_wind_04.png" }
+  images { image: "/assets/art/spells/orbflame_wind_05.png" }
+  images { image: "/assets/art/spells/orbflame_wind_06.png" }
+  images { image: "/assets/art/spells/orbflame_wind_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_puddle_earth"
+  images { image: "/assets/art/spells/pool3_earth_00.png" }
+  images { image: "/assets/art/spells/pool3_earth_01.png" }
+  images { image: "/assets/art/spells/pool3_earth_02.png" }
+  images { image: "/assets/art/spells/pool3_earth_03.png" }
+  images { image: "/assets/art/spells/pool3_earth_04.png" }
+  images { image: "/assets/art/spells/pool3_earth_05.png" }
+  images { image: "/assets/art/spells/pool3_earth_06.png" }
+  images { image: "/assets/art/spells/pool3_earth_07.png" }
+  images { image: "/assets/art/spells/pool3_earth_08.png" }
+  images { image: "/assets/art/spells/pool3_earth_09.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_puddle_fire"
+  images { image: "/assets/art/spells/pool16_fire_00.png" }
+  images { image: "/assets/art/spells/pool16_fire_01.png" }
+  images { image: "/assets/art/spells/pool16_fire_02.png" }
+  images { image: "/assets/art/spells/pool16_fire_03.png" }
+  images { image: "/assets/art/spells/pool16_fire_04.png" }
+  images { image: "/assets/art/spells/pool16_fire_05.png" }
+  images { image: "/assets/art/spells/pool16_fire_06.png" }
+  images { image: "/assets/art/spells/pool16_fire_07.png" }
+  images { image: "/assets/art/spells/pool16_fire_08.png" }
+  images { image: "/assets/art/spells/pool16_fire_09.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_puddle_water"
+  images { image: "/assets/art/spells/pool26_water_00.png" }
+  images { image: "/assets/art/spells/pool26_water_01.png" }
+  images { image: "/assets/art/spells/pool26_water_02.png" }
+  images { image: "/assets/art/spells/pool26_water_03.png" }
+  images { image: "/assets/art/spells/pool26_water_04.png" }
+  images { image: "/assets/art/spells/pool26_water_05.png" }
+  images { image: "/assets/art/spells/pool26_water_06.png" }
+  images { image: "/assets/art/spells/pool26_water_07.png" }
+  images { image: "/assets/art/spells/pool26_water_08.png" }
+  images { image: "/assets/art/spells/pool26_water_09.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_puddle_wind"
+  images { image: "/assets/art/spells/pool26_wind_00.png" }
+  images { image: "/assets/art/spells/pool26_wind_01.png" }
+  images { image: "/assets/art/spells/pool26_wind_02.png" }
+  images { image: "/assets/art/spells/pool26_wind_03.png" }
+  images { image: "/assets/art/spells/pool26_wind_04.png" }
+  images { image: "/assets/art/spells/pool26_wind_05.png" }
+  images { image: "/assets/art/spells/pool26_wind_06.png" }
+  images { image: "/assets/art/spells/pool26_wind_07.png" }
+  images { image: "/assets/art/spells/pool26_wind_08.png" }
+  images { image: "/assets/art/spells/pool26_wind_09.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_cone_earth"
+  images { image: "/assets/art/spells/spray114_earth_00.png" }
+  images { image: "/assets/art/spells/spray114_earth_01.png" }
+  images { image: "/assets/art/spells/spray114_earth_02.png" }
+  images { image: "/assets/art/spells/spray114_earth_03.png" }
+  images { image: "/assets/art/spells/spray114_earth_04.png" }
+  images { image: "/assets/art/spells/spray114_earth_05.png" }
+  images { image: "/assets/art/spells/spray114_earth_06.png" }
+  images { image: "/assets/art/spells/spray114_earth_07.png" }
+  images { image: "/assets/art/spells/spray114_earth_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_cone_fire"
+  images { image: "/assets/art/spells/spray123_fire_00.png" }
+  images { image: "/assets/art/spells/spray123_fire_01.png" }
+  images { image: "/assets/art/spells/spray123_fire_02.png" }
+  images { image: "/assets/art/spells/spray123_fire_03.png" }
+  images { image: "/assets/art/spells/spray123_fire_04.png" }
+  images { image: "/assets/art/spells/spray123_fire_05.png" }
+  images { image: "/assets/art/spells/spray123_fire_06.png" }
+  images { image: "/assets/art/spells/spray123_fire_07.png" }
+  images { image: "/assets/art/spells/spray123_fire_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_cone_water"
+  images { image: "/assets/art/spells/spray114_water_00.png" }
+  images { image: "/assets/art/spells/spray114_water_01.png" }
+  images { image: "/assets/art/spells/spray114_water_02.png" }
+  images { image: "/assets/art/spells/spray114_water_03.png" }
+  images { image: "/assets/art/spells/spray114_water_04.png" }
+  images { image: "/assets/art/spells/spray114_water_05.png" }
+  images { image: "/assets/art/spells/spray114_water_06.png" }
+  images { image: "/assets/art/spells/spray114_water_07.png" }
+  images { image: "/assets/art/spells/spray114_water_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_cone_wind"
+  images { image: "/assets/art/spells/spray123_wind_00.png" }
+  images { image: "/assets/art/spells/spray123_wind_01.png" }
+  images { image: "/assets/art/spells/spray123_wind_02.png" }
+  images { image: "/assets/art/spells/spray123_wind_03.png" }
+  images { image: "/assets/art/spells/spray123_wind_04.png" }
+  images { image: "/assets/art/spells/spray123_wind_05.png" }
+  images { image: "/assets/art/spells/spray123_wind_06.png" }
+  images { image: "/assets/art/spells/spray123_wind_07.png" }
+  images { image: "/assets/art/spells/spray123_wind_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_burst_earth"
+  images { image: "/assets/art/spells/nova115_earth_00.png" }
+  images { image: "/assets/art/spells/nova115_earth_01.png" }
+  images { image: "/assets/art/spells/nova115_earth_02.png" }
+  images { image: "/assets/art/spells/nova115_earth_03.png" }
+  images { image: "/assets/art/spells/nova115_earth_04.png" }
+  images { image: "/assets/art/spells/nova115_earth_05.png" }
+  images { image: "/assets/art/spells/nova115_earth_06.png" }
+  images { image: "/assets/art/spells/nova115_earth_07.png" }
+  images { image: "/assets/art/spells/nova115_earth_08.png" }
+  images { image: "/assets/art/spells/nova115_earth_09.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_burst_fire"
+  images { image: "/assets/art/spells/nova125_fire_00.png" }
+  images { image: "/assets/art/spells/nova125_fire_01.png" }
+  images { image: "/assets/art/spells/nova125_fire_02.png" }
+  images { image: "/assets/art/spells/nova125_fire_03.png" }
+  images { image: "/assets/art/spells/nova125_fire_04.png" }
+  images { image: "/assets/art/spells/nova125_fire_05.png" }
+  images { image: "/assets/art/spells/nova125_fire_06.png" }
+  images { image: "/assets/art/spells/nova125_fire_07.png" }
+  images { image: "/assets/art/spells/nova125_fire_08.png" }
+  images { image: "/assets/art/spells/nova125_fire_09.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_burst_water"
+  images { image: "/assets/art/spells/nova1114_water_00.png" }
+  images { image: "/assets/art/spells/nova1114_water_01.png" }
+  images { image: "/assets/art/spells/nova1114_water_02.png" }
+  images { image: "/assets/art/spells/nova1114_water_03.png" }
+  images { image: "/assets/art/spells/nova1114_water_04.png" }
+  images { image: "/assets/art/spells/nova1114_water_05.png" }
+  images { image: "/assets/art/spells/nova1114_water_06.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_burst_wind"
+  images { image: "/assets/art/spells/nova115_wind_00.png" }
+  images { image: "/assets/art/spells/nova115_wind_01.png" }
+  images { image: "/assets/art/spells/nova115_wind_02.png" }
+  images { image: "/assets/art/spells/nova115_wind_03.png" }
+  images { image: "/assets/art/spells/nova115_wind_04.png" }
+  images { image: "/assets/art/spells/nova115_wind_05.png" }
+  images { image: "/assets/art/spells/nova115_wind_06.png" }
+  images { image: "/assets/art/spells/nova115_wind_07.png" }
+  images { image: "/assets/art/spells/nova115_wind_08.png" }
+  images { image: "/assets/art/spells/nova115_wind_09.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_orbit_earth"
+  images { image: "/assets/art/spells/orbflame_earth_00.png" }
+  images { image: "/assets/art/spells/orbflame_earth_01.png" }
+  images { image: "/assets/art/spells/orbflame_earth_02.png" }
+  images { image: "/assets/art/spells/orbflame_earth_03.png" }
+  images { image: "/assets/art/spells/orbflame_earth_04.png" }
+  images { image: "/assets/art/spells/orbflame_earth_05.png" }
+  images { image: "/assets/art/spells/orbflame_earth_06.png" }
+  images { image: "/assets/art/spells/orbflame_earth_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_orbit_fire"
+  images { image: "/assets/art/spells/orbflame_fire_00.png" }
+  images { image: "/assets/art/spells/orbflame_fire_01.png" }
+  images { image: "/assets/art/spells/orbflame_fire_02.png" }
+  images { image: "/assets/art/spells/orbflame_fire_03.png" }
+  images { image: "/assets/art/spells/orbflame_fire_04.png" }
+  images { image: "/assets/art/spells/orbflame_fire_05.png" }
+  images { image: "/assets/art/spells/orbflame_fire_06.png" }
+  images { image: "/assets/art/spells/orbflame_fire_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_orbit_water"
+  images { image: "/assets/art/spells/orbflame_water_00.png" }
+  images { image: "/assets/art/spells/orbflame_water_01.png" }
+  images { image: "/assets/art/spells/orbflame_water_02.png" }
+  images { image: "/assets/art/spells/orbflame_water_03.png" }
+  images { image: "/assets/art/spells/orbflame_water_04.png" }
+  images { image: "/assets/art/spells/orbflame_water_05.png" }
+  images { image: "/assets/art/spells/orbflame_water_06.png" }
+  images { image: "/assets/art/spells/orbflame_water_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_orbit_wind"
+  images { image: "/assets/art/spells/orbflame_wind_00.png" }
+  images { image: "/assets/art/spells/orbflame_wind_01.png" }
+  images { image: "/assets/art/spells/orbflame_wind_02.png" }
+  images { image: "/assets/art/spells/orbflame_wind_03.png" }
+  images { image: "/assets/art/spells/orbflame_wind_04.png" }
+  images { image: "/assets/art/spells/orbflame_wind_05.png" }
+  images { image: "/assets/art/spells/orbflame_wind_06.png" }
+  images { image: "/assets/art/spells/orbflame_wind_07.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_hit_earth"
+  images { image: "/assets/art/spells/hit1033_earth_00.png" }
+  images { image: "/assets/art/spells/hit1033_earth_01.png" }
+  images { image: "/assets/art/spells/hit1033_earth_02.png" }
+  images { image: "/assets/art/spells/hit1033_earth_03.png" }
+  images { image: "/assets/art/spells/hit1033_earth_04.png" }
+  images { image: "/assets/art/spells/hit1033_earth_05.png" }
+  images { image: "/assets/art/spells/hit1033_earth_06.png" }
+  images { image: "/assets/art/spells/hit1033_earth_07.png" }
+  images { image: "/assets/art/spells/hit1033_earth_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_hit_fire"
+  images { image: "/assets/art/spells/hit1033_fire_00.png" }
+  images { image: "/assets/art/spells/hit1033_fire_01.png" }
+  images { image: "/assets/art/spells/hit1033_fire_02.png" }
+  images { image: "/assets/art/spells/hit1033_fire_03.png" }
+  images { image: "/assets/art/spells/hit1033_fire_04.png" }
+  images { image: "/assets/art/spells/hit1033_fire_05.png" }
+  images { image: "/assets/art/spells/hit1033_fire_06.png" }
+  images { image: "/assets/art/spells/hit1033_fire_07.png" }
+  images { image: "/assets/art/spells/hit1033_fire_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_hit_water"
+  images { image: "/assets/art/spells/hit232_water_00.png" }
+  images { image: "/assets/art/spells/hit232_water_01.png" }
+  images { image: "/assets/art/spells/hit232_water_02.png" }
+  images { image: "/assets/art/spells/hit232_water_03.png" }
+  images { image: "/assets/art/spells/hit232_water_04.png" }
+  images { image: "/assets/art/spells/hit232_water_05.png" }
+  images { image: "/assets/art/spells/hit232_water_06.png" }
+  images { image: "/assets/art/spells/hit232_water_07.png" }
+  images { image: "/assets/art/spells/hit232_water_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
+}
+animations {
+  id: "spell_hit_wind"
+  images { image: "/assets/art/spells/hit232_wind_00.png" }
+  images { image: "/assets/art/spells/hit232_wind_01.png" }
+  images { image: "/assets/art/spells/hit232_wind_02.png" }
+  images { image: "/assets/art/spells/hit232_wind_03.png" }
+  images { image: "/assets/art/spells/hit232_wind_04.png" }
+  images { image: "/assets/art/spells/hit232_wind_05.png" }
+  images { image: "/assets/art/spells/hit232_wind_06.png" }
+  images { image: "/assets/art/spells/hit232_wind_07.png" }
+  images { image: "/assets/art/spells/hit232_wind_08.png" }
+  playback: PLAYBACK_ONCE_FORWARD
+  fps: 14
 }

@@ -9,3 +9,9 @@ Dungeon tiles and particle art derive from Kenney's Tiny Dungeon and Particle Pa
 Alegreya Sans by the Alegreya Sans Project Authors and IM FELL by Igino Marini are distributed under the SIL Open Font License. [Alegreya Sans licence](assets/ui/OFL.txt) · [IM FELL licence](assets/ui/IM-Fell-OFL.txt)
 
 The previous game's complete asset tree and its credits are preserved in [the source asset archive](legacy/quintessence-assets.zip) from [revision 0bd9679](https://github.com/ashishsaud2025/quintessence-fifth-element/tree/0bd96796eeac3ef920115aa94f10917a05381b51/assets). The HUD portrait and bars are original project art. The previous credits also flag the decorative bed's provenance as unconfirmed. Fire impact art derives from devkidd's Pixel fire asset pack and wind streaks from Sentient Dream Studio's Pixel Holy Effects Pack 01. [devkidd](https://devkidd.itch.io/) · [Sentient Dream Studio](https://sentient-dream-studio.itch.io/)
+
+## Archived spell animations
+
+The spell animations and restored dungeon and creature sprites come from the source archive linked above. The creature sprites follow its actor mapping. The additional crypt guard uses the archived slinger sprite at a larger scale. Run `python3 tools/restore_art.py` to restore the sprites and rebuild the animation entries.
+
+The source credits identify devkidd's Pixel fire asset pack and Sentient Dream Studio's Pixel Holy Effects Pack 01. They also list Effect and FX Pixel All Free, RPG Effect All Free, and Free Smoke Fx Pixel 2 without confirmed authors or licences. Confirm the applicable licences before a public release.

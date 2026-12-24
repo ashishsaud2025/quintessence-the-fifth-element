@@ -143,49 +143,58 @@ local function meter(self, x, y, w, h, color)
 end
 
 local function hud(self, m)
+	-- The world occupies the middle of the artboard. Keep all controls in the margins.
+	box(self, 480, 42, 960, 84, ink)
+	box(self, 480, 83, 960, 2, inset)
+	box(self, 480, 598, 960, 84, ink)
+	box(self, 480, 556, 960, 2, inset)
+	frame(self, 151, 40, 282, 62)
+	label(self, 28, 25, "Vitality", 16, muted, false, gui.PIVOT_W)
+	self.hp_text = label(self, 281, 25, "", 17, ivory, false, gui.PIVOT_E)
+	box(self, 154, 53, 252, 7, inset)
+	self.hp = meter(self, 28, 53, 252, 7, red)
+	frame(self, 480, 40, 350, 62)
+	label(self, 480, 23, m.room_title, 22, ivory, true)
+	self.room_name = label(self, 480, 48, "", 16, muted)
+	self.boss_bg = box(self, 480, 71, 300, 6, inset)
+	self.boss = meter(self, 330, 71, 300, 6, red)
+	self.ingredients, self.counts = {}, {}
+	for i, id in ipairs(data.ELEMENT_ORDER) do
+		local x = 704 + (i - 1) * (touch.mobile and 42 or 58)
+		frame(self, x, 40, 38, 44)
+		self.ingredients[id] = icon(self, x, 35, 22, 22, id, colors[id])
+		self.counts[id] = label(self, x + 10, 52, "", 13, muted)
+	end
+	self.relic_text = label(self, 26, 74, "", 13, gold, false, gui.PIVOT_W)
+	self.slots = {}
+	for i, action in ipairs(slot_actions) do
+		local x = touch.mobile and (336 + (i-1)*144) or (260 + (i-1)*220)
+		local w = touch.mobile and 136 or 206
+		frame(self, x, 583, w, 72)
+		local rim = box(self, x, 549, w-4, 3, inset)
+		local slot = m.slots[i]
+		local key = controls.keys[action]
+		label(self, x, 563, touch.mobile and (i == 3 and "Dash" or "Spell " .. i) or key, 16, gold)
+		label(self, x, 584, slot and slot.name or "Dash", touch.mobile and 15 or 19, ivory, true)
+		self.slots[i] = {
+			rim = rim, ready = false,
+			time = label(self, x, 604, "", 14, muted),
+			fill = meter(self, x-w/2+3, 617, 0, 2, gold), width = w-6,
+		}
+	end
 	if touch.mobile then
 		for _, b in ipairs(touch.buttons) do
 			if b.action == "interact" or b.action == "pause" then
 				frame(self, b.x, 640-b.y, b.w, b.h)
-				label(self, b.x, 640-b.y, b.label, 19)
+				label(self, b.x, 640-b.y, b.label, 18)
 			end
 		end
-		label(self, 125, 584, "Drag left to move", 16, muted)
-	end
-	frame(self, 160, 39, 288, 54)
-	box(self, 27, 39, 4, 34, red)
-	label(self, 41, 26, "Vitality", 15, muted, false, gui.PIVOT_W)
-	self.hp_text = label(self, 293, 26, "", 17, ivory, false, gui.PIVOT_E)
-	box(self, 166, 51, 252, 6, inset)
-	self.hp = meter(self, 40, 51, 252, 6, red)
-	frame(self, 480, 39, 220, 54)
-	label(self, 480, 28, m.room_title, 24, ivory, true)
-	self.room_name = label(self, 480, 53, "", 16, muted)
-	self.boss_bg = box(self, 480, 78, 218, 8, inset)
-	self.boss = meter(self, 372, 78, 216, 6, red)
-	self.ingredients, self.counts = {}, {}
-	for i, id in ipairs(data.ELEMENT_ORDER) do
-		local x = 760 + (i - 1) * 52
-		frame(self, x, 39, 44, 44)
-		self.ingredients[id] = icon(self, x, 35, 25, 25, id, colors[id])
-		self.counts[id] = label(self, x + 13, 51, "", 14, muted)
-	end
-	self.relic_text = label(self, 25, 82, "", 15, gold, false, gui.PIVOT_W)
-	self.slots = {}
-	for i, action in ipairs(slot_actions) do
-		local x = 480 + (i - 2) * 144
-		frame(self, x, 583, 136, 78)
-		local slot = m.slots[i]
-		local rim = box(self, x, 546, 132, 4, inset)
-		icon(self, x - 39, 564, 25, 25, slot and slot.element or "dash", slot and colors[slot.element] or ivory)
-		label(self, x + 45, 564, controls.keys[action], 16, gold)
-		label(self, x, 588, slot and slot.name or "Dash", 19, ivory, true)
-		label(self, x, 609, slot and slot.quirk or "", 15, muted)
-		self.slots[i] = {
-			rim = rim, ready = false,
-			time = label(self, x, 564, "", 16, muted),
-			fill = meter(self, x - 66, 621, 0, 2, gold),
-		}
+		label(self, 112, 585, "Drag to move", 16, muted)
+	else
+		label(self, 83, 581, "LMB", 18, gold, true)
+		label(self, 83, 604, "Fire", 15, muted)
+		label(self, 874, 581, controls.keys.interact, 18, gold, true)
+		label(self, 874, 604, "Interact", 15, muted)
 	end
 end
 
@@ -200,11 +209,11 @@ local function refresh_hud(self, m)
 	changed(self, self.relic_text, m.relic_text)
 	changed(self, self.hp_text, string.format("%d / %d", math.ceil(m.hp), m.max_hp))
 	gui.set_size(self.hp, vmath.vector3(252 * math.max(0, math.min(1, m.hp / m.max_hp)), 6, 0))
-	changed(self, self.room_name, m.exit_open and m.boss_chest ~= true and "The exit is open" or m.room_name)
+	changed(self, self.room_name, m.room_name)
 	gui.set_enabled(self.boss, m.boss_max > 0)
 	gui.set_enabled(self.boss_bg, m.boss_max > 0)
 	if m.boss_max > 0 then
-		gui.set_size(self.boss, vmath.vector3(216 * math.max(0, m.boss_hp / m.boss_max), 6, 0))
+		gui.set_size(self.boss, vmath.vector3(300 * math.max(0, m.boss_hp / m.boss_max), 6, 0))
 	end
 	for id, n in pairs(self.ingredients) do
 		changed(self, self.counts[id], tostring(m.elements[id]))
@@ -223,7 +232,7 @@ local function refresh_hud(self, m)
 			end
 		end
 		changed(self, nodes.time, cd > 0 and string.format("%.1f", cd) or "")
-		gui.set_size(nodes.fill, vmath.vector3(132 * (1 - math.min(1, math.max(0, cd / max))), 2, 0))
+		gui.set_size(nodes.fill, vmath.vector3(nodes.width * (1 - math.min(1, math.max(0, cd / max))), 2, 0))
 	end
 end
 
@@ -263,6 +272,18 @@ local function journey(self)
 	end
 end
 
+local function home_dialog(self)
+	local page = self.home_pages[self.home_page]
+	-- Leave the hall visible above the conversation panel.
+	frame(self, 480, 530, 900, 190, true)
+	label(self, 60, 465, page.title, 26, gold, true, gui.PIVOT_W)
+	label(self, 60, 521, page.body, 23, ivory, false, gui.PIVOT_W)
+	label(self, 60, 599, string.format("Lantern Hall   /   %d of %d", self.home_page, #self.home_pages),
+		16, muted, false, gui.PIVOT_W)
+	button(self, 803, 595, 190, self.home_page == #self.home_pages and "Enter hall" or "Continue",
+		"home_next", "restart", true)
+end
+
 local function draw(self, m)
 	if self.root then gui.delete_node(self.root) end
 	self.root = gui.new_box_node(vmath.vector3(), vmath.vector3())
@@ -271,6 +292,7 @@ local function draw(self, m)
 	if self.step then journey(self)
 	elseif m.screen == "title" then
 		if self.page then hall_page(self, self.page) else hall(self) end
+	elseif m.screen == "home_dialog" then home_dialog(self)
 	elseif m.screen == "playing" then hud(self, m)
 	elseif m.screen == "loot" then
 		local page = story.chest_pages()[1]
@@ -337,17 +359,19 @@ local function activate(self, command)
 	if command == "start" then
 		self.step = self.screen == "title" and "name" or "element"
 		if touch.mobile and self.step == "name" then gui.show_keyboard(gui.KEYBOARD_TYPE_DEFAULT, false) end
+	elseif command == "home_next" then
+		if self.home_page < #self.home_pages then
+			self.home_page = self.home_page + 1
+		else
+			msg.post("/game#script", "menu_action", { screen = self.screen, command = "done" })
+			return
+		end
 	elseif command == "confirm_name" then
 		self.wizard = self.wizard:match("^%s*(.-)%s*$")
 		if self.wizard == "" then gui.set_text(self.name_node, "_"); return end
 		if touch.mobile then gui.hide_keyboard() end
 		sys.save(self.name_file, { name = self.wizard })
-		self.step = "loading"
-		timer.delay(0.6, false, function()
-			self.pages, self.page_number = story.intro(self.wizard), 1
-			self.step = "story"
-			draw(self, { screen = self.screen })
-		end)
+		self.step = "element"
 	elseif command == "advance" then
 		self.page_number = self.page_number + 1
 		if self.page_number > #self.pages then
@@ -375,14 +399,20 @@ function on_message(self, id, m)
 	if id == hash("combat_text") then
 		if self.screen ~= "playing" or self.float_count >= 12 then return end
 		self.float_count = self.float_count + 1
-		local node = label(self, m.x, 622-m.y, m.text, 17, gold)
-		gui.animate(node, "position.y", m.y+44, gui.EASING_OUTQUAD, 0.55, 0, function()
+		local scale = 472 / 640
+		local x = (960 - 960*scale)/2 + m.x*scale
+		local y = 640 - (84 + m.y*scale)
+		local node = label(self, x, y, m.text, 17, gold)
+		gui.animate(node, "position.y", 640-y+35, gui.EASING_OUTQUAD, 0.55, 0, function()
 			gui.delete_node(node)
 			self.float_count = self.float_count - 1
 		end)
 	elseif id == hash("state") then
 		if self.screen ~= m.screen then
 			self.step, self.page, self.pages = nil, nil, nil
+			if m.screen == "home_dialog" then
+				self.home_pages, self.home_page = story.intro(self.wizard ~= "" and self.wizard or "Wizard"), 1
+			end
 		end
 		if m.screen == "won" and self.screen ~= "won" then
 			self.pages = story.ENDING

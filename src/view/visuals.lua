@@ -1,5 +1,6 @@
 local data = require "src.core.data"
 local level = require "src.game.level"
+local spell_art = require "src.view.spell_art"
 local T, L, R = data.TUNING, data.LAYERS, data.RENDER
 
 local M = {}
@@ -7,9 +8,9 @@ local M = {}
 local WHITE = { r = 1, g = 1, b = 1 }
 -- Floor tints progress from slate to mossy stone and finally plum-black.
 local FLOOR_TINTS = {
-	{ r = 0.23, g = 0.27, b = 0.34 },
-	{ r = 0.22, g = 0.30, b = 0.27 },
-	{ r = 0.30, g = 0.23, b = 0.32 },
+	{ r = 0.86, g = 0.80, b = 0.72 },
+	{ r = 0.70, g = 0.82, b = 0.70 },
+	{ r = 0.78, g = 0.69, b = 0.82 },
 }
 local RING_COLOR = { r = 1.0, g = 0.35, b = 0.25 }
 local ENEMY_BOLT_COLOR = { r = 1.0, g = 0.4, b = 0.72 }
@@ -66,11 +67,11 @@ function M.build_level(lv, number)
 				local face = not level.SOLID[level.char(lv, c, r + 1)]
 				ids[#ids + 1] = M.make(face and "td_wall_face" or "td_wall_top", x, y, L.WALL, stone_scale)
 				if ch == "T" then
-					ids[#ids + 1] = M.make("tile_torch", x, y, L.WALL + 0.001, level.TS / 48)
+					ids[#ids + 1] = M.make("tile_torch", x, y, L.WALL + 0.001, stone_scale)
 				end
 			else
 				local worn = (c * 7 + r * 11 + c * r) % 9 < 2
-				ids[#ids + 1] = M.make(worn and "tile_floor_b" or "tile_floor_a", x, y, L.FLOOR, level.TS / 48, floor_tint)
+				ids[#ids + 1] = M.make(worn and "tile_floor_b" or "tile_floor_a", x, y, L.FLOOR, stone_scale, floor_tint)
 				if ch == "O" then
 					ids[#ids + 1] = M.make("rune_pillar", x, y, L.WALL, stone_scale)
 				end
@@ -167,73 +168,74 @@ function M.remove_effect(fx)
 	end
 end
 
-function M.sync_effect(fx)
-	if fx.kind == "bolt" then
-		local s = R.BOLT_SCALE * fx.radius / T.BOLT_RADIUS
-		go.set_position(vmath.vector3(fx.x, fx.y, L.BOLT), fx.id)
-		go.set_scale(vmath.vector3(s, s, 1), fx.id)
-		set_tint(fx.id, fx.tint or fx.color, 1)
-		return
-	end
+local function spell_sprite(shape, element, x, y, z, radius)
+	local art, size = spell_art.get(shape, element)
+	return M.make(art, x, y, z, 2 * radius / size)
+end
 
+local function spell_scale(id, radius, size)
+	local s = 2 * radius / size
+	go.set_scale(vmath.vector3(s, s, 1), id)
+end
+
+local function spell_tint(id, fx, alpha)
+	set_tint(id, fx.tint or WHITE, alpha or 1)
+end
+
+function M.sync_effect(fx)
+	local element = fx.elements and fx.elements[1] or (fx.kind == "cloud" and "water" or "fire")
+	local _, size = spell_art.get(fx.kind == "cloud" and "puddle" or fx.kind, element)
 	if fx.kind == "cone" then
 		local t = clamp01(1 - fx.life / fx.life_max)
 		for i, d in ipairs(DROPLETS) do
 			local r = fx.radius * d.dist * (0.4 + 0.6 * t)
-			local a = fx.angle + d.off * (fx.arc / 2)
-			local s = 0.15 + 0.2 * t
+			local a = fx.angle + d.off * fx.arc / 2
 			local id = fx.ids[i]
 			go.set_position(vmath.vector3(fx.x + math.cos(a) * r, fx.y + math.sin(a) * r, L.EFFECT), id)
-			go.set_scale(vmath.vector3(s, s, 1), id)
-			set_tint(id, fx.tint or fx.color, 0.8 * (1 - t))
+			spell_scale(id, fx.radius * (0.12 + 0.12 * t), size)
+			spell_tint(id, fx, 0.85 * (1 - t))
 		end
 		return
 	end
-
 	if fx.kind == "orbit" then
-		local s = 2 * fx.radius / R.CIRCLE_PX
-		local alpha = 0.9 * clamp01(fx.duration / 0.5)
 		for i, orb in ipairs(fx.orbs) do
 			local id = fx.ids[i]
 			go.set_position(vmath.vector3(orb.x, orb.y, L.BOLT), id)
-			go.set_scale(vmath.vector3(s, s, 1), id)
-			set_tint(id, orb.tint or fx.color, alpha)
+			spell_scale(id, fx.radius, size)
+			set_tint(id, orb.tint or WHITE, clamp01(fx.duration / 0.5))
 		end
 		return
 	end
-
-	local full = 2 * fx.radius / R.CIRCLE_PX
-	local scale, alpha
-	if fx.kind == "burst" then
+	local radius, alpha, z = fx.radius, 1, L.EFFECT
+	if fx.kind == "bolt" then
+		z = L.BOLT
+	elseif fx.kind == "burst" then
 		local t = clamp01(1 - fx.life / fx.life_max)
-		scale = full * (0.3 + 0.7 * t)
-		alpha = 0.7 * (1 - t)
-	elseif fx.kind == "cloud" then
-		scale = full
-		alpha = 0.55 * clamp01(fx.duration / 0.5)
-	else
-		scale = full
-		alpha = 0.35 * clamp01(fx.duration)
+		radius = radius * (0.6 + 0.4 * t)
+		alpha = 1 - 0.5 * t
+	elseif fx.kind == "puddle" or fx.kind == "cloud" then
+		alpha = clamp01(fx.duration / 0.5) * 0.9
 	end
-	go.set_scale(vmath.vector3(scale, scale, 1), fx.id)
-	set_tint(fx.id, fx.tint or fx.color, alpha)
+	go.set_position(vmath.vector3(fx.x, fx.y, z), fx.id)
+	spell_scale(fx.id, radius, size)
+	spell_tint(fx.id, fx, alpha)
 end
 
 function M.make_effect(fx)
+	local element = fx.elements and fx.elements[1] or (fx.kind == "cloud" and "water" or "fire")
+	local shape = fx.kind == "cloud" and "puddle" or fx.kind
 	if fx.kind == "cone" then
 		fx.ids = {}
 		for _ in ipairs(DROPLETS) do
-			fx.ids[#fx.ids + 1] = M.make("circle", fx.x, fx.y, L.EFFECT, 0.2, fx.color)
+			fx.ids[#fx.ids + 1] = spell_sprite(shape, element, fx.x, fx.y, L.EFFECT, 1)
 		end
-	elseif fx.kind == "bolt" then
-		fx.id = M.make("glow", fx.x, fx.y, L.BOLT, 1, fx.color)
 	elseif fx.kind == "orbit" then
 		fx.ids = {}
 		for _, orb in ipairs(fx.orbs) do
-			fx.ids[#fx.ids + 1] = M.make("circle", orb.x, orb.y, L.BOLT, 1, fx.color)
+			fx.ids[#fx.ids + 1] = spell_sprite(shape, element, orb.x, orb.y, L.BOLT, fx.radius)
 		end
 	else
-		fx.id = M.make("circle", fx.x, fx.y, L.EFFECT, 1, fx.color)
+		fx.id = spell_sprite(shape, element, fx.x, fx.y, fx.kind == "bolt" and L.BOLT or L.EFFECT, fx.radius)
 	end
 	M.sync_effect(fx)
 end

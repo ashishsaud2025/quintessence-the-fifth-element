@@ -1,6 +1,7 @@
 local data = require "src.core.data"
 local combo = require "src.game.combo"
 local fx_sys = require "src.systems.fx_sys"
+local infusion = require "src.game.infusion"
 local reaction = require "src.game.reaction"
 local sfx = require "src.core.sfx"
 local util = require "src.core.util"
@@ -50,9 +51,24 @@ local function area_of(fx)
 end
 
 local function overlap(a, b)
+	local source = a.source
+	-- Test the actual spell footprint against pools.
+	if source and b.kind == "puddle" then
+		if source.kind == "cone" then
+			return infusion.sector_hits(source.x, source.y, source.angle, source.arc, source.radius, b)
+		elseif source.kind == "bolt" then
+			return infusion.segment_hits(source.previous_x or source.x, source.previous_y or source.y,
+				source.x, source.y, T.BOLT_AREA, b)
+		elseif source.kind == "orbit" then
+			for _, orb in ipairs(source.orbs) do
+				if infusion.circle_hits(orb.x, orb.y, source.radius, b) then return true end
+			end
+			return false
+		end
+	end
 	local dx, dy = a.x - b.x, a.y - b.y
 	local reach = a.radius + b.radius
-	return dx * dx + dy * dy < reach * reach
+	return dx * dx + dy * dy <= reach * reach
 end
 
 local function react(self, pool, area)
