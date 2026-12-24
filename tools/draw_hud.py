@@ -121,6 +121,21 @@ DASH = """
 ................
 ................
 """
+MOUSE = """
+...-----...
+..-LL-RR-..
+.-LLL-RRR-.
+.-LLL-RRR-.
+.-LLL-RRR-.
+.-LLL-RRR-.
+.---------.
+.-#######-.
+.-#######-.
+.-#######-.
+.-######+-.
+..-####+-..
+...-----...
+"""
 RELICS = {
     "inferno_heart": """
 .....#......
@@ -193,6 +208,11 @@ def main():
             save("mark_%s_%s" % (name, layer), rows)
     for name, art in {"mark_dash": DASH, **{"relic_" + k: v for k, v in RELICS.items()}}.items():
         save(name, [[KEY[c] for c in row] for row in art.split()])
+    for name, pressed in (("left", "L"), ("right", "R")):
+        # the button to press is lit in rose
+        colors = {".": CLEAR, "-": (43, 42, 71, 255), "#": (203, 198, 230, 255), "+": (138, 134, 189, 255)}
+        colors.update({c: (255, 157, 180, 255) if c == pressed else (138, 134, 189, 255) for c in "LR"})
+        save("mouse_" + name, [[colors[c] for c in row] for row in MOUSE.split()])
 
 
 if __name__ == "__main__":

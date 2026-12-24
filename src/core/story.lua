@@ -20,8 +20,8 @@ function M.intro(wizard)
     return {
         { title = "Valerie", portrait = "valerie", body = "*cough* ... Is that you, my love?\nI am so tired. I can barely lift my head." },
         { title = wizard, portrait = "wizard", body = "Rest, my dear. I have read the old tomes all night.\nThere is a cure, but the ingredients are rare." },
-        { title = wizard, portrait = "wizard", body = "I need the " .. M.INGREDIENTS[1] .. ", the " .. M.INGREDIENTS[2] .. ",\nthe "
-            .. M.INGREDIENTS[3] .. ", an " .. M.INGREDIENTS[4] .. "\nand the " .. M.INGREDIENTS[5] .. "." },
+        { title = wizard, portrait = "wizard", body = "I need the " .. M.INGREDIENTS[1] .. ", the " .. M.INGREDIENTS[2] .. ", the "
+            .. M.INGREDIENTS[3] .. ", an " .. M.INGREDIENTS[4] .. " and the " .. M.INGREDIENTS[5] .. "." },
         { title = "Valerie", portrait = "valerie", body = "But those can only be found in...\nthe Dungeon of Lucas? Nobody ever returns from there!" },
         { title = wizard, portrait = "wizard", body = "Then I will be the first.\nI will enter the Dungeon of Lucas tonight and bring them back." },
         { title = "Valerie", portrait = "valerie", body = "Please... come back to me." },

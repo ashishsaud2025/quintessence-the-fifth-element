@@ -6,11 +6,11 @@ Element and cauldron icons by sbed (fire) and Lorc (drop, air-zigzag, rock and c
 
 Dungeon tiles and particle art derive from Kenney's Tiny Dungeon and Particle Pack (CC0). Creature art credits include Clint Bellanger's Tiny Creatures (CC0). The old credits identify the chest as a possible Tiny Dungeon sprite based on appearance. Its original file and licence still need confirmation before public distribution. [Kenney](https://kenney.nl/assets) · [Clint Bellanger](https://clintbellanger.net/)
 
-Alegreya Sans by the Alegreya Sans Project Authors and IM FELL by Igino Marini are distributed under the SIL Open Font License. [Alegreya Sans licence](assets/ui/OFL.txt) · [IM FELL licence](assets/ui/IM-Fell-OFL.txt)
+Pixelify Sans by the Pixelify Sans Project Authors is distributed under the SIL Open Font License. `tools/bake_font.py` turns it into the bitmap font the game uses. [Project](https://github.com/eifetx/Pixelify-Sans) · [Licence](assets/ui/font/OFL.txt)
 
 The previous game's complete asset tree and its credits are preserved in [the source asset archive](legacy/quintessence-assets.zip) from [revision 0bd9679](https://github.com/ashishsaud2025/quintessence-fifth-element/tree/0bd96796eeac3ef920115aa94f10917a05381b51/assets). The HUD portrait and bars and the conversation portraits of Valerie, the wizard and the guardian are original project art. The previous credits also flag the decorative bed's provenance as unconfirmed. Fire impact art derives from devkidd's Pixel fire asset pack and wind streaks from Sentient Dream Studio's Pixel Holy Effects Pack 01. [devkidd](https://devkidd.itch.io/) · [Sentient Dream Studio](https://sentient-dream-studio.itch.io/)
 
-The spell, dash and relic marks and the tiles of the in-game HUD are drawn by `tools/draw_hud.py`.
+The spell, dash and relic marks, the mouse buttons and the tiles of the in-game HUD are drawn by `tools/draw_hud.py`.
 
 ## Archived spell animations
 

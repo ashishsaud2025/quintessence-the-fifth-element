@@ -22,11 +22,36 @@ local function box(self, x, y, w, h, color)
 	return node
 end
 
-local function label(self, x, y, text, size, color, display, pivot)
+-- How many artboard pixels each pixel of the typeface takes for a text of about this size. Only
+-- whole steps are crisp; the smallest is one and a half, which is whole on a high-density screen.
+local function text_step(size)
+	return math.max(1.5, math.floor(size / 11.25 + 0.5))
+end
+
+-- the font is baked at four texels to a pixel of the typeface
+local TEXELS = 4
+
+local function text_width(text, size)
+	return resource.get_text_metrics(gui.get_font_resource("pixel"), text).width * text_step(size) / TEXELS
+end
+
+-- how high a text of this size becomes when it is broken at a width
+local function wrapped_height(text, size, width)
+	local scale = text_step(size) / TEXELS
+	local options = { width = width / scale, line_break = true }
+	return resource.get_text_metrics(gui.get_font_resource("pixel"), text, options).height * scale
+end
+
+local function wrap(node, width)
+	gui.set_line_break(node, true)
+	gui.set_size(node, vmath.vector3(width / gui.get_scale(node).x, 0, 0))
+end
+
+local function label(self, x, y, text, size, color, pivot)
 	local node = gui.new_text_node(vmath.vector3(x, 640 - y, 0), text)
 	gui.set_parent(node, self.root)
-	gui.set_font(node, display and "display" or "body")
-	local scale = size / (display and 80 or 32)
+	gui.set_font(node, "pixel")
+	local scale = text_step(size) / TEXELS
 	gui.set_scale(node, vmath.vector3(scale, scale, 1))
 	gui.set_color(node, color or ivory)
 	gui.set_pivot(node, pivot or gui.PIVOT_CENTER)
@@ -64,7 +89,8 @@ local function seal(self, x, y, size, id)
 	elseif data.RELICS[id] then
 		icon(self, x, y, 48, 48, "relic_" .. id, color)
 	else
-		label(self, x, y, data.SHAPES[id] and data.SHAPES[id].name or "*", size / 3, gold, true)
+		icon(self, x, y, 48, 48, "mark_" .. id .. "_a", gold)
+		icon(self, x, y, 48, 48, "mark_" .. id .. "_b", ivory)
 	end
 end
 
@@ -75,7 +101,7 @@ end
 local function button(self, x, y, w, text, command, key, primary)
 	local node = frame(self, x, y, w, 48)
 	if primary then box(self, x, y, w - 2, 46, gold) end
-	label(self, x, y, text, 22, primary and ink or ivory, true)
+	label(self, x, y, text, 22, primary and ink or ivory)
 	control(self, node, command, key)
 end
 
@@ -86,7 +112,7 @@ local function background(self)
 end
 
 return {
-	box=box, label=label, frame=frame, icon=icon, seal=seal, control=control,
+	box=box, label=label, text_width=text_width, wrapped_height=wrapped_height, wrap=wrap, frame=frame, icon=icon, seal=seal, control=control,
 	button=button, background=background, title_case=title_case, colors=colors,
 	ink=ink, panel=panel, brass=brass, ivory=ivory, muted=muted, gold=gold, inset=inset, red=red, health=health, white=white,
 }
